@@ -59,9 +59,7 @@ class ExtractionRouter:
         extractor = self._extractors.get(extension)
 
         if extractor is None:
-            raise UnsupportedDocumentError(
-                f"Unsupported document extension: {extension}"
-            )
+            raise UnsupportedDocumentError()
 
         result = extractor.extract(path)
 

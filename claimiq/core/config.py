@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from platformdirs import user_data_path
 from pydantic import Field, field_validator
@@ -72,6 +73,14 @@ class Settings(BaseSettings):
     @property
     def temp_dir(self) -> Path:
         return self.data_dir / "temp"
+
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    max_file_size_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def normalize_log_level(cls, value: object) -> object:
+        return value.upper() if isinstance(value, str) else value
 
     ocr_language: str = Field(
         default="eng",

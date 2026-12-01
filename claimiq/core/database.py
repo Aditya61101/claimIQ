@@ -33,13 +33,19 @@ class Database:
             },
         )
 
-        self._configure_sqlite()
-
-        self._session_factory = sessionmaker(
-            bind=self.engine,
-            autoflush=False,
-            expire_on_commit=False,
-        )
+        try:
+            self._configure_sqlite()
+            self._session_factory = sessionmaker(
+                bind=self.engine,
+                autoflush=False,
+                expire_on_commit=False,
+            )
+        except BaseException as exc:
+            try:
+                self.engine.dispose()
+            except Exception:
+                exc.add_note("The database engine also failed to close.")
+            raise
 
     def _configure_sqlite(self) -> None:
         """Configure every newly created SQLite connection."""
