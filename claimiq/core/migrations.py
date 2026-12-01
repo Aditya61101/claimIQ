@@ -1,0 +1,198 @@
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from enum import StrEnum
+from io import StringIO
+from logging import Filter, LogRecord, getLogger
+from threading import Lock, get_ident
+
+from alembic import command
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from sqlalchemy.engine import Connection
+from sqlalchemy.exc import SQLAlchemyError
+
+from claimiq.core.config import Settings, get_settings
+from claimiq.core.database import Database
+from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
+from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
+
+_UPGRADABLE_TABLES = frozenset(TABLES)
+# Alembic's environment and operation proxies are module-scoped.
+_ALEMBIC_COMMAND_LOCK = Lock()
+
+
+class SchemaStatus(StrEnum):
+    UNINITIALIZED = "uninitialized"
+    OUTDATED = "outdated"
+    CURRENT = "current"
+    UNVERSIONED = "unversioned"
+    UNKNOWN_REVISION = "unknown_revision"
+    INVALID_DATABASE = "invalid_database"
+    INCOMPATIBLE_SCHEMA = "incompatible_schema"
+
+
+@dataclass(frozen=True, slots=True)
+class SchemaState:
+    status: SchemaStatus
+    current_revision: str | None
+    target_revision: str
+
+    @property
+    def upgrade_required(self) -> bool:
+        return self.status in (SchemaStatus.UNINITIALIZED, SchemaStatus.OUTDATED)
+
+
+class _MigrationProgressFilter(Filter):
+    def __init__(self) -> None:
+        super().__init__()
+        self._thread = get_ident()
+
+    def filter(self, record: LogRecord) -> bool:
+        return get_ident() != self._thread
+
+
+@contextmanager
+def _quiet_migration_progress() -> Iterator[None]:
+    logger = getLogger("alembic.runtime.migration")
+    progress_filter = _MigrationProgressFilter()
+    logger.addFilter(progress_filter)
+    try:
+        yield
+    finally:
+        logger.removeFilter(progress_filter)
+
+
+class MigrationManager:
+    """Inspect and explicitly upgrade a configured local SQLite workspace."""
+
+    def __init__(self, settings: Settings | None = None) -> None:
+        self.settings = settings if settings is not None else get_settings()
+
+    @staticmethod
+    def _config() -> Config:
+        config = Config(stdout=StringIO(), output_buffer=StringIO())
+        config.set_main_option("script_location", "claimiq:migrations")
+        return config
+
+    @staticmethod
+    def _history(config: Config) -> tuple[str, set[str]]:
+        scripts = ScriptDirectory.from_config(config)
+        head = scripts.get_current_head()
+        if head is None:
+            raise MigrationError()
+        return head, {item.revision for item in scripts.walk_revisions()}
+
+    def get_head_revision(self) -> str:
+        try:
+            return self._history(self._config())[0]
+        except MigrationError:
+            raise
+        except Exception as exc:
+            raise MigrationError() from exc
+
+    @staticmethod
+    def _inspect_connection(
+        connection: Connection, head: str, known: set[str]
+    ) -> SchemaState:
+        objects = connection.exec_driver_sql(
+            "SELECT name, type, sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'"
+        ).all()
+        history_objects = [
+            kind for name, kind, _ in objects if name == "alembic_version"
+        ]
+        if history_objects:
+            if history_objects != ["table"]:
+                return SchemaState(SchemaStatus.INVALID_DATABASE, None, head)
+            columns = (
+                connection.exec_driver_sql("PRAGMA table_info('alembic_version')")
+                .mappings()
+                .all()
+            )
+            if [(column["name"], column["pk"]) for column in columns] != [
+                ("version_num", 1)
+            ]:
+                return SchemaState(SchemaStatus.INVALID_DATABASE, None, head)
+            objects = [row for row in objects if row.name != "alembic_version"]
+        current = MigrationContext.configure(connection).get_current_heads()
+        if not current:
+            status = SchemaStatus.UNVERSIONED if objects else SchemaStatus.UNINITIALIZED
+            return SchemaState(status, None, head)
+        if len(current) != 1 or not isinstance(current[0], str):
+            return SchemaState(SchemaStatus.UNKNOWN_REVISION, None, head)
+        revision = current[0]
+        if revision not in known:
+            return SchemaState(SchemaStatus.UNKNOWN_REVISION, revision, head)
+        tables = {name for name, kind, _ in objects if kind == "table"}
+        # Both packaged revisions use the same frozen schema. Allow extra indexes.
+        definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
+        if tables != _UPGRADABLE_TABLES or not definitions.issuperset(
+            schema_statements()
+        ):
+            return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
+        status = SchemaStatus.CURRENT if revision == head else SchemaStatus.OUTDATED
+        return SchemaState(status, revision, head)
+
+    def _inspect_readonly(self, head: str, known: set[str]) -> SchemaState:
+        try:
+            self.settings.database_path.stat()
+        except FileNotFoundError:
+            return SchemaState(SchemaStatus.UNINITIALIZED, None, head)
+
+        with closing(Database(self.settings, read_only=True)) as database:
+            with database.engine.connect() as connection:
+                connection.exec_driver_sql("BEGIN")
+                return self._inspect_connection(connection, head, known)
+
+    def inspect(self) -> SchemaState:
+        """Inspect schema state without opening SQLite in create mode."""
+        config = self._config()
+        try:
+            head, known = self._history(config)
+        except Exception as exc:
+            raise MigrationError() from exc
+        with _quiet_migration_progress():
+            try:
+                return self._inspect_readonly(head, known)
+            except (OSError, SQLAlchemyError):
+                return SchemaState(SchemaStatus.INVALID_DATABASE, None, head)
+
+    @staticmethod
+    def _require_compatible(state: SchemaState) -> None:
+        if not state.upgrade_required and state.status != SchemaStatus.CURRENT:
+            raise IncompatibleSchemaError()
+
+    def upgrade_to_head(self) -> SchemaState:
+        """Run all pending revisions and verify foreign keys before committing."""
+        config = self._config()
+        try:
+            head, known = self._history(config)
+            with _quiet_migration_progress():
+                self._require_compatible(self._inspect_readonly(head, known))
+                with closing(Database(self.settings)) as database:
+                    database.initialize()
+                    with database.engine.begin() as connection:
+                        connection.exec_driver_sql("BEGIN IMMEDIATE")
+                        before = self._inspect_connection(connection, head, known)
+                        self._require_compatible(before)
+                        if before.upgrade_required:
+                            config.attributes["connection"] = connection
+                            with _ALEMBIC_COMMAND_LOCK:
+                                command.upgrade(config, head)
+                        after = self._inspect_connection(connection, head, known)
+                        if after.status != SchemaStatus.CURRENT:
+                            raise RuntimeError(
+                                "Migration did not reach the expected head."
+                            )
+                        if connection.exec_driver_sql(
+                            "PRAGMA foreign_key_check"
+                        ).first():
+                            raise RuntimeError(
+                                "Migration found foreign key violations."
+                            )
+                        return after
+        except MigrationError:
+            raise
+        except Exception as exc:
+            raise MigrationError() from exc

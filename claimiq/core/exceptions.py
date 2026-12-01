@@ -6,6 +6,8 @@ class ErrorCode(StrEnum):
     APPLICATION_ERROR = "application_error"
     CONFIGURATION_ERROR = "configuration_error"
     INITIALIZATION_ERROR = "initialization_error"
+    MIGRATION_ERROR = "migration_error"
+    INCOMPATIBLE_SCHEMA = "incompatible_schema"
     STORAGE_ERROR = "storage_error"
     INVALID_SOURCE = "invalid_source"
     FILE_TOO_LARGE = "file_too_large"
@@ -29,6 +31,8 @@ _STORAGE_MESSAGES = {
 
 
 _PUBLIC_MESSAGES = {
+    ErrorCode.MIGRATION_ERROR: "ClaimIQ could not migrate the database.",
+    ErrorCode.INCOMPATIBLE_SCHEMA: "The database schema is incompatible with ClaimIQ.",
     ErrorCode.APPLICATION_ERROR: "ClaimIQ could not complete the operation.",
     ErrorCode.CONFIGURATION_ERROR: (
         "ClaimIQ settings could not be loaded. Check the configuration."
@@ -77,6 +81,18 @@ class InitializationError(ClaimIQError):
     """An application resource could not be initialized."""
 
     code = ErrorCode.INITIALIZATION_ERROR
+
+
+class MigrationError(ClaimIQError):
+    """The database could not be upgraded safely."""
+
+    code = ErrorCode.MIGRATION_ERROR
+
+
+class IncompatibleSchemaError(MigrationError):
+    """The database schema or history is outside the supported upgrade path."""
+
+    code = ErrorCode.INCOMPATIBLE_SCHEMA
 
 
 class StorageError(ClaimIQError):

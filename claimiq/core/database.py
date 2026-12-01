@@ -27,12 +27,16 @@ class Database:
     def __init__(
         self,
         settings: Settings | None = None,
+        *,
+        read_only: bool = False,
     ) -> None:
         self.settings = settings if settings is not None else get_settings()
 
+        path = self.settings.database_path
         database_url = URL.create(
             drivername="sqlite+pysqlite",
-            database=str(self.settings.database_path),
+            database=path.as_uri() if read_only else str(path),
+            query={"mode": "ro", "uri": "true"} if read_only else {},
         )
 
         self.engine: Engine = create_engine(

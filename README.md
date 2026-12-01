@@ -50,3 +50,21 @@ Supported inputs are PDF, TXT, DOCX, PNG, JPG, and JPEG. Extraction returns cont
 Mixed-PDF and OCR accuracy vary with document quality. The import size cap bounds copied bytes. Extraction has no comprehensive document resource budget. Filesystem operations and SQLite transactions have separate lifecycles, and the workspace is assumed to be controlled by the application user.
 
 Planned work includes domain models and assessment services, MCP and Agent Skills interfaces, persistent workflows, and policy retrieval. These capabilities are not part of Phase 1.
+
+## Initialize the domain schema
+
+In a configured workspace, inspect and then explicitly upgrade through the installed package:
+
+```python
+from pathlib import Path
+
+from claimiq.core.config import Settings
+from claimiq.core.migrations import MigrationManager
+
+settings = Settings(data_dir=(Path.home() / "ClaimIQ-workspace").resolve())
+migrations = MigrationManager(settings)
+print(migrations.inspect())
+migrations.upgrade_to_head()
+```
+
+Alembic creates the 15 domain tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. See the [migration guide](docs/database-migrations.md) for compatibility checks, backup guidance, and installed-package use.

@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.17,<2",
     "numpy>=2.5.5",
     "opencv-python-headless>=5.1.0.95",
     "pdfplumber>=0.11.11",
@@ -26,6 +27,7 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-root = ""
 module-name = "claimiq"
+source-include = ["docs/architecture.md", "docs/phase-2-schema.md", "docs/database-migrations.md"]
 
 [dependency-groups]
 dev = [
