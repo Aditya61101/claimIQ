@@ -1,10 +1,20 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from claimiq.domain.enums import ClaimStatus, ClaimType
-from claimiq.models import Claim, Person, PolicyMember, PolicyPeriod
+from claimiq.models import (
+    Claim,
+    ClaimDocument,
+    ClaimSettlement,
+    CoveragePoolVersion,
+    CoverageTransaction,
+    DocumentRevision,
+    Person,
+    PolicyMember,
+    PolicyPeriod,
+)
 from claimiq.repositories.claim import ClaimRepository
 from claimiq.repositories.policy import PolicyRepository
 from claimiq.services.common import (
@@ -137,6 +147,66 @@ def _require_activation(
     stay_memberships(session, claim, period)
 
 
+def stay_pool_ids(session: Session, claim: Claim, period: PolicyPeriod) -> set[UUID]:
+    ids = {
+        member.coverage_pool_version_id
+        for member in stay_memberships(session, claim, period)
+    }
+    return set(
+        session.scalars(
+            select(CoveragePoolVersion.coverage_pool_id).where(
+                CoveragePoolVersion.id.in_(ids)
+            )
+        )
+    )
+
+
+def _preserve_financial_links(
+    session: Session, claim: Claim, period: PolicyPeriod | None
+) -> None:
+    if (
+        claim.admission_date is not None
+        and session.scalar(
+            select(ClaimSettlement.id)
+            .where(
+                ClaimSettlement.claim_id == claim.id,
+                ClaimSettlement.settlement_date < claim.admission_date,
+            )
+            .limit(1)
+        )
+        is not None
+    ):
+        raise conflict("Admission cannot move past a recorded settlement date.")
+    movements = session.execute(
+        select(CoverageTransaction.coverage_pool_id, CoverageTransaction.effective_date)
+        .outerjoin(
+            ClaimSettlement,
+            ClaimSettlement.id == CoverageTransaction.claim_settlement_id,
+        )
+        .outerjoin(
+            DocumentRevision,
+            DocumentRevision.id == CoverageTransaction.source_revision_id,
+        )
+        .outerjoin(
+            ClaimDocument, ClaimDocument.document_id == DocumentRevision.document_id
+        )
+        .where(
+            or_(
+                ClaimSettlement.claim_id == claim.id, ClaimDocument.claim_id == claim.id
+            )
+        )
+    ).all()
+    if not movements:
+        return
+    if period is None or claim.admission_date is None or claim.discharge_date is None:
+        raise conflict("Linked coverage movements require a complete associated stay.")
+    if any(day < claim.admission_date for _, day in movements):
+        raise conflict("Admission cannot move past a linked coverage movement.")
+    linked_pools = {pool_id for pool_id, _ in movements}
+    if len(linked_pools) != 1 or stay_pool_ids(session, claim, period) != linked_pools:
+        raise conflict("The stay cannot change the pool of a linked coverage movement.")
+
+
 class ClaimService:
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
@@ -193,6 +263,10 @@ class ClaimService:
         with self._context.operation(write=True) as session:
             claim = editable_claim(session, claim_id)
             changes = facts.model_dump(exclude_unset=True)
+            dates_changed = any(
+                field in changes and changes[field] != getattr(claim, field)
+                for field in ("admission_date", "discharge_date")
+            )
             money_changed = any(
                 field in changes and changes[field] != getattr(claim, field)
                 for field in ("claimed_amount_minor", "claimed_currency_code")
@@ -209,6 +283,8 @@ class ClaimService:
                 _require_activation(session, claim, period)
             elif period is not None:
                 _compatible_period(session, claim, period)
+            if dates_changed:
+                _preserve_financial_links(session, claim, period)
             session.flush()
             return _record(claim, period)
 
@@ -222,6 +298,8 @@ class ClaimService:
             period = require(session, PolicyPeriod, period_id) if period_id else None
             if period is not None:
                 _compatible_period(session, claim, period)
+            if period_id != claim.policy_period_id:
+                _preserve_financial_links(session, claim, period)
             claim.policy_period_id = period_id
             session.flush()
             return _record(claim, period)

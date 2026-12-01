@@ -45,6 +45,14 @@ class DocumentRepository:
             )
         )
 
+    def policy_pin(self, version_id: UUID, document_id: UUID) -> PolicyDocument | None:
+        return self.session.scalar(
+            select(PolicyDocument).where(
+                PolicyDocument.policy_version_id == version_id,
+                PolicyDocument.document_id == document_id,
+            )
+        )
+
     def has_managed_file(self, category: DocumentCategory, storage_id: str) -> bool:
         return (
             self.session.scalar(

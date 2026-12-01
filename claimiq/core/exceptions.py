@@ -19,6 +19,7 @@ class ErrorCode(StrEnum):
     FILE_TOO_LARGE = "file_too_large"
     INVALID_STORAGE_REFERENCE = "invalid_storage_reference"
     MANAGED_FILE_NOT_FOUND = "managed_file_not_found"
+    MANAGED_FILE_CHANGED = "managed_file_changed"
     EXTRACTION_ERROR = "extraction_error"
     UNSUPPORTED_DOCUMENT = "unsupported_document"
     EMPTY_DOCUMENT = "empty_document"
@@ -33,6 +34,7 @@ _STORAGE_MESSAGES = {
     ErrorCode.FILE_TOO_LARGE: "The file exceeds the configured storage size limit.",
     ErrorCode.INVALID_STORAGE_REFERENCE: "The managed file reference is invalid.",
     ErrorCode.MANAGED_FILE_NOT_FOUND: "The managed file was not found.",
+    ErrorCode.MANAGED_FILE_CHANGED: "The managed file does not match its revision.",
 }
 
 

@@ -15,6 +15,7 @@ from claimiq.domain.money import Money
 from claimiq.models import (
     CoveragePool,
     CoveragePoolVersion,
+    Document,
     Person,
     Policy,
     PolicyDocument,
@@ -493,6 +494,19 @@ class PolicyService:
                 )
 
             members, entitlements, _ = repo.snapshots(version.id)
+            if (
+                session.scalar(
+                    select(Document.id)
+                    .join(PolicyDocument, PolicyDocument.document_id == Document.id)
+                    .where(
+                        PolicyDocument.policy_version_id == version.id,
+                        Document.archived_at.is_not(None),
+                    )
+                    .limit(1)
+                )
+                is not None
+            ):
+                raise conflict("A policy version cannot publish an archived document.")
             by_entitlement = {value.id: value for value in entitlements}
             pools = {
                 pool.id: pool

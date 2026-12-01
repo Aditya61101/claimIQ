@@ -1,6 +1,6 @@
 # ClaimIQ
 
-ClaimIQ is a local-first Python engine under development for health insurance claim assessment. Phase 1 provides configuration, managed document storage, source-aware extraction, SQLite transactions, and an explicit application lifecycle. The intended architecture keeps these components in a standalone modular monolith that future adapters and workflows can call.
+ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. Phase 2 adds explicit SQLite migrations and application services for these records alongside managed document storage and source-aware extraction. Claim activation checks the structure of a hospitalization record. Reimbursement assessment, policy retrieval, MCP, and LangGraph are planned.
 
 ## Development setup
 
@@ -9,6 +9,7 @@ Install Python 3.13 or later and uv. From the repository root, run:
 ```powershell
 uv sync --locked
 uv run pytest -v
+uv run pytest -v -W error::sqlalchemy.exc.SAWarning
 uv run ruff check .
 uv run ruff format --check .
 uv build
@@ -49,8 +50,6 @@ Supported inputs are PDF, TXT, DOCX, PNG, JPG, and JPEG. Extraction returns cont
 
 Mixed-PDF and OCR accuracy vary with document quality. The import size cap bounds copied bytes. Extraction has no comprehensive document resource budget. Filesystem operations and SQLite transactions have separate lifecycles, and the workspace is assumed to be controlled by the application user.
 
-Planned work includes domain models and assessment services, MCP and Agent Skills interfaces, persistent workflows, and policy retrieval. These capabilities are not part of Phase 1.
-
 ## Initialize the domain schema
 
 In a configured workspace, inspect and then explicitly upgrade through the installed package:
@@ -68,3 +67,5 @@ migrations.upgrade_to_head()
 ```
 
 Alembic creates the 15 domain tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. See the [migration guide](docs/database-migrations.md) for compatibility checks, backup guidance, and installed-package use.
+
+Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. See the [service guide](docs/phase-2-services.md) for a runnable policy publication example, the [engineering guide](docs/phase-2-engineering-guide.md) for the code walkthrough, and the [verification matrix](docs/phase-2-verification.md) for test coverage and the installed-wheel smoke procedure.

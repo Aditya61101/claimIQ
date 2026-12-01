@@ -3,7 +3,7 @@ import re
 import stat
 from dataclasses import dataclass
 from enum import StrEnum
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
@@ -198,3 +198,20 @@ class LocalStorage:
             raise StorageError(ErrorCode.MANAGED_FILE_NOT_FOUND) from exc
         except OSError as exc:
             raise StorageError() from exc
+
+    def verify(
+        self, category: DocumentCategory, storage_id: str, *, size: int, checksum: str
+    ) -> Path:
+        path = self.lookup(category, storage_id)
+        try:
+            with path.open("rb") as stream:
+                if (
+                    os.fstat(stream.fileno()).st_size != size
+                    or file_digest(stream, "sha256").hexdigest() != checksum
+                ):
+                    raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+        except FileNotFoundError as exc:
+            raise StorageError(ErrorCode.MANAGED_FILE_NOT_FOUND) from exc
+        except OSError as exc:
+            raise StorageError() from exc
+        return path

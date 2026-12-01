@@ -17,6 +17,7 @@ from claimiq.models import (
 from claimiq.repositories.document import DocumentRepository
 from claimiq.services.claim import editable_claim
 from claimiq.services.common import (
+    DomainError,
     ServiceContext,
     conflict,
     insert,
@@ -217,12 +218,7 @@ class DocumentService:
 
     @staticmethod
     def _pin(session: Session, version_id: UUID, revision: DocumentRevision) -> None:
-        link = session.scalar(
-            select(PolicyDocument).where(
-                PolicyDocument.policy_version_id == version_id,
-                PolicyDocument.document_id == revision.document_id,
-            )
-        )
+        link = DocumentRepository(session).policy_pin(version_id, revision.document_id)
         if link is None:
             session.add(
                 PolicyDocument(
@@ -277,6 +273,25 @@ class DocumentService:
             self._replacement_target(session, revision.document_id, version_id)
             self._pin(session, version_id, revision)
             return RevisionRecord.model_validate(revision)
+
+    def unpin_policy_document(self, version_id: UUID, document_id: UUID) -> None:
+        """Remove only the specified draft pin. A missing association is not found."""
+        with self._context.operation(write=True) as session:
+            _, period = draft_version(session, version_id)
+            # Archived documents must remain eligible for draft repair.
+            document = require(session, Document, document_id)
+            repository = DocumentRepository(session)
+            owners = repository.policy_owners(document.id)
+            if (
+                document.document_category != DocumentCategory.POLICY
+                or repository.claim_owner(document.id) is not None
+                or (owners and owners != {period.policy_id})
+            ):
+                raise invalid("The document does not belong to the draft's policy.")
+            pin = repository.policy_pin(version_id, document.id)
+            if pin is None:
+                raise DomainError(ErrorCode.NOT_FOUND)
+            session.delete(pin)
 
     def get(self, document_id: UUID) -> DocumentRecord:
         with self._context.operation() as session:
@@ -355,7 +370,12 @@ class DocumentService:
 
     def lookup(self, revision_id: UUID) -> Path:
         revision = self.revision(revision_id)
-        return self._storage.lookup(revision.document_category, revision.storage_id)
+        return self._storage.verify(
+            revision.document_category,
+            revision.storage_id,
+            size=revision.file_size_bytes,
+            checksum=revision.sha256,
+        )
 
     def archive(self, document_id: UUID) -> DocumentRecord:
         with self._context.operation(write=True) as session:

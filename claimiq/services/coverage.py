@@ -11,7 +11,7 @@ from claimiq.domain.enums import (
     PolicyVersionStatus,
     SourceType,
 )
-from claimiq.domain.money import Money
+from claimiq.domain.money import MIN_MINOR_AMOUNT, Money
 from claimiq.models import (
     Claim,
     ClaimSettlement,
@@ -27,7 +27,7 @@ from claimiq.models import (
 from claimiq.repositories.coverage import CoverageRepository
 from claimiq.repositories.document import DocumentRepository
 from claimiq.repositories.policy import PolicyRepository
-from claimiq.services.claim import stay_memberships
+from claimiq.services.claim import stay_pool_ids
 from claimiq.services.common import (
     ServiceContext,
     conflict,
@@ -58,17 +58,7 @@ def _claim_uses_pool(
 ) -> None:
     if claim.policy_period_id != period.id:
         raise invalid("The claim must have dates within the pool's policy period.")
-    ids = {
-        member.coverage_pool_version_id
-        for member in stay_memberships(session, claim, period)
-    }
-    assigned = set(
-        session.scalars(
-            select(CoveragePoolVersion.coverage_pool_id).where(
-                CoveragePoolVersion.id.in_(ids)
-            )
-        )
-    )
+    assigned = stay_pool_ids(session, claim, period)
     if assigned != {pool.id} or (
         pool.pool_type == CoveragePoolType.INDIVIDUAL
         and pool.person_id != claim.person_id
@@ -147,25 +137,38 @@ class CoverageService:
         period: PolicyPeriod,
         data: MovementInput,
         *,
-        reversal: bool,
+        original: CoverageTransaction | None,
     ) -> None:
-        selected_claim = None
+        selected_claim_id = None
         if data.claim_settlement_id is not None:
             settlement = require(session, ClaimSettlement, data.claim_settlement_id)
-            selected_claim = require(session, Claim, settlement.claim_id)
-            _claim_uses_pool(session, selected_claim, pool, period)
-            if data.effective_date < selected_claim.admission_date:
-                raise invalid("A settlement-linked movement cannot precede admission.")
-            if (
-                not reversal
-                and session.scalar(
-                    select(ClaimSettlement.id)
-                    .where(ClaimSettlement.supersedes_settlement_id == settlement.id)
-                    .limit(1)
+            selected_claim_id = settlement.claim_id
+            if original is None:
+                claim = require(session, Claim, selected_claim_id)
+                _claim_uses_pool(session, claim, pool, period)
+                if data.effective_date < claim.admission_date:
+                    raise invalid(
+                        "A settlement-linked movement cannot precede admission."
+                    )
+                if (
+                    session.scalar(
+                        select(ClaimSettlement.id).where(
+                            ClaimSettlement.supersedes_settlement_id == settlement.id
+                        )
+                    )
+                    is not None
+                ):
+                    raise invalid(
+                        "New movements must reference an effective settlement."
+                    )
+        elif original is not None and original.source_revision_id is not None:
+            prior_evidence = require(
+                session, DocumentRevision, original.source_revision_id
+            )
+            if prior_evidence.document_category == DocumentCategory.CLAIM:
+                selected_claim_id = DocumentRepository(session).claim_owner(
+                    prior_evidence.document_id
                 )
-                is not None
-            ):
-                raise invalid("New movements must reference an effective settlement.")
         if data.source_revision_id is None:
             if data.source_type == SourceType.INSURER_DOCUMENT:
                 raise invalid("An insurer-documented movement requires evidence.")
@@ -174,17 +177,16 @@ class CoverageService:
         if revision.document_category == DocumentCategory.CLAIM:
             owner_id = DocumentRepository(session).claim_owner(revision.document_id)
             if owner_id is None or (
-                selected_claim is not None and selected_claim.id != owner_id
+                selected_claim_id is not None and selected_claim_id != owner_id
             ):
                 raise invalid("Movement evidence belongs to a different claim.")
-            owner = (
-                selected_claim
-                if selected_claim is not None
-                else require(session, Claim, owner_id)
-            )
-            _claim_uses_pool(session, owner, pool, period)
-            if data.effective_date < owner.admission_date:
-                raise invalid("A claim-evidenced movement cannot precede admission.")
+            if original is None or selected_claim_id is None:
+                owner = require(session, Claim, owner_id)
+                _claim_uses_pool(session, owner, pool, period)
+                if data.effective_date < owner.admission_date:
+                    raise invalid(
+                        "A claim-evidenced movement cannot precede admission."
+                    )
         else:
             pinned = session.scalar(
                 select(PolicyDocument.id)
@@ -209,11 +211,13 @@ class CoverageService:
         pool: CoveragePool,
         data: MovementInput,
         *,
-        reverses: UUID | None = None,
+        original: CoverageTransaction | None = None,
     ) -> MovementRecord:
         period = require(session, PolicyPeriod, pool.policy_period_id)
-        currency(session, period.currency_code, active=reverses is None)
+        currency(session, period.currency_code, active=original is None)
         amount = Money(data.amount_minor, period.currency_code)
+        if amount.amount_minor == MIN_MINOR_AMOUNT:
+            raise OverflowError("The movement has no representable reversal.")
         if not in_period(period, data.effective_date):
             raise invalid("A movement date must fall within its accounting period.")
         if (
@@ -228,9 +232,7 @@ class CoverageService:
             )
         ):
             raise invalid("The amount has an invalid sign for this coverage movement.")
-        self._verify_evidence(
-            session, pool, period, data, reversal=reverses is not None
-        )
+        self._verify_evidence(session, pool, period, data, original=original)
         if (
             data.external_reference is not None
             and session.scalar(
@@ -251,7 +253,7 @@ class CoverageService:
             session,
             CoverageTransaction(
                 coverage_pool_id=pool.id,
-                reverses_transaction_id=reverses,
+                reverses_transaction_id=original.id if original is not None else None,
                 **data.model_dump(),
             ),
         )
@@ -306,7 +308,7 @@ class CoverageService:
                 external_reference=external_reference,
                 notes=notes,
             )
-            return self._post(session, pool, data, reverses=original.id)
+            return self._post(session, pool, data, original=original)
 
     def movements(
         self,

@@ -27,7 +27,15 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-root = ""
 module-name = "claimiq"
-source-include = ["docs/architecture.md", "docs/phase-2-schema.md", "docs/database-migrations.md"]
+source-include = [
+    "docs/architecture.md",
+    "docs/database-migrations.md",
+    "docs/phase-2-schema.md",
+    "docs/phase-2-services.md",
+    "docs/phase-2-engineering-guide.md",
+    "docs/phase-2-verification.md",
+    "tests/**",
+]
 
 [dependency-groups]
 dev = [
