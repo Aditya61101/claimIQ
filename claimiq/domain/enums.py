@@ -1,0 +1,76 @@
+from enum import StrEnum
+
+
+class PolicyVersionType(StrEnum):
+    INITIAL = "INITIAL"
+    ENDORSEMENT = "ENDORSEMENT"
+    CORRECTION = "CORRECTION"
+
+
+class PolicyVersionStatus(StrEnum):
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+
+
+class CoveragePoolType(StrEnum):
+    SHARED = "SHARED"
+    INDIVIDUAL = "INDIVIDUAL"
+
+
+class CoverageHistoryStatus(StrEnum):
+    UNKNOWN = "UNKNOWN"
+    PARTIAL = "PARTIAL"
+    COMPLETE = "COMPLETE"
+
+
+class RelationshipToHolder(StrEnum):
+    SELF = "SELF"
+    SPOUSE = "SPOUSE"
+    CHILD = "CHILD"
+    PARENT = "PARENT"
+    PARTNER = "PARTNER"
+    OTHER = "OTHER"
+    UNKNOWN = "UNKNOWN"
+
+
+class CoverageTransactionType(StrEnum):
+    UTILIZATION = "UTILIZATION"
+    RESTORATION = "RESTORATION"
+    ADJUSTMENT = "ADJUSTMENT"
+    REVERSAL = "REVERSAL"
+
+
+class SourceType(StrEnum):
+    USER_REPORTED = "USER_REPORTED"
+    INSURER_DOCUMENT = "INSURER_DOCUMENT"
+
+
+class ClaimType(StrEnum):
+    HOSPITALIZATION = "HOSPITALIZATION"
+
+
+class ClaimStatus(StrEnum):
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    ARCHIVED = "ARCHIVED"
+    CANCELLED = "CANCELLED"
+
+
+class SettlementOutcome(StrEnum):
+    APPROVED = "APPROVED"
+    PARTIALLY_APPROVED = "PARTIALLY_APPROVED"
+    REJECTED = "REJECTED"
+    UNKNOWN = "UNKNOWN"
+
+
+class DocumentType(StrEnum):
+    POLICY_SCHEDULE = "POLICY_SCHEDULE"
+    POLICY_WORDING = "POLICY_WORDING"
+    ENDORSEMENT = "ENDORSEMENT"
+    HOSPITAL_BILL = "HOSPITAL_BILL"
+    PRESCRIPTION = "PRESCRIPTION"
+    DISCHARGE_SUMMARY = "DISCHARGE_SUMMARY"
+    MEDICAL_REPORT = "MEDICAL_REPORT"
+    PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
+    SETTLEMENT_LETTER = "SETTLEMENT_LETTER"
+    OTHER = "OTHER"

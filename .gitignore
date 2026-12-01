@@ -36,7 +36,7 @@ checkpoints/
 indexes/
 exports/
 logs/
-docs/*
+/docs/*
 # IDE
 .idea/
 .vscode/
