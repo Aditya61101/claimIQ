@@ -1,0 +1,400 @@
+from datetime import date
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from claimiq.domain.enums import (
+    CoverageHistoryStatus,
+    CoveragePoolType,
+    CoverageTransactionType,
+    PolicyVersionStatus,
+    SourceType,
+)
+from claimiq.domain.money import Money
+from claimiq.models import (
+    Claim,
+    ClaimSettlement,
+    CoveragePool,
+    CoveragePoolVersion,
+    CoverageTransaction,
+    DocumentRevision,
+    Person,
+    PolicyDocument,
+    PolicyPeriod,
+    PolicyVersion,
+)
+from claimiq.repositories.coverage import CoverageRepository
+from claimiq.repositories.document import DocumentRepository
+from claimiq.repositories.policy import PolicyRepository
+from claimiq.services.claim import stay_memberships
+from claimiq.services.common import (
+    ServiceContext,
+    conflict,
+    currency,
+    insert,
+    invalid,
+    require,
+)
+from claimiq.services.contracts import (
+    DEFAULT_PAGE,
+    CoverageBalance,
+    MovementInput,
+    MovementRecord,
+    Page,
+    PoolRecord,
+)
+from claimiq.services.policy import (
+    applicable,
+    covered_member,
+    editable_policy,
+    in_period,
+)
+from claimiq.storage.local import DocumentCategory
+
+
+def _claim_uses_pool(
+    session: Session, claim: Claim, pool: CoveragePool, period: PolicyPeriod
+) -> None:
+    if claim.policy_period_id != period.id:
+        raise invalid("The claim must have dates within the pool's policy period.")
+    ids = {
+        member.coverage_pool_version_id
+        for member in stay_memberships(session, claim, period)
+    }
+    assigned = set(
+        session.scalars(
+            select(CoveragePoolVersion.coverage_pool_id).where(
+                CoveragePoolVersion.id.in_(ids)
+            )
+        )
+    )
+    if assigned != {pool.id} or (
+        pool.pool_type == CoveragePoolType.INDIVIDUAL
+        and pool.person_id != claim.person_id
+    ):
+        raise invalid("The claim uses a different coverage pool.")
+
+
+class CoverageService:
+    def __init__(self, context: ServiceContext) -> None:
+        self._context = context
+
+    def create_pool(
+        self,
+        period_id: UUID,
+        name: str,
+        *,
+        person_id: UUID | None = None,
+    ) -> PoolRecord:
+        if not name.strip():
+            raise invalid("A pool needs a display name.")
+        with self._context.operation(write=True) as session:
+            period = require(session, PolicyPeriod, period_id)
+            editable_policy(session, period.policy_id)
+            if person_id is not None:
+                require(session, Person, person_id)
+            row = insert(
+                session,
+                CoveragePool(
+                    policy_period_id=period.id,
+                    person_id=person_id,
+                    display_name=name.strip(),
+                    pool_type=CoveragePoolType.INDIVIDUAL
+                    if person_id
+                    else CoveragePoolType.SHARED,
+                ),
+            )
+            return PoolRecord.model_validate(row)
+
+    def pools(self, period_id: UUID, *, page: Page = DEFAULT_PAGE) -> list[PoolRecord]:
+        with self._context.operation() as session:
+            require(session, PolicyPeriod, period_id)
+            rows = session.scalars(
+                select(CoveragePool)
+                .where(CoveragePool.policy_period_id == period_id)
+                .order_by(CoveragePool.display_name, CoveragePool.id)
+                .limit(page.limit)
+                .offset(page.offset)
+            )
+            return [PoolRecord.model_validate(row) for row in rows]
+
+    def set_history(
+        self,
+        pool_id: UUID,
+        status: CoverageHistoryStatus,
+        *,
+        as_of: date | None = None,
+    ) -> PoolRecord:
+        with self._context.operation(write=True) as session:
+            pool = require(session, CoveragePool, pool_id)
+            period = require(session, PolicyPeriod, pool.policy_period_id)
+            if (status == CoverageHistoryStatus.COMPLETE and as_of is None) or (
+                as_of is not None and not in_period(period, as_of)
+            ):
+                raise invalid(
+                    "Complete history needs an as-of date in the coverage period."
+                )
+            pool.history_status = status
+            pool.history_as_of_date = as_of
+            session.flush()
+            return PoolRecord.model_validate(pool)
+
+    @staticmethod
+    def _verify_evidence(
+        session: Session,
+        pool: CoveragePool,
+        period: PolicyPeriod,
+        data: MovementInput,
+        *,
+        reversal: bool,
+    ) -> None:
+        selected_claim = None
+        if data.claim_settlement_id is not None:
+            settlement = require(session, ClaimSettlement, data.claim_settlement_id)
+            selected_claim = require(session, Claim, settlement.claim_id)
+            _claim_uses_pool(session, selected_claim, pool, period)
+            if data.effective_date < selected_claim.admission_date:
+                raise invalid("A settlement-linked movement cannot precede admission.")
+            if (
+                not reversal
+                and session.scalar(
+                    select(ClaimSettlement.id)
+                    .where(ClaimSettlement.supersedes_settlement_id == settlement.id)
+                    .limit(1)
+                )
+                is not None
+            ):
+                raise invalid("New movements must reference an effective settlement.")
+        if data.source_revision_id is None:
+            if data.source_type == SourceType.INSURER_DOCUMENT:
+                raise invalid("An insurer-documented movement requires evidence.")
+            return
+        revision = require(session, DocumentRevision, data.source_revision_id)
+        if revision.document_category == DocumentCategory.CLAIM:
+            owner_id = DocumentRepository(session).claim_owner(revision.document_id)
+            if owner_id is None or (
+                selected_claim is not None and selected_claim.id != owner_id
+            ):
+                raise invalid("Movement evidence belongs to a different claim.")
+            owner = (
+                selected_claim
+                if selected_claim is not None
+                else require(session, Claim, owner_id)
+            )
+            _claim_uses_pool(session, owner, pool, period)
+            if data.effective_date < owner.admission_date:
+                raise invalid("A claim-evidenced movement cannot precede admission.")
+        else:
+            pinned = session.scalar(
+                select(PolicyDocument.id)
+                .join(
+                    PolicyVersion, PolicyDocument.policy_version_id == PolicyVersion.id
+                )
+                .where(
+                    PolicyDocument.document_revision_id == revision.id,
+                    PolicyVersion.policy_period_id == period.id,
+                    PolicyVersion.status == PolicyVersionStatus.PUBLISHED,
+                )
+                .limit(1)
+            )
+            if pinned is None:
+                raise invalid(
+                    "Policy evidence must be pinned in this published period."
+                )
+
+    def _post(
+        self,
+        session: Session,
+        pool: CoveragePool,
+        data: MovementInput,
+        *,
+        reverses: UUID | None = None,
+    ) -> MovementRecord:
+        period = require(session, PolicyPeriod, pool.policy_period_id)
+        currency(session, period.currency_code, active=reverses is None)
+        amount = Money(data.amount_minor, period.currency_code)
+        if not in_period(period, data.effective_date):
+            raise invalid("A movement date must fall within its accounting period.")
+        if (
+            amount.amount_minor == 0
+            or (
+                data.transaction_type == CoverageTransactionType.UTILIZATION
+                and amount.amount_minor > 0
+            )
+            or (
+                data.transaction_type == CoverageTransactionType.RESTORATION
+                and amount.amount_minor < 0
+            )
+        ):
+            raise invalid("The amount has an invalid sign for this coverage movement.")
+        self._verify_evidence(
+            session, pool, period, data, reversal=reverses is not None
+        )
+        if (
+            data.external_reference is not None
+            and session.scalar(
+                select(CoverageTransaction.id)
+                .where(
+                    CoverageTransaction.coverage_pool_id == pool.id,
+                    CoverageTransaction.source_type == data.source_type,
+                    CoverageTransaction.external_reference == data.external_reference,
+                )
+                .limit(1)
+            )
+            is not None
+        ):
+            raise conflict(
+                "The movement reference already exists for this pool and source."
+            )
+        row = insert(
+            session,
+            CoverageTransaction(
+                coverage_pool_id=pool.id,
+                reverses_transaction_id=reverses,
+                **data.model_dump(),
+            ),
+        )
+        return MovementRecord.model_validate(row)
+
+    def record(self, pool_id: UUID, data: MovementInput) -> MovementRecord:
+        if data.transaction_type == CoverageTransactionType.REVERSAL:
+            raise invalid("Use the reversal operation to undo an existing movement.")
+        with self._context.operation(write=True) as session:
+            return self._post(session, require(session, CoveragePool, pool_id), data)
+
+    def reverse(
+        self,
+        transaction_id: UUID,
+        *,
+        effective_date: date,
+        source_type: SourceType,
+        source_revision_id: UUID | None = None,
+        external_reference: str | None = None,
+        notes: str | None = None,
+    ) -> MovementRecord:
+        with self._context.operation(write=True) as session:
+            original = require(session, CoverageTransaction, transaction_id)
+            if (
+                original.transaction_type == CoverageTransactionType.REVERSAL
+                or effective_date < original.effective_date
+            ):
+                raise invalid(
+                    "A reversal must follow its original non-reversal movement."
+                )
+            if (
+                session.scalar(
+                    select(CoverageTransaction.id).where(
+                        CoverageTransaction.reverses_transaction_id == original.id
+                    )
+                )
+                is not None
+            ):
+                raise conflict("This movement has already been reversed.")
+            pool = require(session, CoveragePool, original.coverage_pool_id)
+            period = require(session, PolicyPeriod, pool.policy_period_id)
+            negated = Money(0, period.currency_code) - Money(
+                original.amount_minor, period.currency_code
+            )
+            data = MovementInput(
+                transaction_type=CoverageTransactionType.REVERSAL,
+                amount_minor=negated.amount_minor,
+                effective_date=effective_date,
+                source_type=source_type,
+                source_revision_id=source_revision_id,
+                claim_settlement_id=original.claim_settlement_id,
+                external_reference=external_reference,
+                notes=notes,
+            )
+            return self._post(session, pool, data, reverses=original.id)
+
+    def movements(
+        self,
+        pool_id: UUID,
+        *,
+        as_of: date | None = None,
+        page: Page = DEFAULT_PAGE,
+    ) -> list[MovementRecord]:
+        with self._context.operation() as session:
+            require(session, CoveragePool, pool_id)
+            rows = session.scalars(
+                CoverageRepository(session)
+                .movements(pool_id, as_of)
+                .limit(page.limit)
+                .offset(page.offset)
+            )
+            return [MovementRecord.model_validate(row) for row in rows]
+
+    @staticmethod
+    def _version_on(
+        session: Session, version_id: UUID, as_of: date
+    ) -> tuple[PolicyVersion, PolicyPeriod]:
+        version = require(session, PolicyVersion, version_id)
+        period = require(session, PolicyPeriod, version.policy_period_id)
+        resolved = applicable(PolicyRepository(session), period, as_of)
+        if resolved is None or resolved.id != version.id:
+            raise invalid("Select the published version applicable on the as-of date.")
+        return version, period
+
+    @staticmethod
+    def _balance(
+        session: Session,
+        pool: CoveragePool,
+        entitlement: CoveragePoolVersion,
+        period: PolicyPeriod,
+        as_of: date,
+    ) -> CoverageBalance:
+        movements = CoverageRepository(session).movements(pool.id, as_of)
+        amounts = session.scalars(
+            movements.with_only_columns(CoverageTransaction.amount_minor).order_by(None)
+        )
+        # Sum integers first so intermediate ordering cannot introduce overflow.
+        total = Money(sum(amounts), period.currency_code)
+        base = entitlement.base_sum_insured_minor
+        base_money = Money(base, period.currency_code) if base is not None else None
+        return CoverageBalance(
+            pool=PoolRecord.model_validate(pool),
+            policy_version_id=entitlement.policy_version_id,
+            as_of=as_of,
+            currency_code=period.currency_code,
+            entitlement=base_money,
+            movements_total=total,
+            recorded_available=base_money + total if base_money is not None else None,
+            history_complete_as_of=pool.history_status == CoverageHistoryStatus.COMPLETE
+            and pool.history_as_of_date is not None
+            and pool.history_as_of_date >= as_of,
+        )
+
+    def balance(self, pool_id: UUID, version_id: UUID, as_of: date) -> CoverageBalance:
+        with self._context.operation() as session:
+            version, period = self._version_on(session, version_id, as_of)
+            pool = require(session, CoveragePool, pool_id)
+            entitlement = session.scalar(
+                select(CoveragePoolVersion).where(
+                    CoveragePoolVersion.coverage_pool_id == pool.id,
+                    CoveragePoolVersion.policy_version_id == version.id,
+                )
+            )
+            if entitlement is None:
+                raise invalid("The version has no entitlement entry for this pool.")
+            return self._balance(session, pool, entitlement, period, as_of)
+
+    def for_member(
+        self, version_id: UUID, person_id: UUID, as_of: date
+    ) -> CoverageBalance | None:
+        with self._context.operation() as session:
+            require(session, Person, person_id)
+            version, period = self._version_on(session, version_id, as_of)
+            member = covered_member(session, version.id, person_id, as_of)
+            if member is None or member.coverage_pool_version_id is None:
+                return None
+            entitlement = require(
+                session, CoveragePoolVersion, member.coverage_pool_version_id
+            )
+            pool = require(session, CoveragePool, entitlement.coverage_pool_id)
+            if (
+                pool.pool_type == CoveragePoolType.INDIVIDUAL
+                and pool.person_id != person_id
+            ):
+                raise invalid("The individual pool belongs to a different person.")
+            return self._balance(session, pool, entitlement, period, as_of)

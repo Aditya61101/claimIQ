@@ -163,6 +163,16 @@ class MigrationManager:
         if not state.upgrade_required and state.status != SchemaStatus.CURRENT:
             raise IncompatibleSchemaError()
 
+    def require_current(self, connection: Connection) -> None:
+        """Validate the schema in the caller's transaction snapshot."""
+        with _quiet_migration_progress():
+            head, known = self._history(self._config())
+            if (
+                self._inspect_connection(connection, head, known).status
+                is not SchemaStatus.CURRENT
+            ):
+                raise IncompatibleSchemaError()
+
     def upgrade_to_head(self) -> SchemaState:
         """Run all pending revisions and verify foreign keys before committing."""
         config = self._config()

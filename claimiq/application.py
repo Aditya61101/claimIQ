@@ -14,6 +14,7 @@ from claimiq.core.exceptions import (
 )
 from claimiq.core.logging import ApplicationEvent, ApplicationLogging
 from claimiq.extraction.router import ExtractionRouter
+from claimiq.services import Services
 from claimiq.storage.local import LocalStorage
 
 
@@ -23,6 +24,7 @@ class Application:
     database: Database
     extraction_router: ExtractionRouter
     storage: LocalStorage
+    services: Services
 
 
 @contextmanager
@@ -48,7 +50,13 @@ def create_application(settings: Settings | None = None) -> Iterator[Application
             resources.callback(database.close)
             database.initialize()
 
-            app = Application(settings, database, ExtractionRouter(settings), storage)
+            app = Application(
+                settings,
+                database,
+                ExtractionRouter(settings),
+                storage,
+                Services.compose(database, storage),
+            )
         except Exception as exc:
             if app_logging is not None:
                 app_logging.record(ApplicationEvent.STARTUP_FAILED)

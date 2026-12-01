@@ -3,6 +3,12 @@ from typing import TypedDict
 
 
 class ErrorCode(StrEnum):
+    DOMAIN_INVALID = "domain_invalid"
+    NOT_FOUND = "not_found"
+    DOMAIN_CONFLICT = "domain_conflict"
+    DATABASE_BUSY = "database_busy"
+    PERSISTENCE_ERROR = "persistence_error"
+    AMOUNT_OUT_OF_RANGE = "amount_out_of_range"
     APPLICATION_ERROR = "application_error"
     CONFIGURATION_ERROR = "configuration_error"
     INITIALIZATION_ERROR = "initialization_error"
@@ -31,6 +37,12 @@ _STORAGE_MESSAGES = {
 
 
 _PUBLIC_MESSAGES = {
+    ErrorCode.DOMAIN_INVALID: "The operation violates a ClaimIQ business rule.",
+    ErrorCode.NOT_FOUND: "The requested record was not found.",
+    ErrorCode.DOMAIN_CONFLICT: "The operation conflicts with the current record state.",
+    ErrorCode.DATABASE_BUSY: "The workspace is busy. Retry the operation.",
+    ErrorCode.PERSISTENCE_ERROR: "ClaimIQ could not complete the database operation.",
+    ErrorCode.AMOUNT_OUT_OF_RANGE: "The amount is outside the supported range.",
     ErrorCode.MIGRATION_ERROR: "ClaimIQ could not migrate the database.",
     ErrorCode.INCOMPATIBLE_SCHEMA: "The database schema is incompatible with ClaimIQ.",
     ErrorCode.APPLICATION_ERROR: "ClaimIQ could not complete the operation.",
