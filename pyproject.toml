@@ -8,9 +8,15 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
     "platformdirs>=4.14.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
+    "python-docx>=1.2.0",
+    "sqlalchemy>=2,<3",
 ]
 
 [build-system]
@@ -24,6 +30,7 @@ module-name = "claimiq"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "reportlab>=5.1.2",
     "ruff>=0.17.6",
 ]
 

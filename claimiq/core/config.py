@@ -73,6 +73,30 @@ class Settings(BaseSettings):
     def temp_dir(self) -> Path:
         return self.data_dir / "temp"
 
+    ocr_language: str = Field(
+        default="eng",
+        min_length=1,
+    )
+
+    ocr_timeout_seconds: int = Field(
+        default=60,
+        gt=0,
+    )
+
+    tesseract_cmd: str | None = None
+
+    ocr_max_image_dimension: int = Field(
+        default=4000,
+        ge=1000,
+        le=8000,
+    )
+
+    pdf_render_dpi: int = Field(
+        default=300,
+        ge=72,
+        le=400,
+    )
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
