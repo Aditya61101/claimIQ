@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from claimiq.core.config import Settings, get_settings
 from claimiq.core.database import Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
+from claimiq.migrations.versions import r0003_evaluation_schema as evaluation_schema
 from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
 
 _UPGRADABLE_TABLES = frozenset(TABLES)
@@ -125,10 +126,16 @@ class MigrationManager:
         if revision not in known:
             return SchemaState(SchemaStatus.UNKNOWN_REVISION, revision, head)
         tables = {name for name, kind, _ in objects if kind == "table"}
-        # Both packaged revisions use the same frozen schema. Allow extra indexes.
         definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
-        if tables != _UPGRADABLE_TABLES or not definitions.issuperset(
-            schema_statements()
+        expected_tables = _UPGRADABLE_TABLES
+        expected_definitions = schema_statements()
+        if revision == evaluation_schema.revision:
+            expected_tables = expected_tables.union(evaluation_schema.TABLES)
+            expected_definitions += evaluation_schema.schema_statements()
+        elif revision not in {"0001_initial_schema", "0002_currency_reference"}:
+            return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
+        if tables != expected_tables or not definitions.issuperset(
+            expected_definitions
         ):
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
         status = SchemaStatus.CURRENT if revision == head else SchemaStatus.OUTDATED

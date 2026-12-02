@@ -26,6 +26,9 @@ from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
 from sqlalchemy.orm import configure_mappers, selectinload
 
 TABLES = {
+    "evaluation_runs",
+    "evaluation_snapshots",
+    "reasoning_tasks",
     "currencies",
     "persons",
     "policies",

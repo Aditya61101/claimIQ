@@ -1,0 +1,29 @@
+from enum import StrEnum
+
+
+class EvaluationMode(StrEnum):
+    QUICK = "QUICK"
+    MANAGED = "MANAGED"
+
+
+class EvaluationStatus(StrEnum):
+    CREATED = "CREATED"
+    RUNNING = "RUNNING"
+    AWAITING_REASONING = "AWAITING_REASONING"
+    AWAITING_USER_INPUT = "AWAITING_USER_INPUT"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    RECOVERY_REQUIRED = "RECOVERY_REQUIRED"
+
+
+class TaskKind(StrEnum):
+    REASONING = "REASONING"
+    USER_INPUT = "USER_INPUT"
+
+
+class TaskStatus(StrEnum):
+    PENDING = "PENDING"
+    RESPONSE_ACCEPTED = "RESPONSE_ACCEPTED"
+    APPLIED = "APPLIED"
+    CANCELLED = "CANCELLED"

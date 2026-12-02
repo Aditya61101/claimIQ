@@ -23,7 +23,7 @@ from sqlalchemy import create_engine, event, inspect, select
 from sqlalchemy.exc import DatabaseError, IntegrityError
 
 INITIAL = "0001_initial_schema"
-HEAD = "0002_currency_reference"
+HEAD = "0003_evaluation_schema"
 
 
 @pytest.fixture
@@ -352,7 +352,7 @@ def test_precision_conflict_preserves_existing_rows_and_revision(settings, manag
         (
             [
                 "CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)",
-                "INSERT INTO alembic_version VALUES ('0002_currency_reference')",
+                "INSERT INTO alembic_version VALUES ('0003_evaluation_schema')",
             ],
             SchemaStatus.INCOMPATIBLE_SCHEMA,
             HEAD,
@@ -512,7 +512,7 @@ def hold(config, revision):
     real_upgrade(config, revision)
 command.upgrade = hold
 state = MigrationManager().upgrade_to_head()
-assert state.current_revision == '0002_currency_reference'
+assert state.current_revision == '0003_evaluation_schema'
 """
     with subprocess.Popen(
         [sys.executable, "-c", code],

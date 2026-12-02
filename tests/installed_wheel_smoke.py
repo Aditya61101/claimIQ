@@ -17,6 +17,8 @@ from claimiq.core.exceptions import IncompatibleSchemaError
 from claimiq.core.migrations import MigrationManager, SchemaStatus
 from claimiq.domain.enums import DocumentType, PolicyVersionType
 from claimiq.domain.money import Money
+from claimiq.evaluation.contracts import StartManaged, StartQuick
+from claimiq.evaluation.types import EvaluationStatus
 from claimiq.services.contracts import (
     ClaimInput,
     DocumentInput,
@@ -96,6 +98,8 @@ def main() -> None:
                     display_name="Bill", document_type=DocumentType.HOSPITAL_BILL
                 ),
             )
+            quick = svc.evaluations.start(StartQuick(currency_code="EUR", evidence=()))
+            managed = svc.evaluations.start(StartManaged(claim_id=claim.id))
         assert manager.upgrade_to_head().status is SchemaStatus.CURRENT
         with create_application(settings) as app:
             svc = app.services
@@ -109,6 +113,21 @@ def main() -> None:
                 svc.documents.lookup(bill.revision.id).read_bytes()
                 == b"synthetic wording"
             )
+            assert len(Base.metadata.tables) == 18
+            for run in (quick, managed):
+                for kind in ("coverage_limit", "cost_sharing"):
+                    task = svc.evaluations.get_pending_task(run.id)
+                    assert task.task_type == kind
+                    final = svc.evaluations.submit_response(
+                        run.id,
+                        task.task_id,
+                        {"task_type": kind, "task_version": 1, "outcome": "UNKNOWN"},
+                    )
+                assert final.status is EvaluationStatus.COMPLETED
+                assert (
+                    svc.evaluations.get_result(run.id).purpose
+                    == "workflow_demonstration"
+                )
 
         empty = Settings(data_dir=root / "empty")
         with create_application(empty):

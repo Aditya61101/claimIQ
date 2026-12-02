@@ -13,6 +13,7 @@ from claimiq.models.document import (
     DocumentRevision,
     PolicyDocument,
 )
+from claimiq.models.evaluation import EvaluationRun, EvaluationSnapshot, ReasoningTask
 from claimiq.models.person import Person
 from claimiq.models.policy import Policy, PolicyMember, PolicyPeriod, PolicyVersion
 
@@ -26,10 +27,13 @@ __all__ = [
     "Currency",
     "Document",
     "DocumentRevision",
+    "EvaluationRun",
+    "EvaluationSnapshot",
     "Person",
     "Policy",
     "PolicyDocument",
     "PolicyMember",
     "PolicyPeriod",
     "PolicyVersion",
+    "ReasoningTask",
 ]
