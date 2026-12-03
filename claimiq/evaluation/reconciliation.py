@@ -50,9 +50,9 @@ def load_task(row: ReasoningTask, request: RequestData) -> TaskEvidence:
         raise RecoveryIssue("The persisted task does not match its registered request.")
     response = None
     if row.response_payload is not None:
-        response = validate_response(request, row.response_payload)
-        if digest(response.model_dump(mode="json")) != row.response_sha256:
+        if digest(row.response_payload) != row.response_sha256:
             raise RecoveryIssue("The recorded response digest does not match.")
+        response = validate_response(request, row.response_payload)
     return TaskEvidence(row, request, response)
 
 
@@ -63,7 +63,9 @@ class Progress:
     pending_resume: bool
 
 
-def _expected_result(tasks: list[TaskEvidence]) -> DemoResult:
+def expected_result(tasks: list[TaskEvidence]) -> DemoResult:
+    if len(tasks) != 2 or any(task.response is None for task in tasks):
+        raise RecoveryIssue("A result requires both recorded responses.")
     return DemoResult(
         coverage_limit=result_item(tasks[0].response),
         cost_sharing=result_item(tasks[1].response),
@@ -130,6 +132,12 @@ def verify_observation(
             raise RecoveryIssue(
                 "Pending reasoning writes do not describe a valid step."
             )
+    elif writes:
+        expected_channels = (
+            {"result"} if node == "finalize" else {f"branch:to:{ROUTES[node]}"}
+        )
+        if writes.keys() != expected_channels:
+            raise RecoveryIssue("Pending writes do not complete the recorded node.")
 
     if pending_resume:
         if task is None or task.row.status != TaskStatus.RESPONSE_ACCEPTED:
@@ -152,13 +160,13 @@ def verify_observation(
     result = None
     if node is None:
         result = DemoResult.model_validate(values.get("result"))
-        if remaining or result != _expected_result(tasks):
+        if remaining or result != expected_result(tasks):
             raise RecoveryIssue(
                 "The final result conflicts with the consumed responses."
             )
     elif "result" in values or (
         "result" in writes
-        and DemoResult.model_validate(writes["result"]) != _expected_result(tasks)
+        and DemoResult.model_validate(writes["result"]) != expected_result(tasks)
     ):
         raise RecoveryIssue("The checkpoint has an unexpected final result.")
     return Progress(markers, result, pending_resume)

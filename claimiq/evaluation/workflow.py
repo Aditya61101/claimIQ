@@ -99,6 +99,24 @@ def task_request(
     )
 
 
+def _cited_number_matches(
+    pattern: re.Pattern, expected: Decimal, response: Response, evidence: dict[str, str]
+) -> bool:
+    for citation in response.citations:
+        text = evidence[citation.evidence_id]
+        # Check numeric boundaries in the full excerpt. An exact substring can
+        # still shorten a number or omit the sign immediately before it.
+        for token in pattern.finditer(text):
+            if Decimal(token[1]) != expected:
+                continue
+            start = text.find(citation.quote)
+            while 0 <= start <= token.start():
+                if start + len(citation.quote) >= token.end():
+                    return True
+                start = text.find(citation.quote, start + 1)
+    return False
+
+
 def validate_response(request: RequestData, data: object) -> Response:
     spec = TASKS[request.task_type, request.task_version]
     if isinstance(data, Contract):
@@ -134,27 +152,16 @@ def validate_response(request: RequestData, data: object) -> Response:
                 "The limit must be nonnegative and use the selected currency."
             )
         major = amount.money().to_major(request.currency_precision)
-        tokens = (
-            number
-            for citation in response.citations
-            for number in re.findall(
-                rf"(?<![\w-]){amount.currency_code}[ \t]+"
-                r"(\d{1,19}(?:\.\d{1,4})?)(?![\w,]|\.\d)",
-                citation.quote,
-            )
+        pattern = re.compile(
+            rf"(?<![\w+\-−]){amount.currency_code}[ \t]+"
+            r"([0-9]{1,19}(?:\.[0-9]{1,4})?)(?![\w,%]|\.[0-9])"
         )
-        if not any(Decimal(token) == major for token in tokens):
+        if not _cited_number_matches(pattern, major, response, evidence):
             raise ValueError("The reported limit is absent from the cited quote.")
     else:
-        points = response.basis_points
-        tokens = (
-            number
-            for citation in response.citations
-            for number in re.findall(
-                r"(?<![\w.,+-])(\d{1,3}(?:\.\d{1,2})?)[ \t]*%", citation.quote
-            )
-        )
-        if not any(Decimal(token) * 100 == points for token in tokens):
+        pattern = re.compile(r"(?<![\w.,+\-−])([0-9]{1,3}(?:\.[0-9]{1,2})?)[ \t]*%")
+        percentage = Decimal(value) / 100
+        if not _cited_number_matches(pattern, percentage, response, evidence):
             raise ValueError("The reported percentage is absent from the cited quote.")
     return response
 

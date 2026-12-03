@@ -55,6 +55,29 @@ class ManagedFile:
     sha256: str
 
 
+@dataclass(frozen=True, slots=True)
+class SelectedSource:
+    """A file and parent identity established by a restricted caller."""
+
+    path: Path
+    file_stat: os.stat_result
+    parent_stat: os.stat_result
+
+    def verify(self, file_stat: os.stat_result) -> None:
+        try:
+            parent = self.path.parent.lstat()
+        except OSError as exc:
+            raise StorageError(ErrorCode.INVALID_SOURCE) from exc
+        if (
+            not os.path.samestat(self.file_stat, file_stat)
+            or file_stat.st_nlink != 1
+            or not os.path.samestat(self.parent_stat, parent)
+            or getattr(parent, "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise StorageError(ErrorCode.INVALID_SOURCE)
+
+
 class LocalStorage:
     """Manage individual files in the workspace's document directories."""
 
@@ -86,12 +109,15 @@ class LocalStorage:
         return directory
 
     def import_file(
-        self, source_path: str | Path, category: DocumentCategory
+        self, source_path: str | Path | SelectedSource, category: DocumentCategory
     ) -> ManagedFile:
         """Copy a regular file, rejecting a symlink at the source filename."""
+        selection = source_path if isinstance(source_path, SelectedSource) else None
         try:
-            source = Path(source_path).expanduser()
+            source = selection.path if selection else Path(source_path).expanduser()
             source_stat = source.lstat()
+            if selection:
+                selection.verify(source_stat)
         except (OSError, ValueError, RuntimeError) as exc:
             raise StorageError(ErrorCode.INVALID_SOURCE) from exc
         if not stat.S_ISREG(source_stat.st_mode):
@@ -116,6 +142,8 @@ class LocalStorage:
                     source_stat, opened_stat
                 ):
                     raise StorageError(ErrorCode.INVALID_SOURCE)
+                if selection:
+                    selection.verify(opened_stat)
                 with NamedTemporaryFile(
                     dir=directory, prefix=".import-", delete=False
                 ) as output:

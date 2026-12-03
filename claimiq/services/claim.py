@@ -1,4 +1,4 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -214,8 +214,10 @@ class ClaimService:
     def create(self, data: ClaimInput) -> ClaimRecord:
         with self._context.operation(write=True) as session:
             require(session, Person, data.person_id)
+            facts = data.model_dump(exclude={"claim_reference"})
             claim = Claim(
-                **data.model_dump(),
+                **facts,
+                claim_reference=data.claim_reference or f"CLM-{uuid4().hex}",
                 claim_type=ClaimType.HOSPITALIZATION,
                 status=ClaimStatus.DRAFT,
             )

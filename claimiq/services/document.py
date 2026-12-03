@@ -34,7 +34,12 @@ from claimiq.services.contracts import (
     RevisionRecord,
 )
 from claimiq.services.policy import draft_version
-from claimiq.storage.local import DocumentCategory, LocalStorage, ManagedFile
+from claimiq.storage.local import (
+    DocumentCategory,
+    LocalStorage,
+    ManagedFile,
+    SelectedSource,
+)
 
 _POLICY_TYPES = frozenset(
     {
@@ -133,7 +138,7 @@ class DocumentService:
     def _import(
         self,
         target_id: UUID,
-        source: str | Path,
+        source: str | Path | SelectedSource,
         data: DocumentInput,
         category: DocumentCategory,
     ) -> ImportedDocument:
@@ -181,7 +186,7 @@ class DocumentService:
     def import_policy(
         self,
         version_id: UUID,
-        source: str | Path,
+        source: str | Path | SelectedSource,
         data: DocumentInput,
     ) -> ImportedDocument:
         return self._import(version_id, source, data, DocumentCategory.POLICY)
@@ -189,7 +194,7 @@ class DocumentService:
     def import_claim(
         self,
         claim_id: UUID,
-        source: str | Path,
+        source: str | Path | SelectedSource,
         data: DocumentInput,
     ) -> ImportedDocument:
         return self._import(claim_id, source, data, DocumentCategory.CLAIM)

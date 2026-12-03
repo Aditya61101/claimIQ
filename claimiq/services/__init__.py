@@ -1,18 +1,22 @@
 """Application-scoped services backed by operation-scoped database sessions."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from claimiq.core.database import Database
 from claimiq.services.claim import ClaimService
 from claimiq.services.common import ServiceContext
 from claimiq.services.coverage import CoverageService
 from claimiq.services.document import DocumentService
-from claimiq.services.evaluation import EvaluationService
 from claimiq.services.policy import PolicyService
 from claimiq.services.reference import CurrencyService, PersonService
 from claimiq.services.settlement import SettlementService
 from claimiq.storage.local import LocalStorage
+
+if TYPE_CHECKING:
+    from claimiq.services.evaluation import EvaluationService
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +32,8 @@ class Services:
 
     @classmethod
     def compose(cls, database: Database, storage: LocalStorage) -> Self:
+        from claimiq.services.evaluation import EvaluationService
+
         context = ServiceContext(database)
         return cls(
             currencies=CurrencyService(context),

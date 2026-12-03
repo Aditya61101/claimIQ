@@ -35,7 +35,10 @@ class Contract(BaseModel):
 
 
 class MoneyValue(Contract):
-    amount_minor: Minor
+    amount_minor: Minor = Field(
+        description="Integer minor units at the currency's precision.",
+        examples=[10000],
+    )
     currency_code: Code
 
     def money(self) -> Money:
@@ -52,7 +55,9 @@ class StartQuick(Contract):
     schema_version: Literal[1] = 1
     currency_code: Code
     claimed_amount: MoneyValue | None = None
-    evidence: Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)]
+    evidence: Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)] = Field(
+        description="Synthetic excerpts with unique IDs. An empty list is allowed."
+    )
 
     @model_validator(mode="after")
     def validate_facts(self) -> Self:
@@ -150,12 +155,16 @@ SNAPSHOT = TypeAdapter(
 
 class Citation(Contract):
     evidence_id: EvidenceId
-    quote: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=500)] = Field(
+        description="Exact excerpt substring including the full numeric value."
+    )
 
 
 class Interpretation(Contract):
     task_version: Literal[1]
-    outcome: Literal["ESTABLISHED", "UNKNOWN"]
+    outcome: Literal["ESTABLISHED", "UNKNOWN"] = Field(
+        description="ESTABLISHED needs a value and citations. UNKNOWN omits the value."
+    )
     citations: Annotated[tuple[Citation, ...], Field(max_length=8)] = ()
 
 
@@ -166,7 +175,9 @@ class LimitResponse(Interpretation):
 
 class SharingResponse(Interpretation):
     task_type: Literal["cost_sharing"]
-    basis_points: Annotated[int, Field(strict=True, ge=0, le=10_000)] | None = None
+    basis_points: Annotated[int, Field(strict=True, ge=0, le=10_000)] | None = Field(
+        default=None, description="Percent × 100. For 12.5%, use 1250."
+    )
 
 
 class RequestData(Contract):

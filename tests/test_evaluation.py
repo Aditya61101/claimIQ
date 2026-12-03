@@ -21,7 +21,7 @@ from claimiq.domain.enums import (
 )
 from claimiq.domain.money import Money
 from claimiq.evaluation.checkpoints import Execution, checkpoint_execution
-from claimiq.evaluation.contracts import Evidence, StartManaged, StartQuick
+from claimiq.evaluation.contracts import Evidence, StartManaged, StartQuick, digest
 from claimiq.evaluation.types import EvaluationMode, EvaluationStatus, TaskStatus
 from claimiq.evaluation.workflow import WORKFLOWS
 from claimiq.models import (
@@ -104,6 +104,86 @@ def rows(app, run_id):
 def snapshot(app, run_id):
     with app.database.session() as session:
         return session.get(EvaluationSnapshot, run_id).payload
+
+
+def test_exact_quote_cannot_truncate_numeric_token(app):
+    service = app.services.evaluations
+    run = service.start(quick())
+    limit = service.get_pending_task(run.id)
+    partial = established_limit()
+    partial["limit"]["amount_minor"] = 100
+    partial["citations"][0]["quote"] = "INR 1"
+    with pytest.raises(DomainError) as error:
+        service.submit_response(run.id, limit.task_id, partial)
+    assert error.value.code == ErrorCode.DOMAIN_INVALID
+    assert service.get_pending_task(run.id) == limit
+    service.submit_response(run.id, limit.task_id, established_limit())
+    share = service.get_pending_task(run.id)
+    with pytest.raises(DomainError) as error:
+        service.submit_response(
+            run.id,
+            share.task_id,
+            {
+                **unknown(SHARING),
+                "outcome": "ESTABLISHED",
+                "basis_points": 500,
+                "citations": [{"evidence_id": "share", "quote": "5%"}],
+            },
+        )
+    assert error.value.code == ErrorCode.DOMAIN_INVALID
+    assert service.get_pending_task(run.id) == share
+
+
+@pytest.mark.parametrize(
+    "damage", ["workflow", "task", "snapshot", "response", "result"]
+)
+def test_incompatible_persisted_evaluation_fails_closed(app, damage):
+    service = app.services.evaluations
+    run = service.start(quick())
+    task = service.get_pending_task(run.id)
+    if damage in {"response", "result"}:
+        service.submit_response(run.id, task.task_id, unknown(LIMIT))
+    if damage == "result":
+        share = service.get_pending_task(run.id)
+        service.submit_response(run.id, share.task_id, unknown(SHARING))
+    with app.database.transaction() as session:
+        stored_run = session.get(EvaluationRun, run.id)
+        if damage == "workflow":
+            stored_run.workflow_version = 2
+        elif damage == "task":
+            session.get(ReasoningTask, task.task_id).task_version = 2
+        elif damage == "snapshot":
+            stored = session.get(EvaluationSnapshot, run.id)
+            stored.payload = {
+                key: value
+                for key, value in stored.payload.items()
+                if key != "schema_version"
+            }
+            stored.payload_sha256 = digest(stored.payload)
+        elif damage == "response":
+            accepted = session.get(ReasoningTask, task.task_id)
+            accepted.response_payload = {
+                key: value
+                for key, value in accepted.response_payload.items()
+                if key != "citations"
+            }
+        else:
+            stored_run.result_payload = {
+                **stored_run.result_payload,
+                "cost_sharing": {"outcome": "ESTABLISHED", "basis_points": 1000},
+            }
+    with pytest.raises(DomainError) as error:
+        if damage == "result":
+            service.get_result(run.id)
+        else:
+            service.resume(run.id)
+    assert error.value.code == ErrorCode.EVALUATION_RECOVERY_REQUIRED
+    status = (
+        EvaluationStatus.COMPLETED
+        if damage == "result"
+        else EvaluationStatus.RECOVERY_REQUIRED
+    )
+    assert service.get_status(run.id).status == status
 
 
 def test_quick_two_interrupts_validate_and_retain_responses(app):

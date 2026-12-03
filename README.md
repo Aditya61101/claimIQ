@@ -1,6 +1,6 @@
 # ClaimIQ
 
-ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. Phase 2 adds explicit SQLite migrations and application services for these records alongside managed document storage and source-aware extraction. Claim activation checks the structure of a hospitalization record. Reimbursement assessment, policy retrieval, MCP, and LangGraph are planned.
+ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. It includes managed document storage, source-aware extraction, explicit SQLite migrations, and resumable LangGraph demonstrations. The local MCP server exposes these workflows for synthetic workspaces. Reimbursement assessment and policy retrieval are planned.
 
 ## Development setup
 
@@ -13,11 +13,34 @@ uv run pytest -v -W error::sqlalchemy.exc.SAWarning
 uv run ruff check .
 uv run ruff format --check .
 uv build
+uv pip check
+git diff --check
 ```
 
 Build output is written to `dist/`. Install the wheel into an active virtual environment with `uv pip install dist/claimiq-0.1.0-py3-none-any.whl`.
 
 For image OCR and scanned PDF pages, install the Tesseract executable and the required language data through your operating system. Verify it with `tesseract --version` and `tesseract --list-langs`. Put the executable on PATH or set `CLAIMIQ_TESSERACT_CMD` to its executable path. The OCR language defaults to `eng` and can be set with `CLAIMIQ_OCR_LANGUAGE`. Native TXT and DOCX extraction can run without Tesseract.
+
+## Local MCP demonstrations
+
+From the repository, point the server at a dedicated empty directory containing synthetic data only. After installation, `claimiq serve` provides the same stdio entry point.
+
+```powershell
+$env:CLAIMIQ_DATA_DIR = Join-Path $env:TEMP 'claimiq-synthetic-demo'
+$env:CLAIMIQ_MCP_DEMO = '1'
+uv run python -m claimiq.mcp.server
+```
+
+Use an MCP client to call `get_workspace_status`, then `initialize_workspace` to apply migrations explicitly. Use `get_currency` with `{"code":"INR"}` to read precision before entering money in integer minor units. For a QUICK demo, call `start_evaluation` with `request` set to `{"mode":"QUICK","currency_code":"INR","evidence":[]}`. Retrieve each task with `get_pending_task` and submit `UNKNOWN` with the published task type and version. Use task-scoped frozen excerpts for any established result. `get_evaluation_result` returns the completed demonstration. To import a synthetic document, place it directly in the workspace's `inbox` and select its filename in `import_document`.
+
+The following command registers the source checkout with Codex. Run it from the repository root.
+
+```powershell
+$projectPath = (Get-Location).Path
+codex mcp add claimiq --env "CLAIMIQ_DATA_DIR=$env:CLAIMIQ_DATA_DIR" --env 'CLAIMIQ_MCP_DEMO=1' -- uv run --project "$projectPath" python -m claimiq.mcp.server
+```
+
+An existing nonempty workspace needs its original synthetic marker to be accepted. The marker records the operator's designation and cannot classify data or establish medical-data consent. A cloud-backed host can transmit tool inputs and results to its model provider. The local server runs no model and serves stdio only. See the [MCP tool and restart guide](docs/phase-3-mcp-integration.md), [acceptance evidence](docs/phase-3-verification.md), and [engineering guide](docs/phase-3-engineering-guide.md).
 
 ## Local storage and extraction
 
@@ -66,6 +89,6 @@ print(migrations.inspect())
 migrations.upgrade_to_head()
 ```
 
-Alembic creates the 15 domain tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. See the [migration guide](docs/database-migrations.md) for compatibility checks, backup guidance, and installed-package use.
+Alembic creates 18 domain and evaluation tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. Check schema status and back up an existing workspace before upgrading.
 
-Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. See the [service guide](docs/phase-2-services.md) for a runnable policy publication example, the [engineering guide](docs/phase-2-engineering-guide.md) for the code walkthrough, and the [verification matrix](docs/phase-2-verification.md) for test coverage and the installed-wheel smoke procedure.
+Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. Integration tests in `tests/` demonstrate policy publication and verification of the installed wheel.

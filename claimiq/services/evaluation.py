@@ -28,6 +28,7 @@ from claimiq.evaluation.contracts import (
 from claimiq.evaluation.reconciliation import (
     Progress,
     TaskEvidence,
+    expected_result,
     load_task,
     verify_observation,
 )
@@ -101,8 +102,12 @@ def _load(session: Session, evaluation_id: UUID) -> RunEvidence:
     ):
         raise RecoveryIssue("Snapshot is missing or its digest does not match.")
     snapshot = spec.snapshot_contract.validate_python(stored.payload)
+    if digest(snapshot.model_dump(mode="json")) != stored.payload_sha256:
+        raise RecoveryIssue("The snapshot payload is not in its persisted format.")
     if snapshot.mode != run.mode or getattr(snapshot, "claim_id", None) != run.claim_id:
         raise RecoveryIssue("Snapshot does not belong to the evaluation.")
+    if snapshot.mode == "MANAGED" and snapshot.claim.claim_id != run.claim_id:
+        raise RecoveryIssue("The nested claim does not match the evaluation.")
     identity = spec.identity_contract(
         evaluation_id=run.id,
         snapshot_sha256=stored.payload_sha256,
@@ -261,8 +266,16 @@ class EvaluationService:
             try:
                 if run.result_schema_version != 1:
                     raise RecoveryIssue("The result version is unsupported.")
-                return _spec(run).result_contract.model_validate(run.result_payload)
-            except (RecoveryIssue, ValidationError) as exc:
+                evidence = _load(session, evaluation_id)
+                result = evidence.workflow.result_contract.model_validate(
+                    run.result_payload
+                )
+                if any(
+                    task.row.status != TaskStatus.APPLIED for task in evidence.tasks
+                ) or (result != expected_result(evidence.tasks)):
+                    raise RecoveryIssue("Result does not match the applied responses.")
+                return result
+            except (RecoveryIssue, ValueError) as exc:
                 raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED) from exc
 
     def cancel(self, evaluation_id: UUID) -> EvaluationRecord:

@@ -1,0 +1,244 @@
+from claimiq.domain.money import Money
+from claimiq.evaluation.contracts import EvaluationRecord
+from claimiq.evaluation.types import EvaluationStatus
+from claimiq.mcp import contracts as c
+from claimiq.mcp.workspace import Workspace
+from claimiq.services.contracts import (
+    ClaimInput,
+    ClaimRecord,
+    CurrencyRecord,
+    PersonInput,
+    PersonRecord,
+    PolicyInput,
+    PolicyRecord,
+    PolicyRegistration,
+    PoolRecord,
+    VersionRecord,
+    VersionSnapshot,
+)
+
+
+def _next_step(run: EvaluationRecord) -> c.NextStep:
+    match run.status:
+        case EvaluationStatus.AWAITING_REASONING | EvaluationStatus.AWAITING_USER_INPUT:
+            return "get_pending_task"
+        case EvaluationStatus.CREATED | EvaluationStatus.RUNNING:
+            return "resume_evaluation"
+        case EvaluationStatus.COMPLETED:
+            return "get_evaluation_result"
+        case EvaluationStatus.RECOVERY_REQUIRED:
+            return "recover_or_cancel"
+        case _:
+            return "none"
+
+
+def _view(run: EvaluationRecord) -> c.EvaluationView:
+    return c.EvaluationView(evaluation=run, next_step=_next_step(run))
+
+
+def register_tools(tool):
+    @tool(read=True)
+    def get_workspace_status(ws: Workspace, args: c.Empty) -> c.WorkspaceStatus:
+        """Inspect sharing and schema status before using persisted data."""
+        return ws.status()
+
+    @tool(idempotent=True)
+    def initialize_workspace(ws: Workspace, args: c.Empty) -> c.WorkspaceStatus:
+        """Explicitly migrate the designated demo workspace. Safe to repeat."""
+        ws.require_sharing()
+        return ws.status(initialize=True)
+
+    @tool(read=True)
+    def list_currencies(ws: Workspace, args: c.CurrencyList) -> c.Items[CurrencyRecord]:
+        """Browse active currencies. Limit 1–100 (default 50). Default offset 0."""
+        return c.Items(items=ws.services.currencies.list(**dict(args)))
+
+    @tool(read=True)
+    def get_currency(ws: Workspace, args: c.CurrencyLookup) -> CurrencyRecord:
+        """Look up one ISO code (e.g. INR) and the precision for integer minor units."""
+        return ws.services.currencies.get(args.code)
+
+    @tool(read=True)
+    def search_people(ws: Workspace, args: c.Search) -> c.Items[c.PersonSummary]:
+        """Find demo people by name. Returns identifiers and names only."""
+        return c.Items(
+            items=[
+                c.PersonSummary.model_validate(row)
+                for row in ws.services.people.list(**dict(args))
+            ]
+        )
+
+    @tool()
+    def create_person(ws: Workspace, args: PersonInput) -> PersonRecord:
+        """Create a synthetic person. Repeating the call can create another person."""
+        return ws.services.people.create(args)
+
+    @tool(read=True)
+    def search_policies(ws: Workspace, args: c.Search) -> c.Items[c.PolicySummary]:
+        """Find demo policies by query. Returns identifiers and display labels."""
+        return c.Items(
+            items=[
+                c.PolicySummary.model_validate(row)
+                for row in ws.services.policies.list(**dict(args))
+            ]
+        )
+
+    @tool(read=True)
+    def get_policy(ws: Workspace, args: c.PolicyId) -> PolicyRecord:
+        """Read a demo policy's metadata by policy ID."""
+        return ws.services.policies.get(args.policy_id)
+
+    @tool(read=True)
+    def get_policy_version(ws: Workspace, args: c.VersionId) -> VersionSnapshot:
+        """Read live data by version ID from registration or publication."""
+        return ws.services.policies.version(args.version_id)
+
+    @tool()
+    def register_policy(ws: Workspace, args: PolicyInput) -> PolicyRegistration:
+        """Create policy, period and draft IDs. Use an active currency."""
+        return ws.services.policies.register(args)
+
+    @tool()
+    def create_coverage_pool(ws: Workspace, args: c.PoolCreate) -> PoolRecord:
+        """Create a pool for a period ID. A person ID makes it individual."""
+        return ws.services.coverage.create_pool(
+            args.period_id, args.name, person_id=args.person_id
+        )
+
+    @tool(destructive=True, idempotent=True)
+    def configure_policy_draft(
+        ws: Workspace, args: c.ConfigureDraft
+    ) -> c.DraftChangeResult:
+        """Set one DRAFT member or entitlement. Repeat the same setting safely."""
+        change = args.change
+        if isinstance(change, c.MemberChange):
+            updated = ws.services.policies.set_member(change.version_id, change.member)
+        else:
+            updated = ws.services.policies.set_entitlement(
+                change.version_id,
+                change.pool_id,
+                Money(change.amount_minor, change.currency_code),
+            )
+        return c.DraftChangeResult(updated=updated)
+
+    @tool()
+    def publish_policy_version(ws: Workspace, args: c.VersionId) -> VersionRecord:
+        """Publish a configured DRAFT. Check its status before retrying."""
+        return ws.services.policies.publish(args.version_id)
+
+    @tool(read=True)
+    def search_claims(ws: Workspace, args: c.ClaimSearch) -> c.Items[c.ClaimSummary]:
+        """Find demo claims using a query or owner filter. Omits clinical facts."""
+        return c.Items(
+            items=[
+                c.ClaimSummary.model_validate(row)
+                for row in ws.services.claims.list(**dict(args))
+            ]
+        )
+
+    @tool(read=True)
+    def get_claim(ws: Workspace, args: c.ClaimId) -> ClaimRecord:
+        """Read a designated demo claim and its facts by claim ID."""
+        return ws.services.claims.get(args.claim_id)
+
+    @tool()
+    def create_claim(ws: Workspace, args: ClaimInput) -> ClaimRecord:
+        """Create a DRAFT using search_people. Omit reference to generate."""
+        return ws.services.claims.create(args)
+
+    @tool(destructive=True)
+    def update_claim_facts(ws: Workspace, args: c.ClaimUpdate) -> ClaimRecord:
+        """Update DRAFT or ACTIVE facts. Omission preserves. Null clears."""
+        return ws.services.claims.update(args.claim_id, args.facts)
+
+    @tool(destructive=True)
+    def associate_claim_period(ws: Workspace, args: c.AssociateClaim) -> ClaimRecord:
+        """Select the policy period for a draft claim. Null clears the association."""
+        return ws.services.claims.associate(args.claim_id, args.period_id)
+
+    @tool()
+    def activate_claim(ws: Workspace, args: c.ClaimId) -> ClaimRecord:
+        """Activate a DRAFT with period, hospital, dates and covered member."""
+        return ws.services.claims.activate(args.claim_id)
+
+    @tool()
+    def import_document(ws: Workspace, args: c.DocumentImport) -> c.DocumentReceipt:
+        """Copy a synthetic inbox file into a claim or DRAFT policy version."""
+        service = ws.services.documents
+        path = ws.import_source(args.filename)
+        operation = (
+            service.import_claim if args.target == "claim" else service.import_policy
+        )
+        imported = operation(args.target_id, path, args.document)
+        revision = imported.revision
+        return c.DocumentReceipt(
+            document_id=imported.document.id,
+            revision_id=revision.id,
+            revision_number=revision.revision_number,
+            file_size_bytes=revision.file_size_bytes,
+            sha256=revision.sha256,
+        )
+
+    @tool()
+    def start_evaluation(ws: Workspace, args: c.StartEvaluation) -> c.EvaluationView:
+        """Freeze QUICK excerpts or a MANAGED claim ID into a new demonstration run."""
+        return _view(ws.services.evaluations.start(args.request))
+
+    @tool(read=True)
+    def list_evaluations(
+        ws: Workspace, args: c.EvaluationList
+    ) -> c.Items[c.EvaluationView]:
+        """Find existing demonstration runs by claim or status before starting again."""
+        return c.Items(
+            items=[_view(run) for run in ws.services.evaluations.list(**dict(args))]
+        )
+
+    @tool(read=True)
+    def get_evaluation_status(ws: Workspace, args: c.EvaluationId) -> c.EvaluationView:
+        """Read a run's persisted status and next step without advancing it."""
+        return _view(ws.services.evaluations.get_status(args.evaluation_id))
+
+    @tool(read=True)
+    def get_pending_task(ws: Workspace, args: c.EvaluationId) -> c.PendingView:
+        """Read the task and frozen excerpts. Use UNKNOWN if support is absent."""
+        service = ws.services.evaluations
+        task = service.get_pending_task(args.evaluation_id)
+        view = _view(service.get_status(args.evaluation_id))
+        if view.next_step != "get_pending_task":
+            task = None
+        elif task is None:
+            task = service.get_pending_task(args.evaluation_id)
+            if task is None:
+                view = view.model_copy(update={"next_step": "resume_evaluation"})
+        return c.PendingView(**dict(view), task=task)
+
+    @tool(idempotent=True)
+    def submit_task_response(ws: Workspace, args: c.SubmitResponse) -> c.EvaluationView:
+        """Submit exact quotes from task evidence. Identical retries are safe."""
+        return _view(
+            ws.services.evaluations.submit_response(
+                args.evaluation_id, args.task_id, args.response.model_dump(mode="json")
+            )
+        )
+
+    @tool()
+    def resume_evaluation(ws: Workspace, args: c.EvaluationId) -> c.EvaluationView:
+        """Explicitly continue an existing run using its persisted checkpoint."""
+        return _view(ws.services.evaluations.resume(args.evaluation_id))
+
+    @tool(read=True)
+    def get_evaluation_result(ws: Workspace, args: c.EvaluationId) -> c.ResultView:
+        """Read a completed demonstration result. It contains interpretations only."""
+        service = ws.services.evaluations
+        view = _view(service.get_status(args.evaluation_id))
+        result = (
+            service.get_result(args.evaluation_id)
+            if view.next_step == "get_evaluation_result"
+            else None
+        )
+        return c.ResultView(**dict(view), result=result)
+
+    @tool(destructive=True, idempotent=True)
+    def cancel_evaluation(ws: Workspace, args: c.EvaluationId) -> c.EvaluationView:
+        """Cancel a nonterminal run and preserve its audit history. Retry if busy."""
+        return _view(ws.services.evaluations.cancel(args.evaluation_id))

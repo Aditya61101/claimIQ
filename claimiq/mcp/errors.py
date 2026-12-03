@@ -1,0 +1,152 @@
+import json
+from uuid import UUID
+
+from mcp.types import CallToolResult, TextContent
+from pydantic import ValidationError
+
+from claimiq.core.exceptions import ClaimIQError, ErrorCode
+
+_ACTIONS = {
+    ErrorCode.CONFIGURATION_ERROR: "Enable a dedicated synthetic workspace.",
+    ErrorCode.INCOMPATIBLE_SCHEMA: "Inspect or initialize the workspace schema.",
+    ErrorCode.EVALUATION_EXECUTION_ERROR: "Inspect and resume the existing run by ID.",
+    ErrorCode.EVALUATION_RECOVERY_REQUIRED: "Restore matching state or cancel the run.",
+    ErrorCode.INVALID_SOURCE: "Select a regular synthetic file in the workspace inbox.",
+}
+
+_EXPECTED = {
+    "missing": "Required field.",
+    "extra_forbidden": "This object accepts only published fields.",
+    "int_type": "Use a JSON integer.",
+    "bool_type": "Use a JSON boolean.",
+    "string_type": "Use a JSON string.",
+    "tuple_type": "Use a JSON array.",
+    "list_type": "Use a JSON array.",
+    "model_type": "Use a JSON object.",
+    "dict_type": "Use a JSON object.",
+    "uuid_type": "Use a UUID string.",
+    "uuid_parsing": "Use a UUID string.",
+    "date_type": "Use an ISO date string (YYYY-MM-DD).",
+    "date_from_datetime_parsing": "Use an ISO date string (YYYY-MM-DD).",
+    "date_from_datetime_inexact": "Use an ISO date string (YYYY-MM-DD).",
+    "date_parsing": "Use an ISO date string (YYYY-MM-DD).",
+    "string_pattern_mismatch": "Match the published string pattern.",
+    "union_tag_not_found": "Supply the required discriminator field.",
+    "union_tag_invalid": "Choose a published discriminator value.",
+    "value_error": "Check the documented constraints for this object.",
+}
+_BOUNDS = {
+    "greater_than_equal": ("minimum", "Minimum"),
+    "less_than_equal": ("maximum", "Maximum"),
+    "string_too_short": ("minLength", "Minimum characters"),
+    "string_too_long": ("maxLength", "Maximum characters"),
+    "too_short": ("minItems", "Minimum items"),
+    "too_long": ("maxItems", "Maximum items"),
+}
+_MAX_DETAILS = 6
+
+
+def _resolve(root: dict, node: dict) -> dict:
+    if "$ref" in node:
+        return root.get("$defs", {}).get(node["$ref"].rsplit("/", 1)[-1], {})
+    return node
+
+
+def _location(root: dict, location: tuple, *, extra: bool) -> tuple[str, dict]:
+    node = root
+    path = ""
+    # The final extra field name is supplied by the caller, even if it is long.
+    for part in location[:-1] if extra else location:
+        node = _resolve(root, node)
+        discriminator = node.get("discriminator", {})
+        if isinstance(part, str) and part in discriminator.get("mapping", {}):
+            node = {"$ref": discriminator["mapping"][part]}
+            continue
+        if isinstance(part, int) and 0 <= part <= 999_999 and "items" in node:
+            path += f"[{part}]"
+            node = node["items"]
+            continue
+        branches = [_resolve(root, branch) for branch in node.get("anyOf", [node])]
+        properties = {
+            key: val for b in branches for key, val in b.get("properties", {}).items()
+        }
+        if not isinstance(part, str) or part not in properties:
+            break
+        path += f".{part}" if path else part
+        node = properties[part]
+    return path or "$", _resolve(root, node)
+
+
+def _guidance(root: dict, node: dict, category: str) -> str:
+    branches = [_resolve(root, branch) for branch in node.get("anyOf", [node])]
+    if category in _BOUNDS:
+        key, label = _BOUNDS[category]
+        for branch in branches:
+            if key in branch:
+                return f"{label}: {branch[key]}."
+    if category in {
+        "enum",
+        "literal_error",
+        "union_tag_invalid",
+        "union_tag_not_found",
+    }:
+        discriminator = node.get("discriminator", {})
+        for branch in branches:
+            choices = branch.get("enum", list(discriminator.get("mapping", {})))
+            if "const" in branch:
+                choices = [branch["const"]]
+            rendered = ", ".join(map(str, choices))
+            if rendered and len(rendered) <= 160:
+                field = discriminator.get("propertyName", "value")
+                return f"Set {field} to one of: {rendered}."
+    return _EXPECTED.get(category, "Use a value permitted by the published schema.")
+
+
+def validation_error(exc: ValidationError, schema: dict) -> CallToolResult:
+    details = []
+    for item in exc.errors(
+        include_url=False, include_context=False, include_input=False
+    ):
+        category = item["type"]
+        if category not in _EXPECTED.keys() | _BOUNDS.keys() | {
+            "enum",
+            "literal_error",
+        }:
+            category = "invalid_value"
+        path, node = _location(schema, item["loc"], extra=category == "extra_forbidden")
+        detail = {
+            "path": path,
+            "category": category,
+            "expected": _guidance(schema, node, category),
+        }
+        if detail not in details:
+            details.append(detail)
+        if len(details) == _MAX_DETAILS:
+            break
+    return failure(
+        {
+            "code": "domain_invalid",
+            "message": "Arguments do not match the published tool schema.",
+            "action": "Correct the listed fields using tools/list and retry.",
+            "details": details,
+            "truncated": exc.error_count() > len(details),
+        }
+    )
+
+
+def tool_error(exc: ClaimIQError) -> CallToolResult:
+    public = dict(exc.to_public_error())
+    if action := _ACTIONS.get(exc.code):
+        public["action"] = action
+    if isinstance(evaluation_id := getattr(exc, "evaluation_id", None), UUID):
+        public["evaluation_id"] = str(evaluation_id)
+    return failure(public)
+
+
+def failure(public: dict) -> CallToolResult:
+    payload = {"error": public}
+    return CallToolResult(
+        is_error=True,
+        structured_content=payload,
+        content=[TextContent(type="text", text=json.dumps(payload))],
+    )

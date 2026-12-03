@@ -43,8 +43,12 @@ class Record(BaseModel):
 
 
 class Page(Input):
-    limit: int = Field(default=50, ge=1, le=100, strict=True)
-    offset: int = Field(default=0, ge=0, le=1_000_000, strict=True)
+    limit: int = Field(
+        default=50, ge=1, le=100, strict=True, description="Maximum records to return."
+    )
+    offset: int = Field(
+        default=0, ge=0, le=1_000_000, strict=True, description="Records to skip."
+    )
 
 
 DEFAULT_PAGE = Page()
@@ -57,8 +61,10 @@ class PersonInput(Input):
 
 class PeriodInput(Input):
     start_date: date
-    end_date_exclusive: date
-    currency_code: Code
+    end_date_exclusive: date = Field(
+        description="First day outside coverage. Must follow start_date."
+    )
+    currency_code: Code = Field(description="Active ISO code. Use get_currency.")
     policy_number: Label | None = None
     jurisdiction_country_code: (
         Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")] | None
@@ -101,16 +107,22 @@ class ClaimFacts(Input):
     diagnosis: str | None = None
     admission_date: date | None = None
     discharge_date: date | None = None
-    claimed_amount_minor: NonnegativeMinor | None = None
+    claimed_amount_minor: NonnegativeMinor | None = Field(
+        default=None,
+        description="Integer minor units, e.g. 10000 for INR 100. Pair with currency.",
+    )
     claimed_currency_code: Code | None = None
     insurer_claim_reference: Label | None = None
 
 
 class ClaimInput(ClaimFacts):
     person_id: UUID
-    claim_reference: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
-    ]
+    claim_reference: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
+        ]
+        | None
+    ) = Field(default=None, description="Unique user reference. Omit to generate.")
 
 
 class SettlementInput(Input):
