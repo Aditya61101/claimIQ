@@ -72,6 +72,27 @@ class PinnedDocument(Record):
     revision_id: UUID
 
 
+class DocumentCatalogueEntry(Record):
+    document_id: UUID
+    revision_id: UUID
+    revision_number: int
+    category: DocumentCategory
+    declared_type: DocumentType
+    display_name: str
+    original_filename: str
+    sha256: str
+    file_size_bytes: int
+    archived: bool
+    associated: bool
+
+
+class DocumentAssociation(Record):
+    document_id: UUID
+    revision_id: UUID
+    target_id: UUID
+    category: DocumentCategory
+
+
 def _open_document(session: Session, document_id: UUID) -> Document:
     document = require(session, Document, document_id)
     if document.archived_at is not None:
@@ -137,26 +158,28 @@ class DocumentService:
 
     def _import(
         self,
-        target_id: UUID,
+        target_id: UUID | None,
         source: str | Path | SelectedSource,
         data: DocumentInput,
         category: DocumentCategory,
+        *,
+        expected_sha256: str | None = None,
     ) -> ImportedDocument:
         policy = category == DocumentCategory.POLICY
         if data.document_type not in (_POLICY_TYPES if policy else _CLAIM_TYPES):
             raise invalid("The document type does not match its ownership category.")
         with self._context.operation() as session:
-            if policy:
-                draft_version(session, target_id)
-            else:
-                editable_claim(session, target_id)
-        managed = self._storage.import_file(source, category)
+            self._validate_target(session, category, target_id)
+        managed = (
+            self._storage.import_file(source, category)
+            if expected_sha256 is None
+            else self._storage.import_file(
+                source, category, expected_sha256=expected_sha256
+            )
+        )
         try:
             with self._context.operation(write=True) as session:
-                if policy:
-                    draft_version(session, target_id)
-                else:
-                    editable_claim(session, target_id)
+                self._validate_target(session, category, target_id)
                 document = insert(
                     session,
                     Document(
@@ -166,22 +189,41 @@ class DocumentService:
                     ),
                 )
                 revision = self._revision(session, document, managed, data.media_type)
-                if policy:
-                    session.add(
-                        PolicyDocument(
-                            policy_version_id=target_id,
-                            document_id=document.id,
-                            document_revision_id=revision.id,
+                if target_id is not None:
+                    if policy:
+                        self._pin(session, target_id, revision)
+                    else:
+                        session.add(
+                            ClaimDocument(claim_id=target_id, document_id=document.id)
                         )
-                    )
-                else:
-                    session.add(
-                        ClaimDocument(claim_id=target_id, document_id=document.id)
-                    )
                 return self._result(document, revision)
         except BaseException as exc:
             self._compensate(category, managed, exc)
             raise
+
+    @staticmethod
+    def _validate_target(
+        session: Session, category: DocumentCategory, target_id: UUID | None
+    ) -> None:
+        if target_id is None:
+            return
+        if category == DocumentCategory.POLICY:
+            draft_version(session, target_id)
+        else:
+            editable_claim(session, target_id)
+
+    def import_unassociated(
+        self,
+        source: str | Path | SelectedSource,
+        data: DocumentInput,
+        category: DocumentCategory,
+        *,
+        expected_sha256: str | None = None,
+    ) -> ImportedDocument:
+        """Create a managed revision without granting ownership to a domain record."""
+        return self._import(
+            None, source, data, category, expected_sha256=expected_sha256
+        )
 
     def import_policy(
         self,
@@ -198,6 +240,49 @@ class DocumentService:
         data: DocumentInput,
     ) -> ImportedDocument:
         return self._import(claim_id, source, data, DocumentCategory.CLAIM)
+
+    def associate(
+        self, revision_id: UUID, category: DocumentCategory, target_id: UUID
+    ) -> DocumentAssociation:
+        """Attach explicitly. Claims follow the latest revision and policies pin one."""
+        with self._context.operation(write=True) as session:
+            revision = require(session, DocumentRevision, revision_id)
+            document = _open_document(session, revision.document_id)
+            if document.document_category != category:
+                raise invalid(
+                    "The document category must match the association target."
+                )
+            repo = DocumentRepository(session)
+            claim_id = repo.claim_owner(document.id)
+            policy_ids = repo.policy_owners(document.id)
+            if category == DocumentCategory.CLAIM:
+                editable_claim(session, target_id)
+                if policy_ids or claim_id not in {None, target_id}:
+                    raise conflict("The document already belongs to another owner.")
+                latest = repo.latest(document.id)
+                if latest is None or latest.id != revision.id:
+                    raise conflict(
+                        "A claim association must select the latest revision."
+                    )
+                if claim_id is None:
+                    session.add(
+                        ClaimDocument(claim_id=target_id, document_id=document.id)
+                    )
+            else:
+                _, period = draft_version(session, target_id)
+                if claim_id is not None or policy_ids - {period.policy_id}:
+                    raise conflict("The document already belongs to another owner.")
+                pinned = repo.policy_pin(target_id, document.id)
+                if pinned is not None and pinned.document_revision_id != revision.id:
+                    raise conflict("This draft already pins a different revision.")
+                if pinned is None:
+                    self._pin(session, target_id, revision)
+            return DocumentAssociation(
+                document_id=document.id,
+                revision_id=revision.id,
+                target_id=target_id,
+                category=category,
+            )
 
     @staticmethod
     def _replacement_target(
@@ -304,6 +389,60 @@ class DocumentService:
                 require(session, Document, document_id)
             )
 
+    def discover(
+        self,
+        *,
+        claim_id: UUID | None = None,
+        policy_version_id: UUID | None = None,
+        document_id: UUID | None = None,
+        sha256: str | None = None,
+        unassociated_only: bool = False,
+        page: Page = DEFAULT_PAGE,
+    ) -> list[DocumentCatalogueEntry]:
+        """Find latest, pinned, or historical managed revisions."""
+        if (
+            sum(
+                value is not None
+                for value in (claim_id, policy_version_id, document_id, sha256)
+            )
+            + unassociated_only
+            > 1
+        ):
+            raise invalid("Choose one document discovery scope.")
+        with self._context.operation() as session:
+            if claim_id is not None:
+                require(session, Claim, claim_id)
+            if policy_version_id is not None:
+                require(session, PolicyVersion, policy_version_id)
+            if document_id is not None:
+                require(session, Document, document_id)
+            return [
+                DocumentCatalogueEntry(
+                    document_id=document.id,
+                    revision_id=revision.id,
+                    revision_number=revision.revision_number,
+                    category=document.document_category,
+                    declared_type=document.document_type,
+                    display_name=document.display_name,
+                    original_filename=revision.original_filename,
+                    sha256=revision.sha256,
+                    file_size_bytes=revision.file_size_bytes,
+                    archived=document.archived_at is not None,
+                    associated=associated,
+                )
+                for document, revision, associated in DocumentRepository(
+                    session
+                ).discover(
+                    claim_id=claim_id,
+                    policy_version_id=policy_version_id,
+                    document_id=document_id,
+                    sha256=sha256,
+                    unassociated_only=unassociated_only,
+                    limit=page.limit,
+                    offset=page.offset,
+                )
+            ]
+
     def for_claim(
         self, claim_id: UUID, *, page: Page = DEFAULT_PAGE
     ) -> list[DocumentRecord]:
@@ -388,13 +527,14 @@ class DocumentService:
             repo = DocumentRepository(session)
             claim_id = repo.claim_owner(document_id)
             if document.document_category == DocumentCategory.CLAIM:
-                if claim_id is None or repo.policy_owners(document_id):
+                if repo.policy_owners(document_id):
                     raise invalid(
                         "A claim document must be owned exclusively by its claim."
                     )
-                editable_claim(session, claim_id)
+                if claim_id is not None:
+                    editable_claim(session, claim_id)
             else:
-                if claim_id is not None or len(repo.policy_owners(document_id)) != 1:
+                if claim_id is not None or len(repo.policy_owners(document_id)) > 1:
                     raise invalid("A policy document must be owned by one policy.")
                 if (
                     session.scalar(

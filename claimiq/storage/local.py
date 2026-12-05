@@ -71,7 +71,13 @@ class SelectedSource:
         if (
             not os.path.samestat(self.file_stat, file_stat)
             or file_stat.st_nlink != 1
+            or not stat.S_ISREG(file_stat.st_mode)
+            or getattr(file_stat, "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or (file_stat.st_size, file_stat.st_mtime_ns)
+            != (self.file_stat.st_size, self.file_stat.st_mtime_ns)
             or not os.path.samestat(self.parent_stat, parent)
+            or not stat.S_ISDIR(parent.st_mode)
             or getattr(parent, "st_file_attributes", 0)
             & stat.FILE_ATTRIBUTE_REPARSE_POINT
         ):
@@ -109,7 +115,11 @@ class LocalStorage:
         return directory
 
     def import_file(
-        self, source_path: str | Path | SelectedSource, category: DocumentCategory
+        self,
+        source_path: str | Path | SelectedSource,
+        category: DocumentCategory,
+        *,
+        expected_sha256: str | None = None,
     ) -> ManagedFile:
         """Copy a regular file, rejecting a symlink at the source filename."""
         selection = source_path if isinstance(source_path, SelectedSource) else None
@@ -154,7 +164,12 @@ class LocalStorage:
                             raise StorageError(ErrorCode.FILE_TOO_LARGE)
                         output.write(chunk)
                         digest.update(chunk)
+                if selection:
+                    selection.verify(os.fstat(input_file.fileno()))
 
+            checksum = digest.hexdigest()
+            if expected_sha256 is not None and checksum != expected_sha256:
+                raise StorageError(ErrorCode.SOURCE_CHECKSUM_MISMATCH)
             destination = self._publish(staging_path, directory, suffix)
         except BaseException as exc:
             if staging_path is not None:
@@ -181,7 +196,7 @@ class LocalStorage:
             relative_path=destination.relative_to(self.settings.data_dir),
             original_filename=source.name,
             size_bytes=size,
-            sha256=digest.hexdigest(),
+            sha256=checksum,
         )
 
     @staticmethod

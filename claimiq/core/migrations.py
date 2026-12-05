@@ -17,6 +17,7 @@ from claimiq.core.config import Settings, get_settings
 from claimiq.core.database import Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
 from claimiq.migrations.versions import r0003_evaluation_schema as evaluation_schema
+from claimiq.migrations.versions import r0004_document_extractions as extraction_schema
 from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
 
 _UPGRADABLE_TABLES = frozenset(TABLES)
@@ -129,11 +130,14 @@ class MigrationManager:
         definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
         expected_tables = _UPGRADABLE_TABLES
         expected_definitions = schema_statements()
-        if revision == evaluation_schema.revision:
+        if revision in {evaluation_schema.revision, extraction_schema.revision}:
             expected_tables = expected_tables.union(evaluation_schema.TABLES)
             expected_definitions += evaluation_schema.schema_statements()
         elif revision not in {"0001_initial_schema", "0002_currency_reference"}:
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
+        if revision == extraction_schema.revision:
+            expected_tables = expected_tables.union(extraction_schema.TABLES)
+            expected_definitions += extraction_schema.schema_statements()
         if tables != expected_tables or not definitions.issuperset(
             expected_definitions
         ):

@@ -371,9 +371,9 @@ def test_upgrade_original_phase_two_head_preserves_person_and_currency(tmp_path)
         manager = MigrationManager(settings)
         assert manager.inspect().status is SchemaStatus.OUTDATED
         assert len(inspect(database.engine).get_table_names()) == 16
-        assert manager.upgrade_to_head().current_revision == "0003_evaluation_schema"
-        assert len(Base.metadata.tables) == 18
-        assert len(inspect(database.engine).get_table_names()) == 19
+        assert manager.upgrade_to_head().current_revision == "0004_document_extractions"
+        assert len(Base.metadata.tables) == 23
+        assert len(inspect(database.engine).get_table_names()) == 24
         assert manager.upgrade_to_head() == manager.inspect()
         with database.session() as session:
             assert (

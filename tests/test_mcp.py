@@ -111,6 +111,11 @@ def test_mcp_discovery_schema_and_quick_demo(tmp_path):
                 start_evaluation list_evaluations get_evaluation_status get_pending_task
                 submit_task_response resume_evaluation get_evaluation_result
                 cancel_evaluation
+                prepare_document_inbox import_unassociated_document associate_document
+                list_documents list_document_extractions get_document_extraction
+                start_document_extraction update_document_extraction
+                reprocess_document_extraction submit_extraction_raw get_extraction_raw
+                get_extraction_schema submit_extraction_facts get_extraction_facts
             """.split()
             )
             for tool in tools.values():

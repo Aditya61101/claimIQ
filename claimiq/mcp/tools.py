@@ -121,9 +121,9 @@ def register_tools(tool):
             )
         return c.DraftChangeResult(updated=updated)
 
-    @tool()
+    @tool(destructive=True)
     def publish_policy_version(ws: Workspace, args: c.VersionId) -> VersionRecord:
-        """Publish a configured DRAFT. Check its status before retrying."""
+        """Publish a DRAFT after user approval and review of its exact document pins."""
         return ws.services.policies.publish(args.version_id)
 
     @tool(read=True)

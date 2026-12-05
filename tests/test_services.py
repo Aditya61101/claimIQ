@@ -535,6 +535,105 @@ def test_same_claim_evidence_and_foreign_policy_document_ownership(app, tmp_path
         svc.documents.pin_policy_revision(left_draft.id, bill.revision.id)
 
 
+def test_policy_association_pins_exact_revision_and_rejects_other_owners(app, tmp_path):
+    svc = app.services
+    _, left, _ = published_policy(svc, publish=False)
+    _, right, _ = published_policy(svc, "EUR", publish=False)
+    source = tmp_path / "wording.txt"
+    source.write_text("Synthetic original", encoding="utf-8")
+    imported = svc.documents.import_unassociated(
+        source,
+        DocumentInput(
+            display_name="Wording", document_type=DocumentType.POLICY_WORDING
+        ),
+        DocumentCategory.POLICY,
+    )
+    doc, first = imported.document.id, imported.revision.id
+    (original,) = svc.documents.discover(unassociated_only=True)
+    assert original.revision_id == first and not original.associated
+    assert not svc.policies.version(left.version.id).documents
+    attach = svc.documents.associate(first, DocumentCategory.POLICY, left.version.id)
+    assert (
+        svc.documents.associate(first, DocumentCategory.POLICY, left.version.id)
+        == attach
+    )
+    assert svc.documents.discover(unassociated_only=True) == []
+    with pytest.raises(DomainError) as error:
+        svc.documents.associate(first, DocumentCategory.POLICY, right.version.id)
+    assert error.value.code == ErrorCode.DOMAIN_CONFLICT
+    source.write_text("Synthetic revised", encoding="utf-8")
+    new = svc.documents.replace(doc, source, policy_version_id=left.version.id)
+    with pytest.raises(DomainError):
+        svc.documents.associate(first, DocumentCategory.POLICY, left.version.id)
+    svc.policies.publish(left.version.id)
+    assert svc.documents.for_policy_version(left.version.id)[0].revision_id == new.id
+    sequel = svc.policies.create_version(
+        left.period.id,
+        left.version.id,
+        PolicyVersionType.ENDORSEMENT,
+        MID,
+    )
+    svc.documents.unpin_policy_document(sequel.id, doc)
+    svc.documents.associate(first, DocumentCategory.POLICY, sequel.id)
+    assert svc.documents.for_policy_version(sequel.id)[0].revision_id == first
+    assert svc.documents.for_policy_version(left.version.id)[0].revision_id == new.id
+    assert svc.documents.lookup(first).read_text() == "Synthetic original"
+    with pytest.raises(DomainError):
+        svc.documents.associate(new.id, DocumentCategory.POLICY, left.version.id)
+
+
+def test_claim_attachment_is_explicit_and_has_one_owner_under_concurrency(
+    app, tmp_path
+):
+    svc = app.services
+    person = svc.people.create(PersonInput(full_name="Synthetic person"))
+    claims = [draft_claim(svc, person.id, reference) for reference in ("A", "B")]
+    source = tmp_path / "synthetic.txt"
+    source.write_text("Synthetic insurer evidence", encoding="utf-8")
+    imported = svc.documents.import_unassociated(
+        source,
+        DocumentInput(
+            display_name="Evidence", document_type=DocumentType.SETTLEMENT_LETTER
+        ),
+        DocumentCategory.CLAIM,
+    )
+    revision = imported.revision.id
+    for claim in claims:
+        assert svc.documents.for_claim(claim.id) == []
+        with pytest.raises(DomainError):
+            svc.settlements.record(
+                claim.id,
+                SettlementInput(
+                    outcome=SettlementOutcome.UNKNOWN,
+                    source_type=SourceType.INSURER_DOCUMENT,
+                    source_revision_id=revision,
+                ),
+            )
+    barrier = Barrier(2)
+
+    def associate(claim):
+        barrier.wait(timeout=5)
+        try:
+            return svc.documents.associate(revision, DocumentCategory.CLAIM, claim.id)
+        except DomainError as exc:
+            assert exc.code == ErrorCode.DOMAIN_CONFLICT
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        associations = list(pool.map(associate, claims))
+    (winner,) = (result for result in associations if result)
+    assert (
+        svc.documents.associate(revision, DocumentCategory.CLAIM, winner.target_id)
+        == winner
+    )
+    successor = svc.documents.replace(imported.document.id, source)
+    assert svc.documents.current_claim_revision(imported.document.id).id == successor.id
+    with pytest.raises(DomainError):
+        svc.documents.associate(revision, DocumentCategory.CLAIM, winner.target_id)
+    with pytest.raises(DomainError):
+        svc.documents.associate(successor.id, DocumentCategory.POLICY, winner.target_id)
+
+
 def test_settlement_linked_ledger_validates_assignment_and_keeps_amounts_independent(
     app,
 ):

@@ -49,6 +49,10 @@ source-include = [
     "docs/phase-3-mcp-integration.md",
     "docs/phase-3-verification.md",
     "docs/phase-3-engineering-guide.md",
+    "docs/phase-4-document-intelligence.md",
+    "docs/phase-4-mcp-integration.md",
+    "docs/phase-4-engineering-guide.md",
+    "docs/phase-4-verification.md",
     "tests/**",
 ]
 

@@ -1,10 +1,12 @@
 import json
+from dataclasses import dataclass
 from uuid import UUID
 
 from mcp.types import CallToolResult, TextContent
 from pydantic import ValidationError
 
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
+from claimiq.services.extraction_facts import InvalidEvidence
 
 _ACTIONS = {
     ErrorCode.CONFIGURATION_ERROR: "Enable a dedicated synthetic workspace.",
@@ -44,6 +46,30 @@ _BOUNDS = {
     "too_long": ("maxItems", "Maximum items"),
 }
 _MAX_DETAILS = 6
+_EVIDENCE_GUIDANCE = {
+    "field_path": (
+        "field_path",
+        "Point to a supplied scalar. Array indexes start at zero.",
+    ),
+    "anchor": (
+        "anchor",
+        "Use unit and segment IDs from this exact extraction version.",
+    ),
+    "quote": ("quote", "Copy the exact substring from the anchored segment."),
+    "cell": ("cell", "Select a nonblank cell with one-based row and column."),
+    "money_token": (
+        "",
+        "Cite the complete signed amount in the correct currency and precision.",
+    ),
+    "quantity_token": ("", "Cite the full numeric quantity with the correct value."),
+}
+
+
+@dataclass
+class DeferredValidationError(Exception):
+    error: ValidationError
+    schema: dict
+    prefix: str
 
 
 def _resolve(root: dict, node: dict) -> dict:
@@ -102,7 +128,9 @@ def _guidance(root: dict, node: dict, category: str) -> str:
     return _EXPECTED.get(category, "Use a value permitted by the published schema.")
 
 
-def validation_error(exc: ValidationError, schema: dict) -> CallToolResult:
+def validation_error(
+    exc: ValidationError, schema: dict, *, prefix: str = ""
+) -> CallToolResult:
     details = []
     for item in exc.errors(
         include_url=False, include_context=False, include_input=False
@@ -114,6 +142,8 @@ def validation_error(exc: ValidationError, schema: dict) -> CallToolResult:
         }:
             category = "invalid_value"
         path, node = _location(schema, item["loc"], extra=category == "extra_forbidden")
+        if prefix:
+            path = prefix if path == "$" else f"{prefix}.{path}"
         detail = {
             "path": path,
             "category": category,
@@ -127,19 +157,37 @@ def validation_error(exc: ValidationError, schema: dict) -> CallToolResult:
         {
             "code": "domain_invalid",
             "message": "Arguments do not match the published tool schema.",
-            "action": "Correct the listed fields using tools/list and retry.",
+            "action": (
+                "Correct the listed fields using get_extraction_schema and retry."
+                if prefix
+                else "Correct the listed fields using tools/list and retry."
+            ),
             "details": details,
             "truncated": exc.error_count() > len(details),
         }
     )
 
 
-def tool_error(exc: ClaimIQError) -> CallToolResult:
+def tool_error(
+    exc: ClaimIQError, *, action_override: str | None = None
+) -> CallToolResult:
     public = dict(exc.to_public_error())
-    if action := _ACTIONS.get(exc.code):
+    if action := action_override or _ACTIONS.get(exc.code):
         public["action"] = action
     if isinstance(evaluation_id := getattr(exc, "evaluation_id", None), UUID):
         public["evaluation_id"] = str(evaluation_id)
+    if isinstance(exc, InvalidEvidence):
+        field, expected = _EVIDENCE_GUIDANCE[exc.reason]
+        public["action"] = (
+            "Use schema examples and receipt IDs or read the cited segment."
+        )
+        public["details"] = [
+            {
+                "path": f"evidence[{exc.index}]" + (f".{field}" if field else ""),
+                "category": exc.reason,
+                "expected": expected,
+            }
+        ]
     return failure(public)
 
 

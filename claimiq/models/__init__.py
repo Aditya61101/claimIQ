@@ -1,4 +1,4 @@
-"""Import all Stage 2C models and register their metadata without opening a database."""
+"""Register all ORM metadata without opening a database."""
 
 from claimiq.models.claim import Claim, ClaimSettlement
 from claimiq.models.coverage import (
@@ -14,6 +14,13 @@ from claimiq.models.document import (
     PolicyDocument,
 )
 from claimiq.models.evaluation import EvaluationRun, EvaluationSnapshot, ReasoningTask
+from claimiq.models.extraction import (
+    DocumentExtraction,
+    ExtractedPage,
+    ExtractedSegment,
+    ExtractionEvidence,
+    StructuredExtraction,
+)
 from claimiq.models.person import Person
 from claimiq.models.policy import Policy, PolicyMember, PolicyPeriod, PolicyVersion
 
@@ -26,9 +33,13 @@ __all__ = [
     "CoverageTransaction",
     "Currency",
     "Document",
+    "DocumentExtraction",
     "DocumentRevision",
     "EvaluationRun",
     "EvaluationSnapshot",
+    "ExtractedPage",
+    "ExtractedSegment",
+    "ExtractionEvidence",
     "Person",
     "Policy",
     "PolicyDocument",
@@ -36,4 +47,5 @@ __all__ = [
     "PolicyPeriod",
     "PolicyVersion",
     "ReasoningTask",
+    "StructuredExtraction",
 ]

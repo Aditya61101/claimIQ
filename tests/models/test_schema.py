@@ -26,6 +26,11 @@ from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
 from sqlalchemy.orm import configure_mappers, selectinload
 
 TABLES = {
+    "document_extractions",
+    "extracted_pages",
+    "extracted_segments",
+    "structured_extractions",
+    "extraction_evidence",
     "evaluation_runs",
     "evaluation_snapshots",
     "reasoning_tasks",

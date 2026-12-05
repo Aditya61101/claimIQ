@@ -130,17 +130,22 @@ class AssociateClaim(ClaimId):
     period_id: UUID | None
 
 
+InboxFilename = Annotated[
+    str,
+    StringConstraints(
+        min_length=1,
+        max_length=255,
+        pattern=r"^[^/\\:\x00-\x1f\x7f]*[^/\\:\x00-\x1f\x7f. ]$",
+    ),
+    Field(description="Bare inbox filename. No trailing dot or space."),
+]
+FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
 class DocumentImport(Input):
     target: Literal["policy_version", "claim"]
     target_id: UUID
-    filename: Annotated[
-        str,
-        StringConstraints(
-            min_length=1,
-            max_length=255,
-            pattern=r"^[^/\\:\x00-\x1f\x7f]*[^/\\:\x00-\x1f\x7f. ]$",
-        ),
-    ] = Field(description="Bare inbox filename. No trailing dot or space.")
+    filename: InboxFilename
     document: DocumentInput
 
 

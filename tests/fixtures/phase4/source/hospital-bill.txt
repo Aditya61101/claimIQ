@@ -1,0 +1,14 @@
+SYNTHETIC HOSPITAL BILL — TRAINING SAMPLE
+Northbank Demo Hospital | Invoice DEMO-B1 | 2026-04-04
+Patient Morgan Sample | Admission 2026-04-02 | Discharge 2026-04-04
+Currency INR. The gross total is the sum of the itemized charges.
+
+Description | Quantity | Unit price | Reported amount
+Ward accommodation | 2 | INR 750.00 | INR 1500.00
+Blood panel | 1 | INR 300.00 | INR 300.00
+Oral hydration supplies | 1 | INR 200.00 | INR 200.00
+
+Reported gross INR 2000.00
+Discount INR 100.00
+Reported net and payable INR 1900.00
+Amount paid INR 0.00

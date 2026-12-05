@@ -28,6 +28,9 @@ class ExtractedSegment(BaseModel):
         default=None,
         ge=1,
     )
+    table: list[list[str]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ExtractionResult(BaseModel):

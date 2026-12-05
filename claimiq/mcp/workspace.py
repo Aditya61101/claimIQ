@@ -148,3 +148,15 @@ class Workspace:
         except (OSError, ValueError) as exc:
             raise StorageError(ErrorCode.INVALID_SOURCE) from exc
         return SelectedSource(source, entry, parent)
+
+    def prepare_inbox(self) -> Path:
+        """Expose only the designated workspace's staging destination."""
+        self.require_sharing()
+        inbox = self.settings.data_dir / "inbox"
+        try:
+            inbox.mkdir(exist_ok=True)
+            if not _plain(inbox.lstat(), stat.S_ISDIR):
+                raise StorageError(ErrorCode.INVALID_SOURCE)
+        except OSError as exc:
+            raise StorageError(ErrorCode.INVALID_SOURCE) from exc
+        return inbox

@@ -19,6 +19,20 @@ from claimiq.domain.enums import DocumentType, PolicyVersionType
 from claimiq.domain.money import Money
 from claimiq.evaluation.contracts import StartManaged, StartQuick
 from claimiq.evaluation.types import EvaluationStatus
+from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit, StartExtraction
+from claimiq.extraction.structured import (
+    EvidenceAnchor,
+    EvidenceInput,
+    HospitalBill,
+    StructuredSubmission,
+)
+from claimiq.extraction.types import (
+    ContentMode,
+    ExtractionState,
+    Origin,
+    UnitState,
+    Verification,
+)
 from claimiq.services.contracts import (
     ClaimInput,
     DocumentInput,
@@ -39,6 +53,11 @@ def main() -> None:
         .read_text(encoding="utf-8")
     )
     assert len(snapshot["currencies"]) == 155
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0004_document_extractions.sql")
+        .is_file()
+    )
     with TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         settings = Settings(data_dir=root / "new")
@@ -98,6 +117,24 @@ def main() -> None:
                     display_name="Bill", document_type=DocumentType.HOSPITAL_BILL
                 ),
             )
+            local = svc.extractions.start(wording.revision.id).extraction.id
+            assert svc.extractions.run_local(local).coverage.all_units_available
+            assert svc.extractions.finalize(local).coverage.indexing_ready
+            assert svc.extractions.get_content(local).units[0].origin is Origin.LOCAL
+            version = svc.extractions.start(
+                bill.revision.id, StartExtraction(mode=ContentMode.EVIDENCE_ONLY)
+            ).extraction.id
+            raw = RawBatch(
+                units=(
+                    SourceUnit(
+                        position=1,
+                        key="document",
+                        state=UnitState.EXTRACTED,
+                        segments=(Segment(text="Synthetic bill: EUR 10.00"),),
+                    ),
+                )
+            )
+            svc.extractions.submit_raw(version, raw)
             quick = svc.evaluations.start(StartQuick(currency_code="EUR", evidence=()))
             managed = svc.evaluations.start(StartManaged(claim_id=claim.id))
         assert manager.upgrade_to_head().status is SchemaStatus.CURRENT
@@ -113,7 +150,35 @@ def main() -> None:
                 svc.documents.lookup(bill.revision.id).read_bytes()
                 == b"synthetic wording"
             )
-            assert len(Base.metadata.tables) == 18
+            assert len(Base.metadata.tables) == 23
+            assert (
+                svc.extractions.submit_raw(version, raw).coverage.submitted_units == 1
+            )
+            (unit,) = svc.extractions.get_content(version).units
+            facts = StructuredSubmission(
+                facts=HospitalBill(
+                    patient_name="Synthetic patient",
+                    hospital_name="Synthetic hospital",
+                    currency_code="EUR",
+                    reported_billed_minor=1000,
+                ),
+                evidence=(
+                    EvidenceInput(
+                        anchor=EvidenceAnchor(
+                            unit_id=unit.id, segment_id=unit.segments[0].id
+                        ),
+                        field_path="/reported_billed_minor",
+                        quote="EUR 10.00",
+                    ),
+                ),
+            )
+            result = svc.extractions.submit_structured(version, facts)
+            assert result.evidence[0].verification is Verification.MATCHED_HOST_CONTENT
+            assert (
+                svc.extractions.finalize(version).extraction.state
+                is ExtractionState.FINALIZED
+            )
+            assert svc.extractions.get_structured(version) == result
             for run in (quick, managed):
                 for kind in ("coverage_limit", "cost_sharing"):
                     task = svc.evaluations.get_pending_task(run.id)

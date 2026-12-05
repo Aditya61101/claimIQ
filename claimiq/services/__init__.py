@@ -17,6 +17,7 @@ from claimiq.storage.local import LocalStorage
 
 if TYPE_CHECKING:
     from claimiq.services.evaluation import EvaluationService
+    from claimiq.services.extraction import ExtractionService
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,10 +30,12 @@ class Services:
     settlements: SettlementService
     documents: DocumentService
     evaluations: EvaluationService
+    extractions: ExtractionService
 
     @classmethod
     def compose(cls, database: Database, storage: LocalStorage) -> Self:
         from claimiq.services.evaluation import EvaluationService
+        from claimiq.services.extraction import ExtractionService
 
         context = ServiceContext(database)
         return cls(
@@ -44,4 +47,5 @@ class Services:
             settlements=SettlementService(context),
             documents=DocumentService(context, storage),
             evaluations=EvaluationService(context),
+            extractions=ExtractionService(context, storage),
         )

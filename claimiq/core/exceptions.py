@@ -18,6 +18,7 @@ class ErrorCode(StrEnum):
     INCOMPATIBLE_SCHEMA = "incompatible_schema"
     STORAGE_ERROR = "storage_error"
     INVALID_SOURCE = "invalid_source"
+    SOURCE_CHECKSUM_MISMATCH = "source_checksum_mismatch"
     FILE_TOO_LARGE = "file_too_large"
     INVALID_STORAGE_REFERENCE = "invalid_storage_reference"
     MANAGED_FILE_NOT_FOUND = "managed_file_not_found"
@@ -33,6 +34,7 @@ class ErrorCode(StrEnum):
 _STORAGE_MESSAGES = {
     ErrorCode.STORAGE_ERROR: "ClaimIQ could not complete the storage operation.",
     ErrorCode.INVALID_SOURCE: "Select an existing regular file.",
+    ErrorCode.SOURCE_CHECKSUM_MISMATCH: "The staged file has a different SHA-256.",
     ErrorCode.FILE_TOO_LARGE: "The file exceeds the configured storage size limit.",
     ErrorCode.INVALID_STORAGE_REFERENCE: "The managed file reference is invalid.",
     ErrorCode.MANAGED_FILE_NOT_FOUND: "The managed file was not found.",

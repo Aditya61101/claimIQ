@@ -1,0 +1,8 @@
+SYNTHETIC DISCHARGE SUMMARY — TRAINING SAMPLE
+Northbank Demo Hospital
+Patient Morgan Sample (DEMO-P1)
+Admission 2026-04-02; discharge 2026-04-04
+Reported diagnosis: dehydration.
+Reported procedure: IV fluid administration.
+Hospitalization context: inpatient observation and rehydration.
+Treating clinician: Dr Casey Example.

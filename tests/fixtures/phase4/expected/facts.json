@@ -1,0 +1,42 @@
+{
+  "hospital-bill.txt": {
+    "patient_name": "Morgan Sample",
+    "hospital_name": "Northbank Demo Hospital",
+    "invoice_number": "DEMO-B1",
+    "currency_code": "INR",
+    "reported_gross_minor": 200000,
+    "reported_net_minor": 190000,
+    "reported_payable_minor": 190000,
+    "reported_paid_minor": 0,
+    "line_amounts_minor": [150000, 30000, 20000]
+  },
+  "discharge-summary.txt": {
+    "patient_name": "Morgan Sample",
+    "hospital_name": "Northbank Demo Hospital",
+    "admission_date": "2026-04-02",
+    "discharge_date": "2026-04-04",
+    "reported_diagnosis": "dehydration"
+  },
+  "policy-schedule.txt": {
+    "insurer_name": "Sample Mutual",
+    "policy_number": "DEMO-POL-10",
+    "policyholder_name": "Morgan Sample",
+    "coverage_start_date": "2026-01-01",
+    "reported_coverage_end_date": "2026-12-31",
+    "reported_end_date_basis": "INCLUSIVE",
+    "coverage_end_date_exclusive": "2027-01-01",
+    "reported_sum_insured_minor": 50000000,
+    "entitlement_type": "SHARED"
+  },
+  "policy-wording.pdf": {
+    "page_count": 12,
+    "anchors": ["1.1 Source and status", "2.1 Definitions", "3.1 General clause", "5.1 References"],
+    "structured_facts": false
+  },
+  "hospital-bill-multipage.pdf": {
+    "page_count": 6,
+    "line_count": 120,
+    "currency_code": "INR",
+    "reported_gross_minor": 1272600
+  }
+}

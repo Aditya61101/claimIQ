@@ -18,12 +18,31 @@ from claimiq.core.config import Settings
 from claimiq.core.database import Base, Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
 from claimiq.core.migrations import MigrationManager, SchemaStatus
-from claimiq.models import Currency, Person
+from claimiq.domain.enums import ClaimType, DocumentType
+from claimiq.evaluation.types import (
+    EvaluationMode,
+    EvaluationStatus,
+    TaskKind,
+    TaskStatus,
+)
+from claimiq.models import (
+    Claim,
+    ClaimDocument,
+    Currency,
+    Document,
+    DocumentRevision,
+    EvaluationRun,
+    EvaluationSnapshot,
+    Person,
+    ReasoningTask,
+)
+from claimiq.storage.local import DocumentCategory
 from sqlalchemy import create_engine, event, inspect, select
 from sqlalchemy.exc import DatabaseError, IntegrityError
 
 INITIAL = "0001_initial_schema"
-HEAD = "0003_evaluation_schema"
+PHASE_THREE = "0003_evaluation_schema"
+HEAD = "0004_document_extractions"
 
 
 @pytest.fixture
@@ -99,6 +118,129 @@ def test_initial_upgrade_current_and_repeat_preserve_data(settings, manager):
     with create_application(settings) as app, app.database.session() as session:
         assert session.get(Person, person.id).full_name == "Synthetic person"
         assert len(session.scalars(select(Currency)).all()) == 155
+
+
+def test_phase_three_upgrade_preserves_managed_revisions_and_evaluation_history(
+    settings, manager, tmp_path
+):
+    run_dev_revision(settings, command.upgrade, PHASE_THREE)
+    assert manager.inspect().current_revision == PHASE_THREE
+    assert manager.inspect().status is SchemaStatus.OUTDATED
+    source = tmp_path / "phase-three.txt"
+    source.write_text("Synthetic Phase 3 source", encoding="utf-8")
+    revision_id, evaluation_id = uuid4(), uuid4()
+    person_id, claim_id, document_id = uuid4(), uuid4(), uuid4()
+    timestamp = "2026-01-01 00:00:00.000000"
+    with create_application(settings) as app:
+        managed = app.storage.import_file(source, DocumentCategory.CLAIM)
+        original_schema = schema_objects(app.database)
+        with app.database.transaction() as session:
+            session.add(Person(id=person_id, full_name="Synthetic holder"))
+            session.flush()
+            session.add(
+                Claim(
+                    id=claim_id,
+                    person_id=person_id,
+                    claim_reference="SYNTHETIC-P3",
+                    claim_type=ClaimType.HOSPITALIZATION,
+                )
+            )
+            session.add(
+                Document(
+                    id=document_id,
+                    document_category=DocumentCategory.CLAIM,
+                    document_type=DocumentType.OTHER,
+                    display_name="Synthetic Phase 3 source",
+                )
+            )
+            session.flush()
+            session.add(ClaimDocument(document_id=document_id, claim_id=claim_id))
+            session.add(
+                DocumentRevision(
+                    id=revision_id,
+                    document_id=document_id,
+                    document_category=DocumentCategory.CLAIM,
+                    revision_number=1,
+                    original_filename=source.name,
+                    storage_id=managed.storage_id,
+                    relative_path=managed.relative_path.as_posix(),
+                    file_size_bytes=managed.size_bytes,
+                    sha256=managed.sha256,
+                )
+            )
+            session.connection().exec_driver_sql(
+                "INSERT INTO evaluation_runs "
+                "(id, mode, status, workflow_type, workflow_version, engine_version, "
+                "created_at, started_at, updated_at) VALUES "
+                "(?, ?, ?, 'synthetic', 1, '0.1.0', ?, ?, ?)",
+                (
+                    evaluation_id.hex,
+                    EvaluationMode.QUICK,
+                    EvaluationStatus.AWAITING_REASONING,
+                    timestamp,
+                    timestamp,
+                    timestamp,
+                ),
+            )
+            session.add(
+                EvaluationSnapshot(
+                    evaluation_id=evaluation_id,
+                    schema_version=1,
+                    payload={"marker": "Phase 3 snapshot"},
+                    payload_sha256="a" * 64,
+                )
+            )
+            session.add(
+                ReasoningTask(
+                    evaluation_id=evaluation_id,
+                    sequence_number=1,
+                    task_type="coverage_limit",
+                    task_version=1,
+                    task_kind=TaskKind.REASONING,
+                    status=TaskStatus.PENDING,
+                    interrupt_id="synthetic-interrupt",
+                    request_payload={"marker": "Phase 3 task"},
+                )
+            )
+        with app.database.session() as session:
+            original_data = {
+                name: session.connection()
+                .exec_driver_sql(f"SELECT * FROM {name} ORDER BY rowid")
+                .all()
+                for name, kind, _ in original_schema
+                if kind == "table"
+            }
+    assert manager.upgrade_to_head().current_revision == HEAD
+    with create_application(settings) as app, app.database.session() as session:
+        assert set(schema_objects(app.database)).issuperset(original_schema)
+        for name, rows in original_data.items():
+            assert (
+                session.connection()
+                .exec_driver_sql(f"SELECT * FROM {name} ORDER BY rowid")
+                .all()
+                == rows
+            )
+        assert (
+            session.get(EvaluationRun, evaluation_id).status
+            is EvaluationStatus.AWAITING_REASONING
+        )
+        assert (
+            app.services.documents.lookup(revision_id).read_bytes()
+            == source.read_bytes()
+        )
+        assert (
+            app.services.extractions.start(revision_id).extraction.document_revision_id
+            == revision_id
+        )
+
+
+def test_phase_four_table_drift_blocks_existing_workspace(settings, manager):
+    manager.upgrade_to_head()
+    with create_application(settings) as app, app.database.engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE extraction_evidence")
+    assert manager.inspect().status is SchemaStatus.INCOMPATIBLE_SCHEMA
+    with pytest.raises(IncompatibleSchemaError):
+        manager.upgrade_to_head()
 
 
 def test_upgrade_existing_empty_phase_one_database(settings, manager):
@@ -352,7 +494,7 @@ def test_precision_conflict_preserves_existing_rows_and_revision(settings, manag
         (
             [
                 "CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)",
-                "INSERT INTO alembic_version VALUES ('0003_evaluation_schema')",
+                "INSERT INTO alembic_version VALUES ('0004_document_extractions')",
             ],
             SchemaStatus.INCOMPATIBLE_SCHEMA,
             HEAD,
@@ -512,7 +654,7 @@ def hold(config, revision):
     real_upgrade(config, revision)
 command.upgrade = hold
 state = MigrationManager().upgrade_to_head()
-assert state.current_revision == '0003_evaluation_schema'
+assert state.current_revision == '0004_document_extractions'
 """
     with subprocess.Popen(
         [sys.executable, "-c", code],

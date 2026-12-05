@@ -1,6 +1,6 @@
 # ClaimIQ
 
-ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. It includes managed document storage, source-aware extraction, explicit SQLite migrations, and resumable LangGraph demonstrations. The local MCP server exposes these workflows for synthetic workspaces. Reimbursement assessment and policy retrieval are planned.
+ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. It includes managed document storage, versioned document extraction, explicit SQLite migrations, and resumable LangGraph demonstrations. The local MCP server exposes domain, demonstration and extraction workflows for synthetic workspaces. Reimbursement assessment and policy retrieval are planned.
 
 ## Development setup
 
@@ -44,6 +44,10 @@ An existing nonempty workspace needs its original synthetic marker to be accepte
 
 ## Local storage and extraction
 
+The local MCP server has 42 tools. A capable local host can use `prepare_document_inbox` to find the staging directory, copy an authorized synthetic attachment, and use `import_unassociated_document` with its SHA-256. Extraction can finish before a claim or policy version exists. Use `associate_document` only when the user requests a claim link or an exact draft policy pin. [MCP workflows and manual acceptance](docs/phase-4-mcp-integration.md)
+
+Use `list_documents` to find exact revisions and `list_document_extractions` to recover drafts. Prefer local parsing for policy wording and host extraction for complex claim documents. `get_extraction_schema` returns a selected facts schema and evidence examples. Cite current-version segment IDs from receipts or targeted reads. [Phase 4 engineering guide](docs/phase-4-engineering-guide.md) · [Verification and retests](docs/phase-4-verification.md)
+
 ClaimIQ defaults to the operating system's per-user application data directory. Override it with an absolute `CLAIMIQ_DATA_DIR` or an explicit `Settings(data_dir=...)`. Startup creates the workspace directories, opens the application log, and initializes SQLite in WAL mode. Callers own schema creation. Managed imports default to a 50 MiB limit through `CLAIMIQ_MAX_FILE_SIZE_BYTES`, and `CLAIMIQ_LOG_LEVEL` defaults to `INFO`.
 
 This example creates a synthetic document and runs the installed engine in a temporary workspace:
@@ -71,7 +75,9 @@ with TemporaryDirectory() as scratch:
 
 Supported inputs are PDF, TXT, DOCX, PNG, JPG, and JPEG. Extraction returns content and available source provenance. Managed files and SQLite data stay on the local machine. The engine uses local Tesseract and makes no LLM-provider calls. Files, metadata, and extracted results may contain sensitive information and depend on local access controls. Operational logs contain predefined lifecycle events. Diagnostic exception chains can contain local paths and belong in restricted diagnostics.
 
-Mixed-PDF and OCR accuracy vary with document quality. The import size cap bounds copied bytes. Extraction has no comprehensive document resource budget. Filesystem operations and SQLite transactions have separate lifecycles, and the workspace is assumed to be controlled by the application user.
+For managed revisions, use `app.services.extractions` to start an extraction, persist bounded local or host-supplied content, attach typed facts and evidence, and finalize or reprocess it. Policy wording can be finalized from raw content. Hospital bills, discharge summaries and policy schedules have versioned fact contracts. The service reports missing or unreadable content, unresolved facts, and how each citation was verified. [Phase 4 document intelligence](docs/phase-4-document-intelligence.md)
+
+Managed local extraction applies file, page, image, content and processing limits. OCR and mixed-PDF quality vary with the source. The low-level router in the example remains available for one-off parsing. Filesystem operations and SQLite transactions have separate lifecycles, and the workspace is assumed to be controlled by the application user.
 
 ## Initialize the domain schema
 
@@ -89,6 +95,6 @@ print(migrations.inspect())
 migrations.upgrade_to_head()
 ```
 
-Alembic creates 18 domain and evaluation tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. Check schema status and back up an existing workspace before upgrading.
+Alembic creates 23 domain, evaluation and extraction tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. Check schema status and back up an existing workspace before upgrading.
 
 Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. Integration tests in `tests/` demonstrate policy publication and verification of the installed wheel.

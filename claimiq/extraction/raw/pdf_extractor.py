@@ -196,3 +196,21 @@ class PDFExtractor(BaseExtractor):
             raise EmptyDocumentError("PDF contains no extractable content")
 
         return result
+
+    def read_managed_page(
+        self, page
+    ) -> tuple[list[ExtractedSegment], list[str], bool, bool]:
+        """Return content, warnings, verified blank status, and partial status."""
+        segments: list[ExtractedSegment] = []
+        warnings: list[str] = []
+        if max(page.width, page.height) > 10_000 or min(page.width, page.height) <= 0:
+            raise ExtractionError("PDF page dimensions exceed the rendering limit")
+        if not page.objects and not page.annots:
+            return segments, warnings, True, False
+        self._extract_page(page, page.page_number, segments, warnings)
+        partial = bool(
+            segments
+            and page.images
+            and any("failed" in warning or "Unable" in warning for warning in warnings)
+        )
+        return segments, warnings, False, partial

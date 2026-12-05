@@ -1,0 +1,6 @@
+SYNTHETIC POLICY SCHEDULE — TRAINING SAMPLE
+Insurer Sample Mutual | Policy DEMO-POL-10 | Policyholder Morgan Sample
+Members: Morgan Sample (SELF), Jamie Sample (SPOUSE).
+Cover starts 2026-01-01. Printed end 2026-12-31 inclusive.
+Family floater. Shared sum insured INR 500000.00.
+See Wording §2 for definitions and §5 for the training scenario.
