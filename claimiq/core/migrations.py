@@ -16,8 +16,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from claimiq.core.config import Settings, get_settings
 from claimiq.core.database import Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
+from claimiq.core.fts import require_fts5
 from claimiq.migrations.versions import r0003_evaluation_schema as evaluation_schema
 from claimiq.migrations.versions import r0004_document_extractions as extraction_schema
+from claimiq.migrations.versions import r0005_policy_chunks as chunk_schema
+from claimiq.migrations.versions import r0006_policy_retrieval as retrieval_schema
+from claimiq.migrations.versions import r0007_policy_context as context_schema
+from claimiq.migrations.versions import r0008_clause_anchors as anchor_schema
 from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
 
 _UPGRADABLE_TABLES = frozenset(TABLES)
@@ -40,6 +45,9 @@ class SchemaState:
     status: SchemaStatus
     current_revision: str | None
     target_revision: str
+    domain_tables: tuple[str, ...] = ()
+    virtual_tables: tuple[str, ...] = ()
+    shadow_tables: tuple[str, ...] = ()
 
     @property
     def upgrade_required(self) -> bool:
@@ -96,7 +104,7 @@ class MigrationManager:
 
     @staticmethod
     def _inspect_connection(
-        connection: Connection, head: str, known: set[str]
+        connection: Connection, head: str, known: set[str], *, include_fts: bool = True
     ) -> SchemaState:
         objects = connection.exec_driver_sql(
             "SELECT name, type, sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'"
@@ -130,20 +138,88 @@ class MigrationManager:
         definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
         expected_tables = _UPGRADABLE_TABLES
         expected_definitions = schema_statements()
-        if revision in {evaluation_schema.revision, extraction_schema.revision}:
+        if revision in {
+            evaluation_schema.revision,
+            extraction_schema.revision,
+            chunk_schema.revision,
+            retrieval_schema.revision,
+            context_schema.revision,
+            anchor_schema.revision,
+        }:
             expected_tables = expected_tables.union(evaluation_schema.TABLES)
             expected_definitions += evaluation_schema.schema_statements()
         elif revision not in {"0001_initial_schema", "0002_currency_reference"}:
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
-        if revision == extraction_schema.revision:
+        if revision in {
+            extraction_schema.revision,
+            chunk_schema.revision,
+            retrieval_schema.revision,
+            context_schema.revision,
+            anchor_schema.revision,
+        }:
             expected_tables = expected_tables.union(extraction_schema.TABLES)
             expected_definitions += extraction_schema.schema_statements()
-        if tables != expected_tables or not definitions.issuperset(
-            expected_definitions
-        ):
+        if revision in {
+            chunk_schema.revision,
+            retrieval_schema.revision,
+            context_schema.revision,
+            anchor_schema.revision,
+        }:
+            expected_tables = expected_tables.union(chunk_schema.TABLES)
+            expected_definitions += chunk_schema.schema_statements()
+        virtual_tables = ()
+        shadow_tables = ()
+        if revision in {context_schema.revision, anchor_schema.revision}:
+            expected_tables = expected_tables.union(context_schema.TABLES)
+            expected_definitions += context_schema.schema_statements()
+        if revision == anchor_schema.revision:
+            expected_tables = expected_tables.union(anchor_schema.TABLES)
+            expected_definitions += anchor_schema.schema_statements()
+        if revision in {
+            retrieval_schema.revision,
+            context_schema.revision,
+            anchor_schema.revision,
+        }:
+            expected_tables = expected_tables.union(retrieval_schema.TABLES)
+            stage_definitions = retrieval_schema.schema_statements()
+            if include_fts:
+                expected_definitions += stage_definitions
+                expected_definitions += tuple(retrieval_schema.SHADOW_DDL.values())
+                kinds = dict(
+                    connection.exec_driver_sql(
+                        "SELECT name,type FROM pragma_table_list"
+                        " WHERE schema='main' AND name NOT GLOB 'sqlite_*'"
+                    ).all()
+                )
+                virtual_tables = (retrieval_schema.VIRTUAL,)
+                shadow_tables = tuple(sorted(retrieval_schema.SHADOW_DDL))
+                if (
+                    any(kinds.get(name) != "table" for name in expected_tables)
+                    or any(kinds.get(name) != "virtual" for name in virtual_tables)
+                    or any(kinds.get(name) != "shadow" for name in shadow_tables)
+                ):
+                    return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
+            else:
+                # Exact evidence replay uses relational records and source anchors.
+                tables = tables - retrieval_schema.INTERNAL_TABLES
+                expected_definitions += tuple(
+                    definition
+                    for definition in stage_definitions
+                    if not definition.startswith("CREATE VIRTUAL TABLE ")
+                )
+        if tables != expected_tables.union(
+            virtual_tables, shadow_tables
+        ) or not definitions.issuperset(expected_definitions):
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
         status = SchemaStatus.CURRENT if revision == head else SchemaStatus.OUTDATED
-        return SchemaState(status, revision, head)
+        return SchemaState(
+            status,
+            revision,
+            head,
+            tuple(sorted(expected_tables)),
+            virtual_tables,
+            shadow_tables,
+        )
 
     def _inspect_readonly(self, head: str, known: set[str]) -> SchemaState:
         try:
@@ -174,12 +250,16 @@ class MigrationManager:
         if not state.upgrade_required and state.status != SchemaStatus.CURRENT:
             raise IncompatibleSchemaError()
 
-    def require_current(self, connection: Connection) -> None:
+    def require_current(
+        self, connection: Connection, *, include_fts: bool = True
+    ) -> None:
         """Validate the schema in the caller's transaction snapshot."""
         with _quiet_migration_progress():
             head, known = self._history(self._config())
             if (
-                self._inspect_connection(connection, head, known).status
+                self._inspect_connection(
+                    connection, head, known, include_fts=include_fts
+                ).status
                 is not SchemaStatus.CURRENT
             ):
                 raise IncompatibleSchemaError()
@@ -190,7 +270,14 @@ class MigrationManager:
         try:
             head, known = self._history(config)
             with _quiet_migration_progress():
-                self._require_compatible(self._inspect_readonly(head, known))
+                initial = self._inspect_readonly(head, known)
+                self._require_compatible(initial)
+                if initial.upgrade_required and head in {
+                    retrieval_schema.revision,
+                    context_schema.revision,
+                    anchor_schema.revision,
+                }:
+                    require_fts5()
                 with closing(Database(self.settings)) as database:
                     database.initialize()
                     with database.engine.begin() as connection:

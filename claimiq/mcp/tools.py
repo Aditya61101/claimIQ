@@ -1,3 +1,5 @@
+from claimiq.core.exceptions import ErrorCode
+from claimiq.domain.enums import PolicyVersionType
 from claimiq.domain.money import Money
 from claimiq.evaluation.contracts import EvaluationRecord
 from claimiq.evaluation.types import EvaluationStatus
@@ -75,7 +77,9 @@ def register_tools(tool):
 
     @tool(read=True)
     def search_policies(ws: Workspace, args: c.Search) -> c.Items[c.PolicySummary]:
-        """Find demo policies by query. Returns identifiers and display labels."""
+        """Find demo policies by query. Use policy_periods in inspect_policy_retrieval
+        with the returned policy ID when a period ID is needed.
+        """
         return c.Items(
             items=[
                 c.PolicySummary.model_validate(row)
@@ -103,6 +107,30 @@ def register_tools(tool):
         """Create a pool for a period ID. A person ID makes it individual."""
         return ws.services.coverage.create_pool(
             args.period_id, args.name, person_id=args.person_id
+        )
+
+    @tool(
+        destructive=True,
+        error_actions={
+            ErrorCode.DOMAIN_CONFLICT: "Refresh policy_versions for the exact period.",
+            ErrorCode.DOMAIN_INVALID: "Check the successor kind and effective date.",
+            ErrorCode.NOT_FOUND: "Check the period and published predecessor UUIDs.",
+        },
+    )
+    def create_policy_successor_draft(
+        ws: Workspace, args: c.SuccessorDraft
+    ) -> VersionRecord:
+        """With user approval, copy an exact published predecessor into a draft.
+
+        An endorsement follows the latest published effective date. A correction
+        keeps its predecessor's date. Review inherited pins and publish separately.
+        """
+        return ws.services.policies.create_version(
+            args.period_id,
+            args.predecessor_id,
+            PolicyVersionType(args.kind),
+            args.effective_from,
+            endorsement_reference=args.endorsement_reference,
         )
 
     @tool(destructive=True, idempotent=True)

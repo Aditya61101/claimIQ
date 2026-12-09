@@ -144,6 +144,13 @@ class PolicyDocument(UUIDPrimaryKey, CreatedAt, Base):
             ondelete="RESTRICT",
         ),
         Index("ix_policy_documents_document_revision_id", "document_revision_id"),
+        Index(
+            "uq_policy_document_version_document_revision",
+            "policy_version_id",
+            "document_id",
+            "document_revision_id",
+            unique=True,
+        ),
     )
 
     policy_version_id: Mapped[UUID] = mapped_column(

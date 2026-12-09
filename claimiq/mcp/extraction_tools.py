@@ -227,7 +227,7 @@ def register_extraction_tools(tool):
     def list_documents(
         ws: Workspace, args: c.DocumentList
     ) -> c.ResultsPage[DocumentCatalogueEntry]:
-        """Find managed revision IDs and SHA-256. Policy scopes return exact pins."""
+        """Find exact pins and SHA-256. Page limit 50. Continue with next_offset."""
         scope = args.scope.model_dump(exclude={"kind"})
         if isinstance(args.scope, c.UnassociatedDocuments):
             scope["unassociated_only"] = True
@@ -341,7 +341,11 @@ def register_extraction_tools(tool):
     def get_extraction_raw(
         ws: Workspace, args: c.RawRead
     ) -> c.RawContent | c.RawAnchors:
-        """Read raw content or citation anchors. Defaults to one unit, up to eight."""
+        """Read content or anchors by view. Use page.limit (default 1, max 8)
+        and page.offset (default 0). Continue with next_offset in page.offset.
+        For one unit use position instead of page. For content only, add
+        segment_position. For indexed policy evidence, prefer targeted chunk reads.
+        """
         svc = ws.services.extractions
         if args.view == "anchors":
             page = svc.get_anchors(

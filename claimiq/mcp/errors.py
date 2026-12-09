@@ -6,7 +6,9 @@ from mcp.types import CallToolResult, TextContent
 from pydantic import ValidationError
 
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
+from claimiq.policy_intelligence.evidence import EvidenceLocatorError
 from claimiq.services.extraction_facts import InvalidEvidence
+from claimiq.services.policy_intelligence import ChunkEditConflict
 
 _ACTIONS = {
     ErrorCode.CONFIGURATION_ERROR: "Enable a dedicated synthetic workspace.",
@@ -14,6 +16,11 @@ _ACTIONS = {
     ErrorCode.EVALUATION_EXECUTION_ERROR: "Inspect and resume the existing run by ID.",
     ErrorCode.EVALUATION_RECOVERY_REQUIRED: "Restore matching state or cancel the run.",
     ErrorCode.INVALID_SOURCE: "Select a regular synthetic file in the workspace inbox.",
+    ErrorCode.POLICY_CHUNK_LIMIT: "Use smaller source windows, batches or annotations.",
+    ErrorCode.POLICY_INDEX_UNAVAILABLE: (
+        "Inspect index readiness and gaps. Replay exact evidence from intact sources."
+    ),
+    ErrorCode.POLICY_QUERY_LIMIT: "Use a shorter literal query or smaller request.",
 }
 
 _EXPECTED = {
@@ -46,6 +53,13 @@ _BOUNDS = {
     "too_long": ("maxItems", "Maximum items"),
 }
 _MAX_DETAILS = 6
+_LOCATOR_ACTIONS = {
+    "malformed_locator": "Transfer the exact original evidence_ref without editing it.",
+    "invalid_locator_signature": "Use the original evidence_ref from this workspace.",
+    "locator_scope_mismatch": "Supply the exact original scope with the evidence_ref.",
+    "unsupported_locator_version": "Use a release that supports this reference.",
+    "historical_source_unavailable": "Check sources in the original scope.",
+}
 _EVIDENCE_GUIDANCE = {
     "field_path": (
         "field_path",
@@ -70,6 +84,7 @@ class DeferredValidationError(Exception):
     error: ValidationError
     schema: dict
     prefix: str
+    action: str = "Correct the listed fields using get_extraction_schema and retry."
 
 
 def _resolve(root: dict, node: dict) -> dict:
@@ -129,7 +144,7 @@ def _guidance(root: dict, node: dict, category: str) -> str:
 
 
 def validation_error(
-    exc: ValidationError, schema: dict, *, prefix: str = ""
+    exc: ValidationError, schema: dict, *, prefix: str = "", action: str | None = None
 ) -> CallToolResult:
     details = []
     for item in exc.errors(
@@ -158,9 +173,7 @@ def validation_error(
             "code": "domain_invalid",
             "message": "Arguments do not match the published tool schema.",
             "action": (
-                "Correct the listed fields using get_extraction_schema and retry."
-                if prefix
-                else "Correct the listed fields using tools/list and retry."
+                action or "Correct the listed fields using tools/list and retry."
             ),
             "details": details,
             "truncated": exc.error_count() > len(details),
@@ -176,6 +189,15 @@ def tool_error(
         public["action"] = action
     if isinstance(evaluation_id := getattr(exc, "evaluation_id", None), UUID):
         public["evaluation_id"] = str(evaluation_id)
+    if isinstance(exc, ChunkEditConflict):
+        current = exc.current
+        public["action"] = "Read accepted receipts and resume at the current revision."
+        public["generation_id"] = str(current.id)
+        public["edit_revision"] = current.edit_revision
+        public["next_block"] = current.next_block
+    if isinstance(exc, EvidenceLocatorError):
+        public["action"] = _LOCATOR_ACTIONS[exc.reason]
+        public["reason"] = exc.reason
     if isinstance(exc, InvalidEvidence):
         field, expected = _EVIDENCE_GUIDANCE[exc.reason]
         public["action"] = (

@@ -26,6 +26,17 @@ from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
 from sqlalchemy.orm import configure_mappers, selectinload
 
 TABLES = {
+    "policy_printed_clause_anchors",
+    "policy_printed_clause_keys",
+    "policy_refinement_windows",
+    "policy_retrieval_manifests",
+    "policy_retrieval_manifest_entries",
+    "policy_index_catalog",
+    "policy_chunk_index_state",
+    "policy_chunk_generations",
+    "policy_chunks",
+    "policy_chunk_spans",
+    "policy_chunk_receipts",
     "document_extractions",
     "extracted_pages",
     "extracted_segments",

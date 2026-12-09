@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -88,6 +89,14 @@ class PolicyId(Input):
 
 class VersionId(Input):
     version_id: UUID
+
+
+class SuccessorDraft(Input):
+    period_id: UUID
+    predecessor_id: UUID = Field(description="Applicable published version UUID.")
+    kind: Literal["ENDORSEMENT", "CORRECTION"]
+    effective_from: date
+    endorsement_reference: Name | None = None
 
 
 class PoolCreate(Input):

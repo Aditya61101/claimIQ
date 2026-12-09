@@ -29,6 +29,10 @@ class ErrorCode(StrEnum):
     OCR_UNAVAILABLE = "ocr_unavailable"
     OCR_ERROR = "ocr_error"
     OCR_TIMEOUT = "ocr_timeout"
+    POLICY_CHUNK_LIMIT = "policy_chunk_limit"
+    FTS5_REQUIRED = "fts5_required"
+    POLICY_INDEX_UNAVAILABLE = "policy_index_unavailable"
+    POLICY_QUERY_LIMIT = "policy_query_limit"
 
 
 _STORAGE_MESSAGES = {
@@ -64,6 +68,10 @@ _PUBLIC_MESSAGES = {
     ErrorCode.OCR_UNAVAILABLE: "The local OCR engine is unavailable.",
     ErrorCode.OCR_ERROR: "OCR could not process the document.",
     ErrorCode.OCR_TIMEOUT: "OCR processing exceeded its timeout.",
+    ErrorCode.POLICY_CHUNK_LIMIT: "Policy chunk preparation exceeded a resource limit.",
+    ErrorCode.FTS5_REQUIRED: "Policy retrieval requires a SQLite build with FTS5.",
+    ErrorCode.POLICY_INDEX_UNAVAILABLE: "The policy search index is unavailable.",
+    ErrorCode.POLICY_QUERY_LIMIT: "Policy retrieval exceeded a resource limit.",
     **_STORAGE_MESSAGES,
 }
 
@@ -113,6 +121,12 @@ class IncompatibleSchemaError(MigrationError):
     """The database schema or history is outside the supported upgrade path."""
 
     code = ErrorCode.INCOMPATIBLE_SCHEMA
+
+
+class FTS5PrerequisiteError(MigrationError):
+    """The SQLite runtime cannot execute the required FTS5 profile."""
+
+    code = ErrorCode.FTS5_REQUIRED
 
 
 class StorageError(ClaimIQError):

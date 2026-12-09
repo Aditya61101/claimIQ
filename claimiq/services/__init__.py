@@ -18,6 +18,8 @@ from claimiq.storage.local import LocalStorage
 if TYPE_CHECKING:
     from claimiq.services.evaluation import EvaluationService
     from claimiq.services.extraction import ExtractionService
+    from claimiq.services.policy_intelligence import PolicyIntelligenceService
+    from claimiq.services.policy_retrieval import PolicyRetrievalService
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,11 +33,15 @@ class Services:
     documents: DocumentService
     evaluations: EvaluationService
     extractions: ExtractionService
+    policy_intelligence: PolicyIntelligenceService
+    policy_retrieval: PolicyRetrievalService
 
     @classmethod
     def compose(cls, database: Database, storage: LocalStorage) -> Self:
         from claimiq.services.evaluation import EvaluationService
         from claimiq.services.extraction import ExtractionService
+        from claimiq.services.policy_intelligence import PolicyIntelligenceService
+        from claimiq.services.policy_retrieval import PolicyRetrievalService
 
         context = ServiceContext(database)
         return cls(
@@ -48,4 +54,6 @@ class Services:
             documents=DocumentService(context, storage),
             evaluations=EvaluationService(context),
             extractions=ExtractionService(context, storage),
+            policy_intelligence=PolicyIntelligenceService(context, storage),
+            policy_retrieval=PolicyRetrievalService(context),
         )

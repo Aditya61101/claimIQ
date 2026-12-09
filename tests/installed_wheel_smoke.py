@@ -33,6 +33,26 @@ from claimiq.extraction.types import (
     UnitState,
     Verification,
 )
+from claimiq.migrations.versions.r0006_policy_retrieval import INTERNAL_TABLES
+from claimiq.policy_intelligence.context_contracts import ChunkRead, ContextExpansion
+from claimiq.policy_intelligence.contracts import (
+    BlockRange,
+    ChunkProposal,
+    FinalizeGeneration,
+    HostAnnotations,
+    RefinementBatch,
+    StartGeneration,
+)
+from claimiq.policy_intelligence.retrieval_contracts import (
+    EvidenceRequest,
+    LexicalQuery,
+    ManifestSelection,
+    PublishedScope,
+    SealManifest,
+    SearchRequest,
+)
+from claimiq.policy_intelligence.retrieval_types import IndexState
+from claimiq.policy_intelligence.types import ChunkOrigin, ChunkState
 from claimiq.services.contracts import (
     ClaimInput,
     DocumentInput,
@@ -58,6 +78,26 @@ def main() -> None:
         .joinpath("r0004_document_extractions.sql")
         .is_file()
     )
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0005_policy_chunks.sql")
+        .is_file()
+    )
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0006_policy_retrieval.sql")
+        .is_file()
+    )
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0007_policy_context.sql")
+        .is_file()
+    )
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0008_clause_anchors.sql")
+        .is_file()
+    )
     with TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         settings = Settings(data_dir=root / "new")
@@ -69,7 +109,15 @@ def main() -> None:
             svc = app.services
             with app.database.engine.connect() as connection:
                 assert not compare_metadata(
-                    MigrationContext.configure(connection), Base.metadata
+                    MigrationContext.configure(
+                        connection,
+                        opts={
+                            "include_name": lambda name, kind, _: (
+                                kind != "table" or name not in INTERNAL_TABLES
+                            ),
+                        },
+                    ),
+                    Base.metadata,
                 )
                 assert not connection.exec_driver_sql("PRAGMA foreign_key_check").all()
             for code, precision in (("INR", 2), ("EUR", 2), ("JPY", 0), ("KWD", 3)):
@@ -121,6 +169,100 @@ def main() -> None:
             assert svc.extractions.run_local(local).coverage.all_units_available
             assert svc.extractions.finalize(local).coverage.indexing_ready
             assert svc.extractions.get_content(local).units[0].origin is Origin.LOCAL
+            gen = svc.policy_intelligence.start(
+                local,
+                StartGeneration(operation_key="wheel-local", origin=ChunkOrigin.LOCAL),
+            )
+            generation = svc.policy_intelligence.run_local(gen.id)
+            assert generation.state is ChunkState.FINALIZED
+            (chunk,) = svc.policy_intelligence.list_chunks(gen.id).items
+            (piece,) = svc.policy_intelligence.get_chunk(gen.id, chunk.id).pieces
+            assert piece.text == "synthetic wording"
+            retrieval = svc.policy_retrieval
+            assert retrieval.build_index(gen.id).state is IndexState.READY
+            sealed = retrieval.seal_manifest(
+                SealManifest(
+                    policy_version_id=reg.version.id,
+                    selections=(
+                        ManifestSelection(
+                            revision_id=wording.revision.id,
+                            generation_id=gen.id,
+                        ),
+                    ),
+                )
+            )
+            scope = PublishedScope(
+                policy_version_id=reg.version.id, manifest_id=sealed.id
+            )
+            (hit,) = retrieval.search(
+                SearchRequest(
+                    scope=scope,
+                    query=LexicalQuery(text="wording"),
+                )
+            ).hits
+            assert hit.chunk_id == chunk.id
+            assert retrieval.replay(
+                EvidenceRequest(
+                    scope=scope,
+                    evidence_ref=hit.evidence_ref,
+                )
+            ).excerpt == (piece,)
+            full = retrieval.read_chunk(ChunkRead(scope=scope, chunk_id=chunk.id))
+            assert full.evidence.excerpt == (piece,) and full.next_cursor is None
+            context = retrieval.expand(
+                ContextExpansion(scope=scope, chunk_ids=(chunk.id,))
+            )
+            assert context.items[0].evidence.chunk_id == chunk.id
+            child = svc.policy_intelligence.start(
+                local,
+                StartGeneration(
+                    operation_key="wheel-refinement",
+                    origin=ChunkOrigin.REFINED,
+                    parent_generation_id=gen.id,
+                ),
+            )
+            (block,) = svc.policy_intelligence.source_catalog(child.id).blocks
+            receipt = svc.policy_intelligence.submit_refinement(
+                child.id,
+                RefinementBatch(
+                    batch_key="wheel-window",
+                    expected_edit_revision=0,
+                    first_ordinal=1,
+                    last_ordinal=1,
+                    chunks=(
+                        ChunkProposal(
+                            ranges=(BlockRange(first=block.ref, last=block.ref),),
+                            annotations=HostAnnotations(topics=("lodging",)),
+                        ),
+                    ),
+                ),
+            )
+            svc.policy_intelligence.finalize(
+                child.id, FinalizeGeneration(expected_edit_revision=1)
+            )
+            retrieval.build_index(child.id, enriched=True)
+            revised = retrieval.seal_manifest(
+                SealManifest(
+                    policy_version_id=reg.version.id,
+                    selections=(
+                        ManifestSelection(
+                            revision_id=wording.revision.id,
+                            generation_id=child.id,
+                        ),
+                    ),
+                )
+            )
+            (refined_hit,) = retrieval.search(
+                SearchRequest(
+                    scope=PublishedScope(
+                        policy_version_id=reg.version.id, manifest_id=revised.id
+                    ),
+                    query=LexicalQuery(text="lodging"),
+                    enriched=True,
+                )
+            ).hits
+            assert refined_hit.chunk_id == receipt.chunk_ids[0]
+            assert refined_hit.matched_channels == ("host_terms",)
             version = svc.extractions.start(
                 bill.revision.id, StartExtraction(mode=ContentMode.EVIDENCE_ONLY)
             ).extraction.id
@@ -150,7 +292,7 @@ def main() -> None:
                 svc.documents.lookup(bill.revision.id).read_bytes()
                 == b"synthetic wording"
             )
-            assert len(Base.metadata.tables) == 23
+            assert len(Base.metadata.tables) == 34
             assert (
                 svc.extractions.submit_raw(version, raw).coverage.submitted_units == 1
             )

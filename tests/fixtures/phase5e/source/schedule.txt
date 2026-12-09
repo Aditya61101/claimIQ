@@ -1,0 +1,7 @@
+SYNTHETIC TRAINING SCHEDULE | Cedar Harbor Mutual | CHM-581
+Policyholder: Taylor Sample
+Effective: 2026-01-01 through 2026-12-31
+Sum Insured: INR 350000.00
+Named member: Taylor Sample
+3.2 Facility group: Cedar Harbor Demonstration Network.
+6.1 The outpatient rider is listed separately in the published document inventory.

@@ -170,6 +170,29 @@ class _VerifiedRevision:
     file_key: tuple
 
 
+def verify_managed_revision(
+    storage: LocalStorage, revision: DocumentRevision
+) -> _VerifiedRevision:
+    path = storage.lookup(revision.document_category, revision.storage_id)
+    before = _file_key(path)
+    path = verify(storage, revision)
+    if _file_key(path) != before:
+        raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+    return _VerifiedRevision(path, _revision_key(revision), before)
+
+
+def recheck_managed_revision(
+    storage: LocalStorage, revision: DocumentRevision, checked: _VerifiedRevision
+) -> None:
+    path = storage.lookup(revision.document_category, revision.storage_id)
+    if (
+        checked.revision_key != _revision_key(revision)
+        or checked.path != path
+        or checked.file_key != _file_key(path)
+    ):
+        raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+
+
 def _record(
     document: Document, row: DocumentExtraction, revision: DocumentRevision
 ) -> ExtractionRecord:
@@ -271,21 +294,10 @@ class ExtractionService:
         self._storage = storage
 
     def _verify(self, revision: DocumentRevision) -> _VerifiedRevision:
-        path = self._storage.lookup(revision.document_category, revision.storage_id)
-        before = _file_key(path)
-        path = verify(self._storage, revision)
-        if _file_key(path) != before:
-            raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
-        return _VerifiedRevision(path, _revision_key(revision), before)
+        return verify_managed_revision(self._storage, revision)
 
     def _recheck(self, revision: DocumentRevision, checked: _VerifiedRevision) -> None:
-        path = self._storage.lookup(revision.document_category, revision.storage_id)
-        if (
-            checked.revision_key != _revision_key(revision)
-            or checked.path != path
-            or checked.file_key != _file_key(path)
-        ):
-            raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+        recheck_managed_revision(self._storage, revision, checked)
 
     @staticmethod
     def _get(

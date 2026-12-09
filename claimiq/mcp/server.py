@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from contextlib import ExitStack, asynccontextmanager
 from dataclasses import dataclass
+from inspect import getdoc
 from typing import get_type_hints
 
 import anyio
@@ -23,6 +24,7 @@ from claimiq.mcp.errors import (
     validation_error,
 )
 from claimiq.mcp.extraction_tools import register_extraction_tools
+from claimiq.mcp.policy_tools import register_policy_tools
 from claimiq.mcp.tools import register_tools
 from claimiq.mcp.workspace import Workspace, designate_demo, isolated_workspace
 from mcp import types
@@ -36,6 +38,8 @@ class Tool:
     output: TypeAdapter
     handler: Callable
     input_limit: int | None
+    output_limit: int | None
+    validation_schema: dict
     error_actions: dict[ErrorCode, str]
 
     def call(self, workspace: Workspace, arguments: dict) -> types.CallToolResult:
@@ -44,12 +48,22 @@ class Tool:
                 workspace.require_sharing()
             except ClaimIQError as exc:
                 return tool_error(exc)
-        encoded = (
-            json.dumps(arguments, separators=(",", ":"))
-            if self.input_limit is not None
-            else json.dumps(arguments)
-        )
-        if self.input_limit is not None and len(encoded) > self.input_limit:
+        if self.output_limit is not None:
+            encoded = json.dumps(arguments, ensure_ascii=False, separators=(",", ":"))
+            try:
+                size = len(encoded.encode("utf-8"))
+            except UnicodeEncodeError:
+                return failure(
+                    {"code": "domain_invalid", "message": "Use valid Unicode."}
+                )
+        else:
+            encoded = (
+                json.dumps(arguments, separators=(",", ":"))
+                if self.input_limit is not None
+                else json.dumps(arguments)
+            )
+            size = len(encoded)
+        if self.input_limit is not None and size > self.input_limit:
             return failure(
                 {
                     "code": "domain_invalid",
@@ -60,22 +74,37 @@ class Tool:
         try:
             data = self.arguments.validate_json(encoded, strict=True)
         except ValidationError as exc:
-            return validation_error(exc, self.metadata.input_schema)
+            return validation_error(exc, self.validation_schema)
         try:
             result = self.output.validate_python(self.handler(workspace, data))
             payload = self.output.dump_python(result, mode="json", warnings="error")
         except DeferredValidationError as exc:
-            return validation_error(exc.error, exc.schema, prefix=exc.prefix)
+            return validation_error(
+                exc.error, exc.schema, prefix=exc.prefix, action=exc.action
+            )
         except ClaimIQError as exc:
             return tool_error(exc, action_override=self.error_actions.get(exc.code))
         except Exception:
             logging.getLogger(__name__).warning("ClaimIQ MCP tool failed unexpectedly.")
             return tool_error(ClaimIQError())
         text = (
-            json.dumps(payload, separators=(",", ":"))
+            json.dumps(
+                payload, ensure_ascii=self.output_limit is None, separators=(",", ":")
+            )
             if self.input_limit is not None
             else json.dumps(payload)
         )
+        if (
+            self.output_limit is not None
+            and len(text.encode("utf-8")) > self.output_limit
+        ):
+            return failure(
+                {
+                    "code": "policy_query_limit",
+                    "message": "The result exceeds the MCP response size limit.",
+                    "action": "Request a smaller page, search limit or expansion.",
+                }
+            )
         return types.CallToolResult(
             structured_content=payload,
             content=[types.TextContent(type="text", text=text)],
@@ -84,9 +113,10 @@ class Tool:
 
 def _input_schema(adapter: TypeAdapter) -> dict:
     schema = adapter.json_schema()
+
     # Pydantic requires the tag before selecting a union branch, even when
     # individual models offer a default for direct Python construction.
-    for node in schema["properties"].values():
+    def require_tags(node):
         if discriminator := node.get("discriminator"):
             tag = discriminator["propertyName"]
             for target in discriminator["mapping"].values():
@@ -95,6 +125,16 @@ def _input_schema(adapter: TypeAdapter) -> dict:
                 required = branch.setdefault("required", [])
                 if tag not in required:
                     required.append(tag)
+        for value in node.values():
+            if isinstance(value, dict):
+                require_tags(value)
+            elif isinstance(value, list):
+                for item in value:
+                    if isinstance(item, dict):
+                        require_tags(item)
+
+    require_tags(schema)
+    schema.setdefault("type", "object")
     return schema
 
 
@@ -110,6 +150,19 @@ def _without_titles(value):
     return value
 
 
+def _inline_action_schemas(schema: dict) -> dict:
+    """Publish action branches once while keeping their JSON Schema checks."""
+    branches = schema["oneOf"]
+    schema["oneOf"] = [
+        schema["$defs"].pop(branch["$ref"].rsplit("/", 1)[-1]) for branch in branches
+    ]
+    # Each inline branch already identifies itself with its required literal action.
+    schema["discriminator"].pop("mapping")
+    if not schema["$defs"]:
+        schema.pop("$defs")
+    return schema
+
+
 def create_server(
     settings: Settings | None = None, *, enable_demo: bool | None = None
 ) -> Server[Workspace]:
@@ -122,10 +175,12 @@ def create_server(
         destructive=False,
         idempotent=False,
         input_limit=None,
+        output_limit=None,
+        publish_output=True,
         error_actions=None,
     ):
         def register(handler):
-            hints = get_type_hints(handler)
+            hints = get_type_hints(handler, include_extras=True)
             arguments = TypeAdapter(hints["args"])
             output = TypeAdapter(hints["return"])
             input_schema = _input_schema(arguments)
@@ -136,11 +191,16 @@ def create_server(
                 input_schema, output_schema = map(
                     _without_titles, (input_schema, output_schema)
                 )
+            validation_schema = input_schema
+            if not publish_output:
+                input_schema = _inline_action_schemas(_without_titles(input_schema))
             metadata = types.Tool(
                 name=handler.__name__,
-                description=handler.__doc__,
+                description=getdoc(handler)
+                if output_limit is not None
+                else handler.__doc__,
                 input_schema=input_schema,
-                output_schema=output_schema,
+                output_schema=output_schema if publish_output else None,
                 annotations=types.ToolAnnotations(
                     read_only_hint=read,
                     destructive_hint=destructive,
@@ -149,7 +209,14 @@ def create_server(
                 ),
             )
             catalogue[metadata.name] = Tool(
-                metadata, arguments, output, handler, input_limit, error_actions or {}
+                metadata,
+                arguments,
+                output,
+                handler,
+                input_limit,
+                output_limit,
+                validation_schema,
+                error_actions or {},
             )
             return handler
 
@@ -157,6 +224,7 @@ def create_server(
 
     register_tools(tool)
     register_extraction_tools(tool)
+    register_policy_tools(tool)
 
     @asynccontextmanager
     async def lifespan(_server):
@@ -228,6 +296,8 @@ def create_server(
             "source, configuration, fixture answers or databases. "
             "Keep extraction separate from domain changes. Get explicit user approval "
             "before publishing or applying facts. Confirm pins before publication. "
+            "Resolve exact policy scope, search targeted contractual terms, and "
+            "disclose gaps and unresolved evidence. "
             "Demonstration results do not calculate reimbursement."
         ),
         lifespan=lifespan,

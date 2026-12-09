@@ -105,7 +105,8 @@ def test_mcp_discovery_schema_and_quick_demo(tmp_path):
                 get_workspace_status initialize_workspace list_currencies get_currency
                 search_people create_person search_policies get_policy
                 get_policy_version
-                register_policy create_coverage_pool configure_policy_draft
+                register_policy create_coverage_pool create_policy_successor_draft
+                configure_policy_draft
                 publish_policy_version search_claims get_claim create_claim
                 update_claim_facts associate_claim_period activate_claim import_document
                 start_evaluation list_evaluations get_evaluation_status get_pending_task
@@ -116,12 +117,27 @@ def test_mcp_discovery_schema_and_quick_demo(tmp_path):
                 start_document_extraction update_document_extraction
                 reprocess_document_extraction submit_extraction_raw get_extraction_raw
                 get_extraction_schema submit_extraction_facts get_extraction_facts
+                inspect_policy_retrieval prepare_policy_chunks manage_policy_index
+                search_policy_evidence get_policy_evidence
             """.split()
             )
             for tool in tools.values():
                 Draft202012Validator.check_schema(tool.input_schema)
-                Draft202012Validator.check_schema(tool.output_schema)
-                assert tool.input_schema["additionalProperties"] is False
+                if tool.output_schema is None:
+                    assert tool.name in {
+                        "inspect_policy_retrieval",
+                        "prepare_policy_chunks",
+                        "manage_policy_index",
+                        "search_policy_evidence",
+                        "get_policy_evidence",
+                    }
+                    assert all(
+                        branch["additionalProperties"] is False
+                        for branch in tool.input_schema["oneOf"]
+                    )
+                else:
+                    Draft202012Validator.check_schema(tool.output_schema)
+                    assert tool.input_schema["additionalProperties"] is False
                 assert tool.annotations.open_world_hint is False
             assert tools["get_pending_task"].annotations.read_only_hint
             assert not tools["start_evaluation"].annotations.idempotent_hint

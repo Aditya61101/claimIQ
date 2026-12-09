@@ -25,24 +25,39 @@ from claimiq.evaluation.types import (
     TaskKind,
     TaskStatus,
 )
+from claimiq.extraction.ingestion import Segment, SourceUnit
+from claimiq.extraction.types import (
+    ContentMode,
+    ExtractionState,
+    Origin,
+    SourceLayout,
+    UnitState,
+)
+from claimiq.migrations.versions.r0006_policy_retrieval import INTERNAL_TABLES
 from claimiq.models import (
     Claim,
     ClaimDocument,
     Currency,
     Document,
+    DocumentExtraction,
     DocumentRevision,
     EvaluationRun,
     EvaluationSnapshot,
     Person,
     ReasoningTask,
 )
+from claimiq.services.common import insert, now
+from claimiq.services.extraction_content import accept_units
 from claimiq.storage.local import DocumentCategory
 from sqlalchemy import create_engine, event, inspect, select
 from sqlalchemy.exc import DatabaseError, IntegrityError
 
 INITIAL = "0001_initial_schema"
 PHASE_THREE = "0003_evaluation_schema"
-HEAD = "0004_document_extractions"
+PHASE_FOUR = "0004_document_extractions"
+PHASE_FIVE_B = "0005_policy_chunks"
+PHASE_FIVE_C = "0006_policy_retrieval"
+HEAD = "0008_clause_anchors"
 
 
 @pytest.fixture
@@ -106,6 +121,7 @@ def test_initial_upgrade_current_and_repeat_preserve_data(settings, manager):
     with create_application(settings) as app:
         assert set(inspect(app.database.engine).get_table_names()) == {
             *Base.metadata.tables,
+            *INTERNAL_TABLES,
             "alembic_version",
         }
         with app.database.transaction() as session:
@@ -120,11 +136,14 @@ def test_initial_upgrade_current_and_repeat_preserve_data(settings, manager):
         assert len(session.scalars(select(Currency)).all()) == 155
 
 
-def test_phase_three_upgrade_preserves_managed_revisions_and_evaluation_history(
-    settings, manager, tmp_path
+@pytest.mark.parametrize(
+    "predecessor", [PHASE_THREE, PHASE_FOUR, PHASE_FIVE_B, PHASE_FIVE_C]
+)
+def test_upgrade_preserves_managed_revisions_evaluation_and_extraction_history(
+    settings, manager, tmp_path, predecessor
 ):
-    run_dev_revision(settings, command.upgrade, PHASE_THREE)
-    assert manager.inspect().current_revision == PHASE_THREE
+    run_dev_revision(settings, command.upgrade, predecessor)
+    assert manager.inspect().current_revision == predecessor
     assert manager.inspect().status is SchemaStatus.OUTDATED
     source = tmp_path / "phase-three.txt"
     source.write_text("Synthetic Phase 3 source", encoding="utf-8")
@@ -202,13 +221,47 @@ def test_phase_three_upgrade_preserves_managed_revisions_and_evaluation_history(
                     request_payload={"marker": "Phase 3 task"},
                 )
             )
+            if predecessor != PHASE_THREE:
+                session.flush()
+                created = now()
+                extraction = insert(
+                    session,
+                    DocumentExtraction(
+                        document_revision_id=revision_id,
+                        version=1,
+                        classification=DocumentType.OTHER,
+                        mode=ContentMode.FULL,
+                        layout=SourceLayout.DOCUMENT,
+                        state=ExtractionState.DRAFT,
+                        known_units=1,
+                        local_warnings=[],
+                        created_at=created,
+                        updated_at=created,
+                    ),
+                )
+                accept_units(
+                    session,
+                    extraction,
+                    (
+                        SourceUnit(
+                            position=1,
+                            key="document",
+                            state=UnitState.EXTRACTED,
+                            segments=(Segment(text="Preserved Phase 4 source"),),
+                        ),
+                    ),
+                    origin=Origin.HOST,
+                    provider=None,
+                )
+                extraction.state = ExtractionState.FINALIZED
+                extraction.closed_at = extraction.updated_at = now()
         with app.database.session() as session:
             original_data = {
                 name: session.connection()
                 .exec_driver_sql(f"SELECT * FROM {name} ORDER BY rowid")
                 .all()
                 for name, kind, _ in original_schema
-                if kind == "table"
+                if kind == "table" and name not in INTERNAL_TABLES
             }
     assert manager.upgrade_to_head().current_revision == HEAD
     with create_application(settings) as app, app.database.session() as session:
@@ -228,10 +281,12 @@ def test_phase_three_upgrade_preserves_managed_revisions_and_evaluation_history(
             app.services.documents.lookup(revision_id).read_bytes()
             == source.read_bytes()
         )
-        assert (
-            app.services.extractions.start(revision_id).extraction.document_revision_id
-            == revision_id
-        )
+        status = app.services.extractions.start(revision_id)
+        assert status.extraction.document_revision_id == revision_id
+        if predecessor != PHASE_THREE:
+            assert status.extraction.id == extraction.id
+            (unit,) = app.services.extractions.get_content(extraction.id).units
+            assert unit.segments[0].text == "Preserved Phase 4 source"
 
 
 def test_phase_four_table_drift_blocks_existing_workspace(settings, manager):
@@ -295,10 +350,20 @@ def test_sqlite_schema_equivalence_and_constraints(settings, manager, tmp_path):
     try:
         model.initialize()
         Base.metadata.create_all(model.engine)
-        assert schema_objects(migrated) == schema_objects(model)
+        assert [
+            item for item in schema_objects(migrated) if item[0] not in INTERNAL_TABLES
+        ] == schema_objects(model)
         with migrated.engine.connect() as connection:
             assert not compare_metadata(
-                MigrationContext.configure(connection), Base.metadata
+                MigrationContext.configure(
+                    connection,
+                    opts={
+                        "include_name": lambda name, kind, _: (
+                            kind != "table" or name not in INTERNAL_TABLES
+                        ),
+                    },
+                ),
+                Base.metadata,
             )
             assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
             assert (
@@ -494,7 +559,7 @@ def test_precision_conflict_preserves_existing_rows_and_revision(settings, manag
         (
             [
                 "CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)",
-                "INSERT INTO alembic_version VALUES ('0004_document_extractions')",
+                "INSERT INTO alembic_version VALUES ('0008_clause_anchors')",
             ],
             SchemaStatus.INCOMPATIBLE_SCHEMA,
             HEAD,
@@ -654,7 +719,7 @@ def hold(config, revision):
     real_upgrade(config, revision)
 command.upgrade = hold
 state = MigrationManager().upgrade_to_head()
-assert state.current_revision == '0004_document_extractions'
+assert state.current_revision == '0008_clause_anchors'
 """
     with subprocess.Popen(
         [sys.executable, "-c", code],

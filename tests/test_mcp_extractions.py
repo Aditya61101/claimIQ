@@ -528,6 +528,17 @@ def test_policy_readiness_schedule_and_discharge_via_stdio(tmp_path):
             assert first["next_offset"] == 1 and first["units"][0]["origin"] == "LOCAL"
             assert first["units"][0]["segments"][0]["method"] == "NATIVE"
             assert "4.1 Exceptions" in first["units"][0]["segments"][0]["text"]
+            await error(
+                conn, "get_extraction_raw", "domain_invalid", extraction_id=key, limit=8
+            )
+            page = await ok(
+                conn,
+                "get_extraction_raw",
+                extraction_id=key,
+                page={"offset": first["next_offset"], "limit": 8},
+            )
+            assert [unit["position"] for unit in page["units"]] == list(range(2, 10))
+            assert page["next_offset"] == 9
             assert (await update(conn, key, "finalize"))["indexing_ready"]
 
             schedule = await import_doc(

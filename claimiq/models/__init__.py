@@ -23,6 +23,23 @@ from claimiq.models.extraction import (
 )
 from claimiq.models.person import Person
 from claimiq.models.policy import Policy, PolicyMember, PolicyPeriod, PolicyVersion
+from claimiq.models.policy_context import (
+    PolicyRefinementWindow,
+    PrintedClauseAnchor,
+    PrintedClauseKey,
+)
+from claimiq.models.policy_intelligence import (
+    PolicyChunk,
+    PolicyChunkGeneration,
+    PolicyChunkReceipt,
+    PolicyChunkSpan,
+)
+from claimiq.models.policy_retrieval import (
+    PolicyChunkIndexState,
+    PolicyIndexCatalog,
+    PolicyRetrievalManifest,
+    PolicyRetrievalManifestEntry,
+)
 
 __all__ = [
     "Claim",
@@ -42,7 +59,18 @@ __all__ = [
     "ExtractionEvidence",
     "Person",
     "Policy",
+    "PolicyChunk",
+    "PolicyChunkGeneration",
+    "PolicyChunkIndexState",
+    "PolicyChunkReceipt",
+    "PolicyChunkSpan",
     "PolicyDocument",
+    "PolicyIndexCatalog",
+    "PolicyRetrievalManifest",
+    "PolicyRetrievalManifestEntry",
+    "PolicyRefinementWindow",
+    "PrintedClauseKey",
+    "PrintedClauseAnchor",
     "PolicyMember",
     "PolicyPeriod",
     "PolicyVersion",

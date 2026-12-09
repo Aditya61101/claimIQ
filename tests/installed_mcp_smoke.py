@@ -80,7 +80,7 @@ async def main() -> None:
         )
         async with Client(server, read_timeout_seconds=30) as client:
             catalogue = await client.list_tools()
-            assert len(catalogue.tools) == 42
+            assert len(catalogue.tools) == 48
 
             async def call(name, **arguments):
                 result = await client.call_tool(name, arguments)
@@ -89,7 +89,7 @@ async def main() -> None:
 
             status = await call("initialize_workspace")
             assert status["schema_status"] == "current"
-            assert status["current_revision"] == "0004_document_extractions"
+            assert status["current_revision"] == "0008_clause_anchors"
             assert (await call("get_currency", code="INR"))["minor_unit"] == 2
             staging = await call("prepare_document_inbox")
             inbox = Path(staging["inbox_path"])

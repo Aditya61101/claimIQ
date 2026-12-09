@@ -1,6 +1,6 @@
 # ClaimIQ
 
-ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. It includes managed document storage, versioned document extraction, explicit SQLite migrations, and resumable LangGraph demonstrations. The local MCP server exposes domain, demonstration and extraction workflows for synthetic workspaces. Reimbursement assessment and policy retrieval are planned.
+ClaimIQ is a local-first Python engine for recording health insurance policies, coverage history, claims, and reported settlements. It includes managed document storage, versioned extraction, scoped policy evidence retrieval, and resumable LangGraph demonstrations. Its local stdio MCP server exposes 48 tools for synthetic workspaces.
 
 ## Development setup
 
@@ -8,8 +8,7 @@ Install Python 3.13 or later and uv. From the repository root, run:
 
 ```powershell
 uv sync --locked
-uv run pytest -v
-uv run pytest -v -W error::sqlalchemy.exc.SAWarning
+uv run --locked pytest -q -W error::sqlalchemy.exc.SAWarning -W error::sqlalchemy.exc.SADeprecationWarning
 uv run ruff check .
 uv run ruff format --check .
 uv build
@@ -18,6 +17,8 @@ git diff --check
 ```
 
 Build output is written to `dist/`. Install the wheel into an active virtual environment with `uv pip install dist/claimiq-0.1.0-py3-none-any.whl`.
+
+Policy indexing requires FTS5 in Python's SQLite runtime. Use a build with the SQLite WAL-reset fix. The recorded Windows baseline used CPython 3.13.15 and SQLite 3.53.1 and passed **403 tests**, with **4 filesystem-permission skips**. [Runtime setup](docs/phase-5b-chunking.md#runtime-prerequisite) · [Phase 5 verification](docs/phase-5-verification.md)
 
 For image OCR and scanned PDF pages, install the Tesseract executable and the required language data through your operating system. Verify it with `tesseract --version` and `tesseract --list-langs`. Put the executable on PATH or set `CLAIMIQ_TESSERACT_CMD` to its executable path. The OCR language defaults to `eng` and can be set with `CLAIMIQ_OCR_LANGUAGE`. Native TXT and DOCX extraction can run without Tesseract.
 
@@ -44,7 +45,7 @@ An existing nonempty workspace needs its original synthetic marker to be accepte
 
 ## Local storage and extraction
 
-The local MCP server has 42 tools. A capable local host can use `prepare_document_inbox` to find the staging directory, copy an authorized synthetic attachment, and use `import_unassociated_document` with its SHA-256. Extraction can finish before a claim or policy version exists. Use `associate_document` only when the user requests a claim link or an exact draft policy pin. [MCP workflows and manual acceptance](docs/phase-4-mcp-integration.md)
+Use `prepare_document_inbox` to find the staging directory, copy an authorized synthetic attachment, then call `import_unassociated_document` with its SHA-256. Extraction can finish before a claim or policy version exists. Use `associate_document` only when the user requests a claim link or an exact draft policy pin. [MCP workflows and manual acceptance](docs/phase-4-mcp-integration.md)
 
 Use `list_documents` to find exact revisions and `list_document_extractions` to recover drafts. Prefer local parsing for policy wording and host extraction for complex claim documents. `get_extraction_schema` returns a selected facts schema and evidence examples. Cite current-version segment IDs from receipts or targeted reads. [Phase 4 engineering guide](docs/phase-4-engineering-guide.md) · [Verification and retests](docs/phase-4-verification.md)
 
@@ -79,6 +80,15 @@ For managed revisions, use `app.services.extractions` to start an extraction, pe
 
 Managed local extraction applies file, page, image, content and processing limits. OCR and mixed-PDF quality vary with the source. The low-level router in the example remains available for one-off parsing. Filesystem operations and SQLite transactions have separate lifecycles, and the workspace is assumed to be controlled by the application user.
 
+## Policy preparation and evidence retrieval
+
+1. **Prepare and index.** Start with an exact, finalized, indexing-ready extraction. Use `prepare_policy_chunks` with LOCAL for deterministic chunking or HOST to submit bounded, source-addressed groups. Use REFINED to replace selected boundary windows or update annotations while preserving the finalized parent. Build a source-only or enriched SQLite FTS5 index for the finalized generation with `manage_policy_index`.
+2. **Select the scope.** Search an exact document revision and generation, explicit draft selections, or a published version with a sealed retrieval manifest. A published manifest records a generation or an explicit gap for every pinned revision. Separate manifests preserve version isolation across endorsements and later reprocessing.
+3. **Discover from a policy number.** Call `search_policies`, then use `inspect_policy_retrieval` with `policy_periods`, `policy_versions`, and `manifests` in order. Inspect the exact published scope for pins, readiness, and gaps. This flow works for policies without claims.
+4. **Retrieve and replay.** Use lexical search or exact printed-clause lookup, with section narrowing for ambiguous labels. Use `search_many` and `read_chunks` for bounded batches, and contextual expansion for neighbors and one-hop references. Preserve the original signed evidence reference and exact scope programmatically to replay the stored slice after newer versions or generations are added.
+
+Retrieval returns source-backed evidence for interpretation. Zero lexical hits or partial coverage leave contractual absence unestablished. [Phase 5 engineering guide](docs/phase-5-engineering-guide.md) · [MCP contracts](docs/phase-5e-mcp-integration.md) · [Batch retrieval and replay](docs/phase-5f-refinement.md) · [Period discovery](docs/phase-5g-closure.md)
+
 ## Initialize the domain schema
 
 In a configured workspace, inspect and then explicitly upgrade through the installed package:
@@ -95,6 +105,12 @@ print(migrations.inspect())
 migrations.upgrade_to_head()
 ```
 
-Alembic creates 23 domain, evaluation and extraction tables and seeds an offline currency snapshot. Starting the application alone leaves schema creation to an explicit upgrade. Check schema status and back up an existing workspace before upgrading.
+The packaged Alembic head is `0008_clause_anchors`. Explicit upgrades install the domain, evaluation, extraction, and policy retrieval schema and seed the offline currency snapshot. Check schema status and back up an existing workspace before upgrading. [Database migrations](docs/database-migrations.md) · [Phase 5 schema and compatibility](docs/phase-5-verification.md#3-migration-and-schema-verification)
 
 Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. Integration tests in `tests/` demonstrate policy publication and verification of the installed wheel.
+
+## Roadmap
+
+- **Phase 5 complete.** Policy preparation, lexical retrieval, version-scoped evidence, and historical replay passed functional acceptance. Three retrieval-quality targets remain open. [Verification and benchmark results](docs/phase-5-verification.md)
+- **Phase 6 upcoming.** Integrate claim facts and applicable policy evidence with host reasoning, evaluation snapshots, and deterministic reimbursement calculations. [Phase 6 integration responsibilities](docs/phase-5-engineering-guide.md#14-phase-6-integration)
+- **Deferred.** Production claim evaluation and security controls, semantic vector retrieval, and the Phase 9 distributable agent skill.

@@ -53,6 +53,16 @@ source-include = [
     "docs/phase-4-mcp-integration.md",
     "docs/phase-4-engineering-guide.md",
     "docs/phase-4-verification.md",
+    "docs/phase-5-policy-intelligence-design.md",
+    "docs/phase-5b-chunking.md",
+    "docs/phase-5c-retrieval.md",
+    "docs/phase-5d-contextual-retrieval.md",
+    "docs/phase-5e-mcp-integration.md",
+    "docs/phase-5f-refinement.md",
+    "docs/phase-5g-closure.md",
+    "docs/phase-5-engineering-guide.md",
+    "docs/phase-5-verification.md",
+    "docs/phase-5-retrieval-benchmark.md",
     "tests/**",
 ]
 

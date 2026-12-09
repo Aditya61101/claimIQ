@@ -62,10 +62,12 @@ class ServiceContext:
         self.migrations = MigrationManager(database.settings)
 
     @contextmanager
-    def operation(self, *, write: bool = False) -> Iterator[Session]:
+    def operation(
+        self, *, write: bool = False, include_fts: bool = True
+    ) -> Iterator[Session]:
         """Start SQLite's transaction before reading schema or checking invariants."""
         try:
-            with self._transaction(write=write) as session:
+            with self._transaction(write=write, include_fts=include_fts) as session:
                 yield session
         except IntegrityError as exc:
             name = getattr(exc.orig, "sqlite_errorname", "")
@@ -83,13 +85,15 @@ class ServiceContext:
             raise DomainError(ErrorCode.AMOUNT_OUT_OF_RANGE) from exc
 
     @contextmanager
-    def _transaction(self, *, write: bool) -> Iterator[Session]:
+    def _transaction(self, *, write: bool, include_fts: bool) -> Iterator[Session]:
         resources = ExitStack()
         try:
             session = resources.enter_context(self.database.session())
             connection = session.connection()
             connection.exec_driver_sql("BEGIN IMMEDIATE" if write else "BEGIN")
-            self.migrations.require_current(connection)
+            self.migrations.require_current(
+                connection, include_fts=write or include_fts
+            )
             yield session
             if write:
                 session.commit()
