@@ -1,0 +1,5 @@
+Coverage ledger statement / GF-ASTER-26
+Aster Sample. Individual pool A-290. Opening entitlement INR 20,000.
+2026-02-13 utilization INR -16,800 from an unrelated prior episode.
+The ledger is complete through 2026-03-11 inclusive.
+There are no same-claim entries as of discharge.

@@ -57,7 +57,7 @@ PHASE_THREE = "0003_evaluation_schema"
 PHASE_FOUR = "0004_document_extractions"
 PHASE_FIVE_B = "0005_policy_chunks"
 PHASE_FIVE_C = "0006_policy_retrieval"
-HEAD = "0008_clause_anchors"
+HEAD = "0009_evaluation_evidence"
 
 
 @pytest.fixture
@@ -559,7 +559,7 @@ def test_precision_conflict_preserves_existing_rows_and_revision(settings, manag
         (
             [
                 "CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)",
-                "INSERT INTO alembic_version VALUES ('0008_clause_anchors')",
+                "INSERT INTO alembic_version VALUES ('0009_evaluation_evidence')",
             ],
             SchemaStatus.INCOMPATIBLE_SCHEMA,
             HEAD,
@@ -719,7 +719,7 @@ def hold(config, revision):
     real_upgrade(config, revision)
 command.upgrade = hold
 state = MigrationManager().upgrade_to_head()
-assert state.current_revision == '0008_clause_anchors'
+assert state.current_revision == '0009_evaluation_evidence'
 """
     with subprocess.Popen(
         [sys.executable, "-c", code],

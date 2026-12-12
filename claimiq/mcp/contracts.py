@@ -1,8 +1,8 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from claimiq.core.migrations import SchemaStatus
 from claimiq.domain.enums import ClaimStatus
@@ -15,6 +15,7 @@ from claimiq.evaluation.contracts import (
     StartManaged,
     StartQuick,
 )
+from claimiq.evaluation.reimbursement.durable_contracts import AccountingPreview
 from claimiq.evaluation.types import EvaluationStatus
 from claimiq.services.contracts import (
     DEFAULT_PAGE,
@@ -167,7 +168,31 @@ class DocumentReceipt(Record):
 
 
 class StartEvaluation(Input):
-    request: Annotated[StartQuick | StartManaged, Field(discriminator="mode")]
+    request: (
+        Annotated[StartQuick | StartManaged, Field(discriminator="mode")] | None
+    ) = None
+    workflow: Literal["hospitalization_reimbursement@1"] | None = None
+    reimbursement: dict | None = None
+    operation_key: (
+        Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,100}$")] | None
+    ) = None
+    budgets: dict | None = None
+
+    @model_validator(mode="after")
+    def select_workflow(self) -> Self:
+        if self.workflow:
+            if self.request is not None or self.reimbursement is None:
+                raise ValueError(
+                    "Supply reimbursement inputs with the workflow discriminator."
+                )
+        elif self.request is None or any(
+            item is not None
+            for item in (self.reimbursement, self.operation_key, self.budgets)
+        ):
+            raise ValueError(
+                "Supply a legacy request or select the reimbursement workflow."
+            )
+        return self
 
 
 class EvaluationId(Input):
@@ -182,9 +207,17 @@ class EvaluationList(Input):
 
 class SubmitResponse(EvaluationId):
     task_id: UUID
-    response: Annotated[
-        LimitResponse | SharingResponse, Field(discriminator="task_type")
-    ]
+    response: (
+        Annotated[LimitResponse | SharingResponse, Field(discriminator="task_type")]
+        | None
+    ) = None
+    reimbursement_response: dict | None = None
+
+    @model_validator(mode="after")
+    def response_kind(self) -> Self:
+        if (self.response is None) == (self.reimbursement_response is None):
+            raise ValueError("Supply exactly one response envelope.")
+        return self
 
 
 type NextStep = Literal[
@@ -199,12 +232,61 @@ type NextStep = Literal[
 class EvaluationView(Record):
     evaluation: EvaluationRecord
     next_step: NextStep
-    purpose: Literal["workflow_demonstration"] = "workflow_demonstration"
+    purpose: Literal["workflow_demonstration", "reimbursement_assessment"] = (
+        "workflow_demonstration"
+    )
+    budget_diagnostic: dict | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class PendingView(EvaluationView):
-    task: PendingTask | None
+    task: PendingTask | dict | None
 
 
 class ResultView(EvaluationView):
-    result: DemoResult | None
+    result: DemoResult | dict | None
+
+
+class PendingRead(Input):
+    evaluation_id: UUID | None = None
+    section: Literal[
+        "task",
+        "expenses",
+        "facts",
+        "retrieval",
+        "accounting",
+        "reconciliation",
+        "start_schema",
+        "response_schema",
+    ] = "task"
+    offset: Annotated[int, Field(strict=True, ge=0, le=32768)] = 0
+    limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 20
+    accounting_preview: AccountingPreview | None = None
+
+    @model_validator(mode="after")
+    def preview_section(self) -> Self:
+        if self.accounting_preview is not None and (
+            self.section != "accounting" or self.evaluation_id is None or self.offset
+        ):
+            raise ValueError(
+                "Use the accounting section and evaluation ID for a preview."
+            )
+        return self
+
+
+class ResultRead(EvaluationId):
+    section: Literal[
+        "summary",
+        "expenses",
+        "operations",
+        "allocations",
+        "rounding",
+        "checkpoints",
+        "evidence",
+        "assumptions",
+        "issues",
+        "audit",
+    ] = "summary"
+    cursor: Annotated[str, StringConstraints(max_length=2048)] | None = None
+    limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 20

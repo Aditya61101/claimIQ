@@ -66,6 +66,7 @@ class Execution:
         self, saver: SqliteSaver, spec: DemoWorkflow, evaluation_id: UUID
     ) -> None:
         self.saver = saver
+        self.spec = spec
         self.graph = spec.factory(saver)
         self.config = {"configurable": {"thread_id": str(evaluation_id)}}
 
@@ -84,17 +85,25 @@ class Execution:
         if stored is None:
             return None
         channels = stored.checkpoint["channel_values"]
-        values = {
-            key: item
-            for key, item in channels.items()
-            if key in {"identity", "consumed", "limit", "sharing", "result"}
-        }
+        saved = getattr(
+            self.spec,
+            "saved_channels",
+            {"identity", "consumed", "limit", "sharing", "result"},
+        )
+        routes_by_node = getattr(
+            self.spec,
+            "routes",
+            {key: (route,) if route else () for key, route in ROUTES.items()},
+        )
+        outputs = getattr(self.spec, "outputs", OUTPUTS)
+        interrupting = getattr(self.spec, "interrupting", STEPS)
+        values = {key: item for key, item in channels.items() if key in saved}
         routes = [
             key.removeprefix("branch:to:")
             for key in channels
             if key.startswith("branch:to:")
         ]
-        if len(routes) > 1 or (routes and routes[0] not in ROUTES):
+        if len(routes) > 1 or (routes and routes[0] not in routes_by_node):
             raise RecoveryIssue("The checkpoint has an unsupported execution route.")
         node = routes[0] if routes else None
         writes = stored.pending_writes or []
@@ -108,11 +117,9 @@ class Execution:
                 "Pending writes cannot be assigned to a single execution node."
             )
         pending = {}
-        target = ROUTES[node]
-        allowed = set(OUTPUTS.get(node, ()))
-        if target:
-            allowed.add(f"branch:to:{target}")
-        if node in STEPS:
+        allowed = set(outputs.get(node, ()))
+        allowed.update(f"branch:to:{target}" for target in routes_by_node[node])
+        if node in interrupting:
             allowed.update({"__interrupt__", "__resume__"})
         for task_id, channel, value in writes:
             if task_id != tasks[0].id or channel not in allowed or channel in pending:
@@ -126,10 +133,15 @@ class Execution:
         if not isinstance(interruptions, list) or len(interruptions) > 1:
             raise RecoveryIssue("Expected at most one interrupt.")
         interruption = interruptions[0] if interruptions else None
+        check_interrupt = getattr(self.spec, "check_interrupt", None)
         if interruption is not None and (
             not isinstance(interruption, Interrupt)
-            or interruption.value != {"step": STEPS.get(node)}
             or not interruption.id
+            or (
+                not check_interrupt(node, values, interruption.value)
+                if check_interrupt
+                else interruption.value != {"step": STEPS.get(node)}
+            )
         ):
             raise RecoveryIssue(
                 "An interrupt does not match its registered occurrence."

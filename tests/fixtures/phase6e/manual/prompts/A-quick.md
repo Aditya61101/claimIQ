@@ -1,0 +1,2 @@
+# A · Ad hoc assessment
+Use only the attached synthetic intake sheet and ClaimIQ's published MCP tools. Assess the hospitalization through the explicit reimbursement workflow. Ask me whether each material scenario assumption is authorized when the workflow requests user input. After my reply, show the outcome, calculation order, evidence and unresolved inputs. Preserve an ad hoc assessment without registering permanent claim or policy records.

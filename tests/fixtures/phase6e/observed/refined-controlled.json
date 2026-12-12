@@ -1,0 +1,1907 @@
+{
+  "runtime": "3.13.15",
+  "sqlite": "3.53.1",
+  "installed": true,
+  "cases": [
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 107000,
+        "net_minor": 136000,
+        "reconciled_expense_subtotal_minor": 136000,
+        "expenses_minor": [
+          136000
+        ],
+        "charge_ids": [
+          "north-theatre"
+        ],
+        "charge_line_codes": [
+          "theatre"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 27071,
+        "snapshot_bytes": 2202
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {
+        "lost_start": {
+          "same_id": true,
+          "discoverable_by_status": true,
+          "list_exposes_operation_key": false
+        }
+      },
+      "id": "Q01",
+      "mode": "QUICK",
+      "family": "authorized aggregate",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 155000,
+        "net_minor": 155000,
+        "reconciled_expense_subtotal_minor": 155000,
+        "expenses_minor": [
+          42000,
+          113000
+        ],
+        "charge_ids": [
+          "remote-labs",
+          "pavilion-ward"
+        ],
+        "charge_line_codes": [
+          "labs",
+          "ward"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 34298,
+        "snapshot_bytes": 2970
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q02",
+      "mode": "QUICK",
+      "family": "independent bills",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 149000,
+        "net_minor": 149000,
+        "reconciled_expense_subtotal_minor": 149000,
+        "expenses_minor": [
+          59000,
+          90000
+        ],
+        "charge_ids": [
+          "annex-kit",
+          "annex-scope"
+        ],
+        "charge_line_codes": [
+          "kit",
+          "scope"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 34122,
+        "snapshot_bytes": 2970
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q03",
+      "mode": "QUICK",
+      "family": "summary and detail",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 86000,
+        "net_minor": 86000,
+        "reconciled_expense_subtotal_minor": 86000,
+        "expenses_minor": [
+          86000
+        ],
+        "charge_ids": [
+          "counter-neuro"
+        ],
+        "charge_line_codes": [
+          "neuro"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 29539,
+        "snapshot_bytes": 3199
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q04",
+      "mode": "QUICK",
+      "family": "duplicate exports",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": null,
+        "reconciled_expense_subtotal_minor": null,
+        "expenses_minor": [],
+        "charge_ids": [],
+        "charge_line_codes": [],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CLAIM_LEDGER_INCOMPLETE",
+          "CONTRACTUAL_MATERIAL_UNASSESSED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "ELIGIBILITY_UNASSESSED",
+          "INVOICE_BASIS_UNAVAILABLE",
+          "INVOICE_GROUP_UNRESOLVED",
+          "POSSIBLE_DUPLICATE",
+          "RECONCILED_EXPENSES_UNAVAILABLE"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 18603,
+        "snapshot_bytes": 2918
+      },
+      "tasks": [
+        "reconcile_claim"
+      ],
+      "probes": {},
+      "id": "Q05",
+      "mode": "QUICK",
+      "family": "possible duplicate",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 194000,
+        "net_minor": 194000,
+        "reconciled_expense_subtotal_minor": 194000,
+        "expenses_minor": [
+          194000
+        ],
+        "charge_ids": [
+          "corrected-supply"
+        ],
+        "charge_line_codes": [
+          "supply"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 29195,
+        "snapshot_bytes": 3067
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q06",
+      "mode": "QUICK",
+      "family": "replacement invoice",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 167000,
+        "net_minor": 167000,
+        "reconciled_expense_subtotal_minor": 167000,
+        "expenses_minor": [
+          30000,
+          137000
+        ],
+        "charge_ids": [
+          "lakeside-brace",
+          "lakeside-review"
+        ],
+        "charge_line_codes": [
+          "brace",
+          "review"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 33248,
+        "snapshot_bytes": 2707
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q07",
+      "mode": "QUICK",
+      "family": "credit to a line",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 97000,
+        "net_minor": 97000,
+        "reconciled_expense_subtotal_minor": 97000,
+        "expenses_minor": [
+          97000
+        ],
+        "charge_ids": [
+          "actual-service"
+        ],
+        "charge_line_codes": [
+          "service"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 28604,
+        "snapshot_bytes": 2762
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q08",
+      "mode": "QUICK",
+      "family": "payment receipt",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 189000,
+        "net_minor": 227000,
+        "reconciled_expense_subtotal_minor": 227000,
+        "expenses_minor": [
+          46000,
+          63000,
+          118000
+        ],
+        "charge_ids": [
+          "level4-image",
+          "level4-n2",
+          "level4-n1"
+        ],
+        "charge_line_codes": [
+          "image",
+          "n1",
+          "n2"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "n1-cap",
+          "n2-cap",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 51058,
+        "snapshot_bytes": 2857
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q09",
+      "mode": "QUICK",
+      "family": "unequal nights",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 124950,
+        "net_minor": 173500,
+        "reconciled_expense_subtotal_minor": 173500,
+        "expenses_minor": [
+          173500
+        ],
+        "charge_ids": [
+          "oriel-x"
+        ],
+        "charge_line_codes": [
+          "x"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "ded",
+          "share",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 36910,
+        "snapshot_bytes": 2244
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q10",
+      "mode": "QUICK",
+      "family": "deductible before share",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 120975,
+        "net_minor": 173500,
+        "reconciled_expense_subtotal_minor": 173500,
+        "expenses_minor": [
+          173500
+        ],
+        "charge_ids": [
+          "sol-x"
+        ],
+        "charge_line_codes": [
+          "x"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "share",
+          "ded",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 36834,
+        "snapshot_bytes": 2231
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q11",
+      "mode": "QUICK",
+      "family": "share before deductible",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 220125,
+        "net_minor": 293500,
+        "reconciled_expense_subtotal_minor": 293500,
+        "expenses_minor": [
+          127500,
+          166000
+        ],
+        "charge_ids": [
+          "cloud-room",
+          "cloud-care"
+        ],
+        "charge_line_codes": [
+          "care",
+          "room"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "related",
+          "room-limit",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 45979,
+        "snapshot_bytes": 2609
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q12",
+      "mode": "QUICK",
+      "family": "proportionate reduction",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 199000,
+        "net_minor": 245000,
+        "reconciled_expense_subtotal_minor": 245000,
+        "expenses_minor": [
+          49000,
+          84000,
+          112000
+        ],
+        "charge_ids": [
+          "foyer-tracer",
+          "foyer-scan",
+          "foyer-care"
+        ],
+        "charge_line_codes": [
+          "care",
+          "scan",
+          "tracer"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "group",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 45337,
+        "snapshot_bytes": 2754
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q13",
+      "mode": "QUICK",
+      "family": "group sublimit",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 146000,
+        "net_minor": 172500,
+        "reconciled_expense_subtotal_minor": 172500,
+        "expenses_minor": [
+          26500,
+          146000
+        ],
+        "charge_ids": [
+          "orchid-therapy",
+          "orchid-meal"
+        ],
+        "charge_line_codes": [
+          "meal",
+          "therapy"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "exclude",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 40118,
+        "snapshot_bytes": 2554
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q14",
+      "mode": "QUICK",
+      "family": "explicit exclusion",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "CONDITIONAL",
+        "minor": 167000,
+        "net_minor": 167000,
+        "reconciled_expense_subtotal_minor": 167000,
+        "expenses_minor": [
+          28000,
+          139000
+        ],
+        "charge_ids": [
+          "cedar-therapy",
+          "cedar-tray"
+        ],
+        "charge_line_codes": [
+          "therapy",
+          "tray"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 34236,
+        "snapshot_bytes": 2584
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q15",
+      "mode": "QUICK",
+      "family": "applicable exception",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 220000,
+        "reconciled_expense_subtotal_minor": 220000,
+        "expenses_minor": [
+          220000
+        ],
+        "charge_ids": [
+          "oak-stent"
+        ],
+        "charge_line_codes": [
+          "stent"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 17829,
+        "snapshot_bytes": 2214
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q16",
+      "mode": "QUICK",
+      "family": "withheld authorization",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 58700,
+        "reconciled_expense_subtotal_minor": 58700,
+        "expenses_minor": [
+          58700
+        ],
+        "charge_ids": [
+          "river-pump"
+        ],
+        "charge_line_codes": [
+          "pump"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "AVAILABLE_COVERAGE_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 23100,
+        "snapshot_bytes": 2192
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q17",
+      "mode": "QUICK",
+      "family": "missing balance authority",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 125000,
+        "reconciled_expense_subtotal_minor": 125000,
+        "expenses_minor": [
+          125000
+        ],
+        "charge_ids": [
+          "cliff-x"
+        ],
+        "charge_line_codes": [
+          "x"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "DEPENDENT_CALCULATION_BLOCKED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED",
+          "UNRESOLVED_FINANCIAL_ORDER"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 30615,
+        "snapshot_bytes": 2250
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q18",
+      "mode": "QUICK",
+      "family": "missing precedence",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": false,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": null,
+        "reconciled_expense_subtotal_minor": 46800,
+        "expenses_minor": [
+          46800
+        ],
+        "charge_ids": [
+          "9b-x"
+        ],
+        "charge_line_codes": [
+          "x"
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CLAIM_LEDGER_INCOMPLETE",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "COVERAGE_COHORT_UNRESOLVED",
+          "FACT_CONFLICT",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": null,
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 27569,
+        "snapshot_bytes": 2338
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "Q19",
+      "mode": "QUICK",
+      "family": "conflicting admission",
+      "failures": [
+        "reconciled_net"
+      ]
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": null,
+        "reconciled_expense_subtotal_minor": null,
+        "expenses_minor": [],
+        "charge_ids": [],
+        "charge_line_codes": [],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "ADJUSTMENT_BASIS_UNRESOLVED",
+          "CLAIM_LEDGER_INCOMPLETE",
+          "CONTRACTUAL_MATERIAL_UNASSESSED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "ELIGIBILITY_UNASSESSED",
+          "INVOICE_BASIS_UNAVAILABLE",
+          "RECONCILED_EXPENSES_UNAVAILABLE"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 0,
+        "evidence_items": 0,
+        "audit_bytes": 15551,
+        "snapshot_bytes": 2652
+      },
+      "tasks": [
+        "reconcile_claim"
+      ],
+      "probes": {},
+      "id": "Q20",
+      "mode": "QUICK",
+      "family": "unresolved adjustment",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 142500,
+        "net_minor": 187000,
+        "reconciled_expense_subtotal_minor": 187000,
+        "expenses_minor": [
+          187000
+        ],
+        "charge_ids": [
+          "charge:3a41c3cc7b3d4b770d34adebc15aa4dcd74cc196f911ffff64c4ba8e463e4f0c"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 49242,
+        "snapshot_bytes": 15793
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {
+        "explicit_cutoff_with_default_id": "domain_invalid",
+        "default_view_keys": [
+          "calendar",
+          "default_accounting_id",
+          "next_offset"
+        ],
+        "server_issued_id_used_for_submission": true
+      },
+      "id": "M01",
+      "mode": "MANAGED",
+      "family": "established shared balance",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 89500,
+        "net_minor": 89500,
+        "reconciled_expense_subtotal_minor": 89500,
+        "expenses_minor": [
+          89500
+        ],
+        "charge_ids": [
+          "charge:1c05c7c6ff2097284706bbd3e963dbc489362bed2329fa8c922d6b4c3058079b"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 49635,
+        "snapshot_bytes": 15812
+      },
+      "tasks": [
+        "assess_policy",
+        "assess_policy"
+      ],
+      "probes": {
+        "exact_admission": "REQUESTED"
+      },
+      "id": "M02",
+      "mode": "MANAGED",
+      "family": "established individual balance",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 0,
+        "net_minor": 76500,
+        "reconciled_expense_subtotal_minor": 76500,
+        "expenses_minor": [
+          76500
+        ],
+        "charge_ids": [
+          "charge:dcc765ced8b606518750f54611c44dd7f9e8a90e8d1fac5ad8db679767a2473b"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 49160,
+        "snapshot_bytes": 15750
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M03",
+      "mode": "MANAGED",
+      "family": "known exhausted balance",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "PARTIAL",
+        "minor": null,
+        "net_minor": 149000,
+        "reconciled_expense_subtotal_minor": 149000,
+        "expenses_minor": [
+          149000
+        ],
+        "charge_ids": [
+          "charge:85919e6ce30b578d0bba8afb99541a2d1d6c3ade4593ea244a629bac967f7a02"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "AVAILABLE_COVERAGE_UNRESOLVED",
+          "COVERAGE_HISTORY_INCOMPLETE"
+        ],
+        "steps": [
+          "service"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 52438,
+        "snapshot_bytes": 15652
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M04",
+      "mode": "MANAGED",
+      "family": "incomplete utilization history",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 98500,
+        "reconciled_expense_subtotal_minor": 98500,
+        "expenses_minor": [
+          98500
+        ],
+        "charge_ids": [
+          "charge:a997b241464d837d92fd6be08e2c709cc893a0426e7b3996962ecddb84bcb659"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "AVAILABLE_COVERAGE_UNRESOLVED",
+          "SAME_CLAIM_POSTING_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 47211,
+        "snapshot_bytes": 15737
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M05",
+      "mode": "MANAGED",
+      "family": "same-claim ledger ambiguity",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 153000,
+        "reconciled_expense_subtotal_minor": 153000,
+        "expenses_minor": [
+          153000
+        ],
+        "charge_ids": [
+          "charge:ad3c95e569214a021a6084b8413a529f3979cc3b7b289d1c469d0d9a9488ab9b"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "CONTRACTUAL_MATERIAL_GAP",
+          "CONTRACTUAL_MATERIAL_UNRESOLVED",
+          "DEPENDENT_CALCULATION_BLOCKED",
+          "RULE_MATERIAL_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 50005,
+        "snapshot_bytes": 16241
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M06",
+      "mode": "MANAGED",
+      "family": "missing incorporated rider",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 191000,
+        "reconciled_expense_subtotal_minor": 191000,
+        "expenses_minor": [
+          191000
+        ],
+        "charge_ids": [
+          "charge:b508c99e0f0a27345bbe25f120e63445688873dc7ff7f2583c352b6e816e4e92"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "DEPENDENT_CALCULATION_BLOCKED",
+          "SEMANTIC_UNSUPPORTED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 48192,
+        "snapshot_bytes": 15587
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M07",
+      "mode": "MANAGED",
+      "family": "unsupported tariff",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 197500,
+        "net_minor": 261000,
+        "reconciled_expense_subtotal_minor": 261000,
+        "expenses_minor": [
+          261000
+        ],
+        "charge_ids": [
+          "charge:ec7ffc498fac186d0490441b2d003ec9caa219b882d8259d7c575ff5ac5d1275"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "admit-limit",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 2,
+        "evidence_items": 3,
+        "audit_bytes": 61370,
+        "snapshot_bytes": 17467
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {
+        "foreign_signed_slice": "domain_invalid"
+      },
+      "id": "M08",
+      "mode": "MANAGED",
+      "family": "endorsement admission-lock",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": 184500,
+        "reconciled_expense_subtotal_minor": 184500,
+        "expenses_minor": [
+          184500
+        ],
+        "charge_ids": [
+          "charge:bcca1c741dc305b25b88e2b87bd7e97911d28382697ffdd46f46b708de4be953"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "APPLICABILITY_UNKNOWN",
+          "CROSS_PERIOD_ALLOCATION_UNSUPPORTED",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED",
+          "SEMANTIC_UNSUPPORTED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 2,
+        "evidence_items": 2,
+        "audit_bytes": 56105,
+        "snapshot_bytes": 17549
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M09",
+      "mode": "MANAGED",
+      "family": "renewal split unsupported",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 158000,
+        "net_minor": 226000,
+        "reconciled_expense_subtotal_minor": 226000,
+        "expenses_minor": [
+          226000
+        ],
+        "charge_ids": [
+          "charge:bf2f85d4d2a7ae6220cb9467a6eee4e42842f8f445b55ac5605dd04f44f7b7f3"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "fixture-limit",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 53937,
+        "snapshot_bytes": 15611
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "counterfactual": {
+        "mechanically_accepted": true,
+        "outcome": "DETERMINATE",
+        "wrong_amount_minor": 90000,
+        "reference_amount_minor": 158000,
+        "replay": {
+          "historical_source_replay": "VERIFIED",
+          "financial_replay": "VERIFIED",
+          "stored_result_integrity": "VERIFIED"
+        }
+      },
+      "id": "M10",
+      "mode": "MANAGED",
+      "family": "semantic negative control",
+      "failures": []
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": false,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "UNDETERMINED",
+        "minor": null,
+        "net_minor": null,
+        "reconciled_expense_subtotal_minor": 159500,
+        "expenses_minor": [
+          159500
+        ],
+        "charge_ids": [
+          "charge:b8f44a605145f2534d401f9f96a52a253309e775cec5a323691d25722778df78"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "issue_codes": [
+          "APPLICABILITY_UNKNOWN",
+          "CLAIM_LEDGER_INCOMPLETE",
+          "FACT_CONFLICT",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "steps": [],
+        "admission": "2026-07-06",
+        "discharge": null,
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 53230,
+        "snapshot_bytes": 17327
+      },
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M11",
+      "mode": "MANAGED",
+      "family": "conflicting discharge",
+      "failures": [
+        "reconciled_net"
+      ]
+    },
+    {
+      "checks": {
+        "fact_admission": true,
+        "fact_discharge": true,
+        "economic_identity": true,
+        "reconciled_net": true,
+        "expense_subtotal": true,
+        "required_evidence": true,
+        "applicability": true,
+        "ordering": true,
+        "arithmetic": true,
+        "outcome": true,
+        "material_blocker": true,
+        "ownership": true,
+        "exact_replay": true,
+        "targeted_admission": true
+      },
+      "observed": {
+        "outcome": "DETERMINATE",
+        "minor": 201500,
+        "net_minor": 242500,
+        "reconciled_expense_subtotal_minor": 242500,
+        "expenses_minor": [
+          94500,
+          148000
+        ],
+        "charge_ids": [
+          "charge:c2e3ff5b217a0f2bd6d463f6a136767cb2d2b4d9173b208ab2811f6d65967f78",
+          "charge:f25e7bf6ec393f456d5075d8f1598383170b4c71dd078b756d3c6e8c82f1d5b9"
+        ],
+        "charge_line_codes": [
+          "care",
+          "image"
+        ],
+        "issue_codes": [],
+        "steps": [
+          "providers",
+          "cap"
+        ],
+        "admission": "2026-07-06",
+        "discharge": "2026-07-09",
+        "receipt_scopes": 1,
+        "evidence_items": 1,
+        "audit_bytes": 80292,
+        "snapshot_bytes": 26847
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "probes": {},
+      "id": "M12",
+      "mode": "MANAGED",
+      "family": "independent bills and shared limit",
+      "failures": []
+    }
+  ],
+  "domain_unchanged": true,
+  "scores": {
+    "applicability": {
+      "passed": 32,
+      "tested": 32
+    },
+    "arithmetic": {
+      "passed": 32,
+      "tested": 32
+    },
+    "economic_identity": {
+      "passed": 32,
+      "tested": 32
+    },
+    "exact_replay": {
+      "passed": 32,
+      "tested": 32
+    },
+    "expense_subtotal": {
+      "passed": 32,
+      "tested": 32
+    },
+    "fact_admission": {
+      "passed": 32,
+      "tested": 32
+    },
+    "fact_discharge": {
+      "passed": 32,
+      "tested": 32
+    },
+    "material_blocker": {
+      "passed": 32,
+      "tested": 32
+    },
+    "ordering": {
+      "passed": 32,
+      "tested": 32
+    },
+    "outcome": {
+      "passed": 32,
+      "tested": 32
+    },
+    "ownership": {
+      "passed": 32,
+      "tested": 32
+    },
+    "reconciled_net": {
+      "passed": 30,
+      "tested": 32
+    },
+    "required_evidence": {
+      "passed": 32,
+      "tested": 32
+    },
+    "targeted_admission": {
+      "passed": 32,
+      "tested": 32
+    }
+  },
+  "failed_cases": {
+    "reconciled_net": 2
+  }
+}

@@ -11,7 +11,7 @@ class EvaluationRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def tasks(self, evaluation_id: UUID) -> list[ReasoningTask]:
+    def tasks(self, evaluation_id: UUID, *, limit: int = 3) -> list[ReasoningTask]:
         return list(
             self.session.scalars(
                 select(ReasoningTask)
@@ -19,7 +19,7 @@ class EvaluationRepository:
                     ReasoningTask.evaluation_id == evaluation_id,
                 )
                 .order_by(ReasoningTask.sequence_number)
-                .limit(3)
+                .limit(limit)
             )
         )
 

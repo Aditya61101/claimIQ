@@ -371,7 +371,7 @@ def test_upgrade_original_phase_two_head_preserves_person_and_currency(tmp_path)
         manager = MigrationManager(settings)
         assert manager.inspect().status is SchemaStatus.OUTDATED
         assert len(inspect(database.engine).get_table_names()) == 16
-        assert manager.upgrade_to_head().current_revision == "0008_clause_anchors"
+        assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
         assert set(manager.inspect().domain_tables) == set(Base.metadata.tables)
         assert manager.upgrade_to_head() == manager.inspect()
         with database.session() as session:
@@ -381,6 +381,38 @@ def test_upgrade_original_phase_two_head_preserves_person_and_currency(tmp_path)
             assert session.get(Currency, "KWD").minor_unit == 3
     finally:
         database.close()
+
+
+def test_upgrade_phase_eight_preserves_pending_and_completed_demo(settings, app):
+    service = app.services.evaluations
+    pending = service.start(quick())
+    completed = service.start(quick())
+    for task_type in (LIMIT, SHARING):
+        next_task = service.get_pending_task(completed.id)
+        service.submit_response(completed.id, next_task.task_id, unknown(task_type))
+    saved_result = service.get_result(completed.id)
+    saved_task = service.get_pending_task(pending.id)
+    saved_snapshot = snapshot(app, pending.id)
+    with app.database.engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE evaluation_evidence_batches")
+        connection.exec_driver_sql(
+            "UPDATE alembic_version SET version_num = '0008_clause_anchors'"
+        )
+    manager = MigrationManager(settings)
+    assert manager.inspect().status is SchemaStatus.OUTDATED
+    assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
+    assert service.get_result(completed.id) == saved_result
+    assert snapshot(app, pending.id) == saved_snapshot
+    assert service.resume(pending.id).status is EvaluationStatus.AWAITING_REASONING
+    assert service.get_pending_task(pending.id) == saved_task
+    assert (
+        service.submit_response(
+            pending.id,
+            saved_task.task_id,
+            unknown(LIMIT),
+        ).status
+        is EvaluationStatus.AWAITING_REASONING
+    )
 
 
 def test_database_rejects_invalid_evaluation_and_task_state(app):

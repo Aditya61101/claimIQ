@@ -91,9 +91,7 @@ class ServiceContext:
             session = resources.enter_context(self.database.session())
             connection = session.connection()
             connection.exec_driver_sql("BEGIN IMMEDIATE" if write else "BEGIN")
-            self.migrations.require_current(
-                connection, include_fts=write or include_fts
-            )
+            self.migrations.require_current(connection, include_fts=include_fts)
             yield session
             if write:
                 session.commit()

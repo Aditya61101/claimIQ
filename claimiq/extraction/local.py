@@ -1,6 +1,5 @@
 """Run bounded managed extraction in a short-lived local process."""
 
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +9,7 @@ from pydantic import Field, ValidationError
 
 from claimiq.core.config import Settings
 from claimiq.core.exceptions import ErrorCode, StorageError
+from claimiq.core.serialization import canonical_bytes as canonical_bytes
 from claimiq.extraction.ingestion import Position, SourceUnit
 from claimiq.extraction.types import MAX_CONTENT_BYTES, MAX_UNITS, Origin, SourceLayout
 from claimiq.models.document import DocumentRevision
@@ -22,16 +22,6 @@ PROBE_TIMEOUT_SECONDS = 10
 MAX_IMAGE_PIXELS = 16_000_000
 LOCAL_PROVIDER = "claimiq"
 _LOCAL_BATCH_OVERHEAD = 256 * 1024
-
-
-def canonical_bytes(payload: object) -> bytes:
-    return json.dumps(
-        payload,
-        ensure_ascii=True,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    ).encode("ascii")
 
 
 def unit_bytes(unit: SourceUnit, origin: Origin, provider: str | None) -> bytes:

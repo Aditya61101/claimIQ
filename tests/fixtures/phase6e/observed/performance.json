@@ -1,0 +1,8150 @@
+{
+  "runtime": "3.13.15",
+  "sqlite": "3.53.1",
+  "indexed_chunks": 1600,
+  "documents": 4,
+  "scopes": 2,
+  "warm": [
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2440.34,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            432.01,
+            20079,
+            41533
+          ],
+          [
+            544.46,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5454.91,
+            506,
+            1176
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2001.16,
+            1312,
+            2862
+          ],
+          [
+            2305.37,
+            31359,
+            66548
+          ],
+          [
+            2311.09,
+            31361,
+            66552
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 1,
+      "last_sequence": 8,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              112.086,
+              70.143
+            ]
+          },
+          "server_ms": 2437.989
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 429.953
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 542.753
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              154.995,
+              147.984
+            ],
+            "verify_result": [
+              182.636,
+              385.751
+            ],
+            "compile_plan": [
+              78.365,
+              80.356
+            ],
+            "calculate": [
+              241.182,
+              52.386
+            ],
+            "verify_trace": [
+              139.411,
+              79.832
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1228.354,
+              1131.664
+            ]
+          },
+          "server_ms": 5453.075
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              141.197
+            ],
+            "verify_result": [
+              179.331
+            ],
+            "compile_plan": [
+              84.423
+            ],
+            "calculate": [
+              49.777
+            ],
+            "verify_trace": [
+              87.914
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              922.72
+            ],
+            "stored_audit_verification": [
+              1712.463
+            ]
+          },
+          "server_ms": 1999.494
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              145.388
+            ],
+            "verify_result": [
+              350.846
+            ],
+            "compile_plan": [
+              79.917
+            ],
+            "calculate": [
+              51.575
+            ],
+            "verify_trace": [
+              85.586
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1112.664
+            ],
+            "stored_audit_verification": [
+              1744.882
+            ]
+          },
+          "server_ms": 2301.826
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              141.573
+            ],
+            "verify_result": [
+              179.049
+            ],
+            "compile_plan": [
+              77.433
+            ],
+            "calculate": [
+              50.769
+            ],
+            "verify_trace": [
+              90.197
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              923.928
+            ],
+            "stored_audit_verification": [
+              1725.692
+            ]
+          },
+          "server_ms": 2307.888
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2254.39,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            607.56,
+            20079,
+            41534
+          ],
+          [
+            431.29,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5284.0,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2121.94,
+            1312,
+            2863
+          ],
+          [
+            2271.64,
+            31359,
+            66549
+          ],
+          [
+            2335.67,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 8,
+      "last_sequence": 15,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              97.36,
+              66.504
+            ]
+          },
+          "server_ms": 2252.253
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 605.358
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 429.353
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              146.5,
+              155.409
+            ],
+            "verify_result": [
+              319.743,
+              198.987
+            ],
+            "compile_plan": [
+              81.639,
+              77.349
+            ],
+            "calculate": [
+              51.508,
+              52.825
+            ],
+            "verify_trace": [
+              79.192,
+              83.655
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1082.186,
+              1092.285
+            ]
+          },
+          "server_ms": 5282.121
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              150.723
+            ],
+            "verify_result": [
+              174.805
+            ],
+            "compile_plan": [
+              235.71
+            ],
+            "calculate": [
+              48.456
+            ],
+            "verify_trace": [
+              80.576
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1057.641
+            ],
+            "stored_audit_verification": [
+              1830.077
+            ]
+          },
+          "server_ms": 2120.198
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              142.454
+            ],
+            "verify_result": [
+              174.115
+            ],
+            "compile_plan": [
+              75.066
+            ],
+            "calculate": [
+              47.601
+            ],
+            "verify_trace": [
+              80.347
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1046.159
+            ],
+            "stored_audit_verification": [
+              1673.004
+            ]
+          },
+          "server_ms": 2268.202
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              144.292
+            ],
+            "verify_result": [
+              325.836
+            ],
+            "compile_plan": [
+              79.13
+            ],
+            "calculate": [
+              49.065
+            ],
+            "verify_trace": [
+              81.271
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1046.477
+            ],
+            "stored_audit_verification": [
+              1825.049
+            ]
+          },
+          "server_ms": 2332.745
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2482.73,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            464.14,
+            20079,
+            41534
+          ],
+          [
+            609.6,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5985.58,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2106.68,
+            1312,
+            2863
+          ],
+          [
+            2322.11,
+            31359,
+            66549
+          ],
+          [
+            2441.67,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 15,
+      "last_sequence": 22,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              109.79,
+              69.774
+            ]
+          },
+          "server_ms": 2480.31
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 461.97
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 607.275
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              146.947,
+              166.25
+            ],
+            "verify_result": [
+              189.876,
+              363.096
+            ],
+            "compile_plan": [
+              80.532,
+              88.504
+            ],
+            "calculate": [
+              54.418,
+              59.03
+            ],
+            "verify_trace": [
+              253.447,
+              99.974
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1151.85,
+              1192.426
+            ]
+          },
+          "server_ms": 5983.305
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              142.663
+            ],
+            "verify_result": [
+              179.555
+            ],
+            "compile_plan": [
+              80.446
+            ],
+            "calculate": [
+              49.903
+            ],
+            "verify_trace": [
+              82.007
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              923.594
+            ],
+            "stored_audit_verification": [
+              1759.467
+            ]
+          },
+          "server_ms": 2105.076
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              141.67
+            ],
+            "verify_result": [
+              179.248
+            ],
+            "compile_plan": [
+              232.614
+            ],
+            "calculate": [
+              50.829
+            ],
+            "verify_trace": [
+              82.099
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1078.669
+            ],
+            "stored_audit_verification": [
+              1726.243
+            ]
+          },
+          "server_ms": 2318.239
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              148.534
+            ],
+            "verify_result": [
+              173.008
+            ],
+            "compile_plan": [
+              77.821
+            ],
+            "calculate": [
+              51.527
+            ],
+            "verify_trace": [
+              81.572
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              915.409
+            ],
+            "stored_audit_verification": [
+              1791.097
+            ]
+          },
+          "server_ms": 2437.925
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2299.25,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            587.43,
+            20079,
+            41534
+          ],
+          [
+            429.62,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5329.77,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3175.88,
+            1312,
+            2863
+          ],
+          [
+            2319.45,
+            31359,
+            66549
+          ],
+          [
+            2261.73,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 22,
+      "last_sequence": 29,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              103.892,
+              69.039
+            ]
+          },
+          "server_ms": 2296.997
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 585.223
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 427.844
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              156.376,
+              149.503
+            ],
+            "verify_result": [
+              324.125,
+              188.356
+            ],
+            "compile_plan": [
+              80.335,
+              82.004
+            ],
+            "calculate": [
+              54.318,
+              52.313
+            ],
+            "verify_trace": [
+              80.41,
+              87.67
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1099.533,
+              1098.277
+            ]
+          },
+          "server_ms": 5327.921
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              271.021
+            ],
+            "verify_result": [
+              322.601
+            ],
+            "compile_plan": [
+              334.119
+            ],
+            "calculate": [
+              52.134
+            ],
+            "verify_trace": [
+              84.571
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1743.99
+            ],
+            "stored_audit_verification": [
+              2882.224
+            ]
+          },
+          "server_ms": 3174.017
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              147.591
+            ],
+            "verify_result": [
+              177.137
+            ],
+            "compile_plan": [
+              85.478
+            ],
+            "calculate": [
+              47.732
+            ],
+            "verify_trace": [
+              88.014
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1077.724
+            ],
+            "stored_audit_verification": [
+              1718.327
+            ]
+          },
+          "server_ms": 2315.673
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              140.92
+            ],
+            "verify_result": [
+              369.991
+            ],
+            "compile_plan": [
+              82.597
+            ],
+            "calculate": [
+              49.185
+            ],
+            "verify_trace": [
+              85.361
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1114.728
+            ],
+            "stored_audit_verification": [
+              1812.599
+            ]
+          },
+          "server_ms": 2258.381
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2450.19,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            459.53,
+            20079,
+            41534
+          ],
+          [
+            577.71,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5492.42,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2054.65,
+            1312,
+            2863
+          ],
+          [
+            2338.95,
+            31359,
+            66549
+          ],
+          [
+            2704.4,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 29,
+      "last_sequence": 36,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              103.373,
+              74.289
+            ]
+          },
+          "server_ms": 2447.997
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 457.368
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 576.126
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              148.494,
+              166.255
+            ],
+            "verify_result": [
+              186.712,
+              191.233
+            ],
+            "compile_plan": [
+              91.528,
+              235.737
+            ],
+            "calculate": [
+              52.273,
+              57.267
+            ],
+            "verify_trace": [
+              242.962,
+              83.966
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1120.371,
+              1136.163
+            ]
+          },
+          "server_ms": 5490.299
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              142.491
+            ],
+            "verify_result": [
+              187.035
+            ],
+            "compile_plan": [
+              77.337
+            ],
+            "calculate": [
+              50.561
+            ],
+            "verify_trace": [
+              83.55
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1091.188
+            ],
+            "stored_audit_verification": [
+              1754.598
+            ]
+          },
+          "server_ms": 2052.863
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              158.917
+            ],
+            "verify_result": [
+              184.719
+            ],
+            "compile_plan": [
+              239.766
+            ],
+            "calculate": [
+              47.673
+            ],
+            "verify_trace": [
+              82.261
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1100.049
+            ],
+            "stored_audit_verification": [
+              1748.502
+            ]
+          },
+          "server_ms": 2335.358
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              150.393
+            ],
+            "verify_result": [
+              193.311
+            ],
+            "compile_plan": [
+              111.53
+            ],
+            "calculate": [
+              97.169
+            ],
+            "verify_trace": [
+              133.485
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1151.025
+            ],
+            "stored_audit_verification": [
+              2047.075
+            ]
+          },
+          "server_ms": 2700.813
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2270.2,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            579.26,
+            20079,
+            41534
+          ],
+          [
+            442.75,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6316.31,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3395.7,
+            1312,
+            2863
+          ],
+          [
+            3699.83,
+            31359,
+            66549
+          ],
+          [
+            3450.36,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 36,
+      "last_sequence": 43,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              105.445,
+              69.998
+            ]
+          },
+          "server_ms": 2267.574
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 576.791
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 440.849
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              155.382,
+              199.082
+            ],
+            "verify_result": [
+              344.344,
+              539.214
+            ],
+            "compile_plan": [
+              78.552,
+              145.782
+            ],
+            "calculate": [
+              52.647,
+              93.129
+            ],
+            "verify_trace": [
+              83.019,
+              145.735
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1112.573,
+              1839.704
+            ]
+          },
+          "server_ms": 6314.171
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              214.671
+            ],
+            "verify_result": [
+              266.112
+            ],
+            "compile_plan": [
+              140.908
+            ],
+            "calculate": [
+              95.077
+            ],
+            "verify_trace": [
+              154.367
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1555.661
+            ],
+            "stored_audit_verification": [
+              2960.244
+            ]
+          },
+          "server_ms": 3393.617
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              190.32
+            ],
+            "verify_result": [
+              442.307
+            ],
+            "compile_plan": [
+              138.299
+            ],
+            "calculate": [
+              99.904
+            ],
+            "verify_trace": [
+              154.309
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1695.376
+            ],
+            "stored_audit_verification": [
+              2874.169
+            ]
+          },
+          "server_ms": 3695.426
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              208.596
+            ],
+            "verify_result": [
+              234.152
+            ],
+            "compile_plan": [
+              135.251
+            ],
+            "calculate": [
+              95.189
+            ],
+            "verify_trace": [
+              125.411
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1378.288
+            ],
+            "stored_audit_verification": [
+              2603.605
+            ]
+          },
+          "server_ms": 3445.944
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3544.06,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            970.26,
+            20079,
+            41534
+          ],
+          [
+            682.67,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            8244.6,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3561.89,
+            1312,
+            2863
+          ],
+          [
+            3731.79,
+            31359,
+            66549
+          ],
+          [
+            3657.6,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 43,
+      "last_sequence": 50,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              129.915,
+              90.598
+            ]
+          },
+          "server_ms": 3540.973
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 967.574
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 680.287
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              203.362,
+              439.04
+            ],
+            "verify_result": [
+              491.098,
+              249.171
+            ],
+            "compile_plan": [
+              138.253,
+              119.501
+            ],
+            "calculate": [
+              85.58,
+              74.615
+            ],
+            "verify_trace": [
+              145.019,
+              129.926
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1613.604,
+              1670.446
+            ]
+          },
+          "server_ms": 8242.243
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              228.757
+            ],
+            "verify_result": [
+              312.225
+            ],
+            "compile_plan": [
+              112.393
+            ],
+            "calculate": [
+              75.419
+            ],
+            "verify_trace": [
+              111.449
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1471.284
+            ],
+            "stored_audit_verification": [
+              2874.786
+            ]
+          },
+          "server_ms": 3559.609
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              265.732
+            ],
+            "verify_result": [
+              553.402
+            ],
+            "compile_plan": [
+              135.475
+            ],
+            "calculate": [
+              87.846
+            ],
+            "verify_trace": [
+              139.543
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1852.996
+            ],
+            "stored_audit_verification": [
+              3022.23
+            ]
+          },
+          "server_ms": 3727.309
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              223.946
+            ],
+            "verify_result": [
+              281.083
+            ],
+            "compile_plan": [
+              135.017
+            ],
+            "calculate": [
+              95.666
+            ],
+            "verify_trace": [
+              137.324
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1461.781
+            ],
+            "stored_audit_verification": [
+              2754.639
+            ]
+          },
+          "server_ms": 3651.526
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3823.33,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            873.02,
+            20079,
+            41534
+          ],
+          [
+            630.51,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            8929.3,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3099.31,
+            1312,
+            2863
+          ],
+          [
+            3624.7,
+            31359,
+            66549
+          ],
+          [
+            5403.91,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 50,
+      "last_sequence": 57,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              153.82,
+              105.553
+            ]
+          },
+          "server_ms": 3820.529
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 870.433
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 628.114
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              293.095,
+              269.216
+            ],
+            "verify_result": [
+              521.924,
+              498.573
+            ],
+            "compile_plan": [
+              153.732,
+              118.973
+            ],
+            "calculate": [
+              101.775,
+              88.102
+            ],
+            "verify_trace": [
+              139.003,
+              142.272
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              2061.302,
+              1808.493
+            ]
+          },
+          "server_ms": 8926.261
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              185.264
+            ],
+            "verify_result": [
+              295.219
+            ],
+            "compile_plan": [
+              108.147
+            ],
+            "calculate": [
+              83.183
+            ],
+            "verify_trace": [
+              144.488
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1460.346
+            ],
+            "stored_audit_verification": [
+              2619.381
+            ]
+          },
+          "server_ms": 3096.869
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              214.164
+            ],
+            "verify_result": [
+              268.954
+            ],
+            "compile_plan": [
+              92.763
+            ],
+            "calculate": [
+              288.076
+            ],
+            "verify_trace": [
+              132.029
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1627.145
+            ],
+            "stored_audit_verification": [
+              2933.572
+            ]
+          },
+          "server_ms": 3620.262
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              416.427
+            ],
+            "verify_result": [
+              467.891
+            ],
+            "compile_plan": [
+              164.331
+            ],
+            "calculate": [
+              101.757
+            ],
+            "verify_trace": [
+              152.982
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              2310.666
+            ],
+            "stored_audit_verification": [
+              4373.189
+            ]
+          },
+          "server_ms": 5398.755
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            5491.47,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            1343.47,
+            20079,
+            41534
+          ],
+          [
+            1044.49,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9518.77,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3243.92,
+            1312,
+            2863
+          ],
+          [
+            3738.24,
+            31359,
+            66549
+          ],
+          [
+            3797.46,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 57,
+      "last_sequence": 64,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              188.226,
+              171.395
+            ]
+          },
+          "server_ms": 5488.097
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 1339.509
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 1041.738
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              237.282,
+              485.026
+            ],
+            "verify_result": [
+              470.025,
+              297.52
+            ],
+            "compile_plan": [
+              145.89,
+              122.476
+            ],
+            "calculate": [
+              94.923,
+              91.629
+            ],
+            "verify_trace": [
+              156.26,
+              121.487
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1743.506,
+              2000.731
+            ]
+          },
+          "server_ms": 9516.115
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              244.789
+            ],
+            "verify_result": [
+              322.835
+            ],
+            "compile_plan": [
+              128.27
+            ],
+            "calculate": [
+              90.186
+            ],
+            "verify_trace": [
+              141.308
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1486.082
+            ],
+            "stored_audit_verification": [
+              2751.087
+            ]
+          },
+          "server_ms": 3241.602
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              293.06
+            ],
+            "verify_result": [
+              313.303
+            ],
+            "compile_plan": [
+              358.257
+            ],
+            "calculate": [
+              78.946
+            ],
+            "verify_trace": [
+              131.926
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1807.3
+            ],
+            "stored_audit_verification": [
+              2868.67
+            ]
+          },
+          "server_ms": 3733.589
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              264.176
+            ],
+            "verify_result": [
+              311.126
+            ],
+            "compile_plan": [
+              138.015
+            ],
+            "calculate": [
+              91.521
+            ],
+            "verify_trace": [
+              124.351
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1508.679
+            ],
+            "stored_audit_verification": [
+              2883.331
+            ]
+          },
+          "server_ms": 3792.768
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3557.53,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            890.54,
+            20079,
+            41534
+          ],
+          [
+            803.77,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9051.53,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3218.6,
+            1312,
+            2863
+          ],
+          [
+            4028.93,
+            31359,
+            66549
+          ],
+          [
+            3871.63,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 64,
+      "last_sequence": 71,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              156.711,
+              110.259
+            ]
+          },
+          "server_ms": 3554.809
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 887.306
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 801.611
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              279.856,
+              242.54
+            ],
+            "verify_result": [
+              544.072,
+              531.505
+            ],
+            "compile_plan": [
+              158.007,
+              159.952
+            ],
+            "calculate": [
+              110.057,
+              100.262
+            ],
+            "verify_trace": [
+              177.884,
+              145.703
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1948.808,
+              1948.808
+            ]
+          },
+          "server_ms": 9048.935
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              238.771
+            ],
+            "verify_result": [
+              246.641
+            ],
+            "compile_plan": [
+              109.913
+            ],
+            "calculate": [
+              81.89
+            ],
+            "verify_trace": [
+              128.346
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1452.394
+            ],
+            "stored_audit_verification": [
+              2811.845
+            ]
+          },
+          "server_ms": 3216.501
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              217.697
+            ],
+            "verify_result": [
+              507.528
+            ],
+            "compile_plan": [
+              137.992
+            ],
+            "calculate": [
+              91.828
+            ],
+            "verify_trace": [
+              141.631
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1720.516
+            ],
+            "stored_audit_verification": [
+              3056.837
+            ]
+          },
+          "server_ms": 4023.585
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              255.251
+            ],
+            "verify_result": [
+              330.449
+            ],
+            "compile_plan": [
+              133.703
+            ],
+            "calculate": [
+              94.463
+            ],
+            "verify_trace": [
+              155.102
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1599.664
+            ],
+            "stored_audit_verification": [
+              2966.015
+            ]
+          },
+          "server_ms": 3866.659
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3574.37,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            901.46,
+            20079,
+            41534
+          ],
+          [
+            665.85,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9267.71,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2279.13,
+            1312,
+            2863
+          ],
+          [
+            2461.78,
+            31359,
+            66549
+          ],
+          [
+            2988.93,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 71,
+      "last_sequence": 78,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              148.372,
+              99.458
+            ]
+          },
+          "server_ms": 3571.778
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 897.594
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 663.207
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              282.287,
+              318.017
+            ],
+            "verify_result": [
+              305.92,
+              763.499
+            ],
+            "compile_plan": [
+              140.853,
+              151.179
+            ],
+            "calculate": [
+              286.095,
+              136.224
+            ],
+            "verify_trace": [
+              140.69,
+              140.168
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1834.918,
+              2295.584
+            ]
+          },
+          "server_ms": 9265.229
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              145.595
+            ],
+            "verify_result": [
+              191.352
+            ],
+            "compile_plan": [
+              89.893
+            ],
+            "calculate": [
+              50.3
+            ],
+            "verify_trace": [
+              79.495
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              969.61
+            ],
+            "stored_audit_verification": [
+              1873.525
+            ]
+          },
+          "server_ms": 2277.277
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              153.12
+            ],
+            "verify_result": [
+              196.362
+            ],
+            "compile_plan": [
+              262.727
+            ],
+            "calculate": [
+              47.785
+            ],
+            "verify_trace": [
+              85.329
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1148.941
+            ],
+            "stored_audit_verification": [
+              1840.896
+            ]
+          },
+          "server_ms": 2458.398
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              243.346
+            ],
+            "verify_result": [
+              266.988
+            ],
+            "compile_plan": [
+              91.596
+            ],
+            "calculate": [
+              52.399
+            ],
+            "verify_trace": [
+              119.712
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1287.56
+            ],
+            "stored_audit_verification": [
+              2177.793
+            ]
+          },
+          "server_ms": 2984.541
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2449.69,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            627.54,
+            20079,
+            41534
+          ],
+          [
+            437.78,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5584.41,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2083.6,
+            1312,
+            2863
+          ],
+          [
+            2941.68,
+            31359,
+            66549
+          ],
+          [
+            2506.9,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 78,
+      "last_sequence": 85,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              102.592,
+              69.444
+            ]
+          },
+          "server_ms": 2447.081
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 625.508
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 435.859
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              161.059,
+              160.308
+            ],
+            "verify_result": [
+              196.468,
+              356.842
+            ],
+            "compile_plan": [
+              247.394,
+              86.657
+            ],
+            "calculate": [
+              50.932,
+              50.572
+            ],
+            "verify_trace": [
+              83.236,
+              86.307
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1153.639,
+              1134.07
+            ]
+          },
+          "server_ms": 5582.57
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              144.294
+            ],
+            "verify_result": [
+              178.088
+            ],
+            "compile_plan": [
+              82.936
+            ],
+            "calculate": [
+              49.627
+            ],
+            "verify_trace": [
+              83.672
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              933.892
+            ],
+            "stored_audit_verification": [
+              1783.273
+            ]
+          },
+          "server_ms": 2081.93
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              206.13
+            ],
+            "verify_result": [
+              287.501
+            ],
+            "compile_plan": [
+              88.516
+            ],
+            "calculate": [
+              229.749
+            ],
+            "verify_trace": [
+              82.634
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1445.144
+            ],
+            "stored_audit_verification": [
+              2474.631
+            ]
+          },
+          "server_ms": 2935.753
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              165.319
+            ],
+            "verify_result": [
+              193.783
+            ],
+            "compile_plan": [
+              80.843
+            ],
+            "calculate": [
+              52.687
+            ],
+            "verify_trace": [
+              86.153
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              986.621
+            ],
+            "stored_audit_verification": [
+              1846.12
+            ]
+          },
+          "server_ms": 2503.612
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2337.93,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            629.87,
+            20079,
+            41534
+          ],
+          [
+            461.25,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5537.96,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2127.34,
+            1312,
+            2863
+          ],
+          [
+            2433.62,
+            31359,
+            66549
+          ],
+          [
+            2489.41,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 85,
+      "last_sequence": 92,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              100.114,
+              76.337
+            ]
+          },
+          "server_ms": 2335.751
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 627.536
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 459.48
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              151.615,
+              326.686
+            ],
+            "verify_result": [
+              363.625,
+              206.218
+            ],
+            "compile_plan": [
+              79.29,
+              83.839
+            ],
+            "calculate": [
+              57.837,
+              51.955
+            ],
+            "verify_trace": [
+              93.411,
+              84.665
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1150.222,
+              1147.44
+            ]
+          },
+          "server_ms": 5535.895
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              155.168
+            ],
+            "verify_result": [
+              182.054
+            ],
+            "compile_plan": [
+              78.11
+            ],
+            "calculate": [
+              56.386
+            ],
+            "verify_trace": [
+              80.361
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              944.584
+            ],
+            "stored_audit_verification": [
+              1813.096
+            ]
+          },
+          "server_ms": 2125.443
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              146.817
+            ],
+            "verify_result": [
+              186.671
+            ],
+            "compile_plan": [
+              271.619
+            ],
+            "calculate": [
+              51.008
+            ],
+            "verify_trace": [
+              84.195
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1144.614
+            ],
+            "stored_audit_verification": [
+              1812.793
+            ]
+          },
+          "server_ms": 2430.428
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              158.144
+            ],
+            "verify_result": [
+              194.231
+            ],
+            "compile_plan": [
+              89.363
+            ],
+            "calculate": [
+              63.794
+            ],
+            "verify_trace": [
+              90.65
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              993.611
+            ],
+            "stored_audit_verification": [
+              1856.482
+            ]
+          },
+          "server_ms": 2486.482
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2411.51,
+            485,
+            1133
+          ]
+        ],
+        "get_pending_task": [
+          [
+            628.23,
+            20079,
+            41534
+          ],
+          [
+            437.31,
+            1016,
+            2249
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5820.84,
+            506,
+            1177
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2231.13,
+            1312,
+            2863
+          ],
+          [
+            3058.54,
+            31359,
+            66549
+          ],
+          [
+            2474.51,
+            31361,
+            66553
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 92,
+      "last_sequence": 99,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              101.021,
+              72.691
+            ]
+          },
+          "server_ms": 2409.495
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 626.016
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 435.42
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              153.819,
+              341.521
+            ],
+            "verify_result": [
+              354.977,
+              199.581
+            ],
+            "compile_plan": [
+              79.573,
+              88.821
+            ],
+            "calculate": [
+              50.63,
+              57.146
+            ],
+            "verify_trace": [
+              89.731,
+              85.573
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1133.016,
+              1209.204
+            ]
+          },
+          "server_ms": 5818.467
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              165.77
+            ],
+            "verify_result": [
+              204.385
+            ],
+            "compile_plan": [
+              87.917
+            ],
+            "calculate": [
+              50.452
+            ],
+            "verify_trace": [
+              94.469
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1038.373
+            ],
+            "stored_audit_verification": [
+              1911.363
+            ]
+          },
+          "server_ms": 2229.404
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              238.4
+            ],
+            "verify_result": [
+              313.081
+            ],
+            "compile_plan": [
+              350.513
+            ],
+            "calculate": [
+              82.11
+            ],
+            "verify_trace": [
+              144.036
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1742.036
+            ],
+            "stored_audit_verification": [
+              2431.138
+            ]
+          },
+          "server_ms": 3054.717
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              151.335
+            ],
+            "verify_result": [
+              182.305
+            ],
+            "compile_plan": [
+              84.571
+            ],
+            "calculate": [
+              57.741
+            ],
+            "verify_trace": [
+              91.579
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              980.711
+            ],
+            "stored_audit_verification": [
+              1833.407
+            ]
+          },
+          "server_ms": 2471.286
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2316.95,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            604.72,
+            20079,
+            41535
+          ],
+          [
+            438.86,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6142.88,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2074.43,
+            1312,
+            2864
+          ],
+          [
+            2362.5,
+            31359,
+            66550
+          ],
+          [
+            2456.92,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 99,
+      "last_sequence": 106,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              102.161,
+              72.871
+            ]
+          },
+          "server_ms": 2314.353
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 602.617
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 437.111
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              158.848,
+              160.687
+            ],
+            "verify_result": [
+              360.82,
+              360.048
+            ],
+            "compile_plan": [
+              85.492,
+              86.526
+            ],
+            "calculate": [
+              58.731,
+              52.067
+            ],
+            "verify_trace": [
+              89.782,
+              85.828
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1382.889,
+              1165.078
+            ]
+          },
+          "server_ms": 6140.487
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              142.571
+            ],
+            "verify_result": [
+              188.367
+            ],
+            "compile_plan": [
+              79.122
+            ],
+            "calculate": [
+              50.381
+            ],
+            "verify_trace": [
+              80.964
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              927.737
+            ],
+            "stored_audit_verification": [
+              1767.537
+            ]
+          },
+          "server_ms": 2072.555
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              146.807
+            ],
+            "verify_result": [
+              181.103
+            ],
+            "compile_plan": [
+              256.371
+            ],
+            "calculate": [
+              48.353
+            ],
+            "verify_trace": [
+              85.131
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1112.904
+            ],
+            "stored_audit_verification": [
+              1763.596
+            ]
+          },
+          "server_ms": 2359.314
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              143.581
+            ],
+            "verify_result": [
+              189.122
+            ],
+            "compile_plan": [
+              101.603
+            ],
+            "calculate": [
+              54.185
+            ],
+            "verify_trace": [
+              90.502
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              978.29
+            ],
+            "stored_audit_verification": [
+              1816.363
+            ]
+          },
+          "server_ms": 2453.454
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2628.23,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            620.41,
+            20079,
+            41535
+          ],
+          [
+            433.41,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6434.55,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3138.84,
+            1312,
+            2864
+          ],
+          [
+            3701.92,
+            31359,
+            66550
+          ],
+          [
+            3881.94,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 106,
+      "last_sequence": 113,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              103.385,
+              71.165
+            ]
+          },
+          "server_ms": 2625.765
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 618.104
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 431.291
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              151.338,
+              244.277
+            ],
+            "verify_result": [
+              189.547,
+              492.602
+            ],
+            "compile_plan": [
+              83.945,
+              116.882
+            ],
+            "calculate": [
+              217.985,
+              78.333
+            ],
+            "verify_trace": [
+              88.593,
+              89.412
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1124.31,
+              1630.175
+            ]
+          },
+          "server_ms": 6432.08
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              236.523
+            ],
+            "verify_result": [
+              262.372
+            ],
+            "compile_plan": [
+              122.108
+            ],
+            "calculate": [
+              78.166
+            ],
+            "verify_trace": [
+              137.705
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1467.353
+            ],
+            "stored_audit_verification": [
+              2686.153
+            ]
+          },
+          "server_ms": 3135.77
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              264.405
+            ],
+            "verify_result": [
+              222.899
+            ],
+            "compile_plan": [
+              308.88
+            ],
+            "calculate": [
+              88.806
+            ],
+            "verify_trace": [
+              146.853
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1661.462
+            ],
+            "stored_audit_verification": [
+              2774.735
+            ]
+          },
+          "server_ms": 3698.103
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              234.587
+            ],
+            "verify_result": [
+              254.518
+            ],
+            "compile_plan": [
+              106.676
+            ],
+            "calculate": [
+              88.161
+            ],
+            "verify_trace": [
+              144.045
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1516.414
+            ],
+            "stored_audit_verification": [
+              2908.299
+            ]
+          },
+          "server_ms": 3878.104
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3739.14,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            968.06,
+            20079,
+            41535
+          ],
+          [
+            643.74,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9264.24,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3393.6,
+            1312,
+            2864
+          ],
+          [
+            4096.01,
+            31359,
+            66550
+          ],
+          [
+            3953.75,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 113,
+      "last_sequence": 120,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              151.279,
+              97.909
+            ]
+          },
+          "server_ms": 3736.487
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 965.356
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 641.03
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              252.295,
+              244.587
+            ],
+            "verify_result": [
+              359.503,
+              593.138
+            ],
+            "compile_plan": [
+              379.875,
+              133.105
+            ],
+            "calculate": [
+              89.973,
+              102.332
+            ],
+            "verify_trace": [
+              144.399,
+              185.835
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              2000.707,
+              1966.834
+            ]
+          },
+          "server_ms": 9260.844
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              245.594
+            ],
+            "verify_result": [
+              282.032
+            ],
+            "compile_plan": [
+              132.405
+            ],
+            "calculate": [
+              83.397
+            ],
+            "verify_trace": [
+              136.219
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1521.16
+            ],
+            "stored_audit_verification": [
+              2873.708
+            ]
+          },
+          "server_ms": 3391.038
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              296.291
+            ],
+            "verify_result": [
+              400.077
+            ],
+            "compile_plan": [
+              154.662
+            ],
+            "calculate": [
+              359.899
+            ],
+            "verify_trace": [
+              143.14
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1985.567
+            ],
+            "stored_audit_verification": [
+              3362.468
+            ]
+          },
+          "server_ms": 4090.344
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              254.759
+            ],
+            "verify_result": [
+              297.692
+            ],
+            "compile_plan": [
+              125.224
+            ],
+            "calculate": [
+              86.162
+            ],
+            "verify_trace": [
+              109.545
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1621.347
+            ],
+            "stored_audit_verification": [
+              2969.103
+            ]
+          },
+          "server_ms": 3947.911
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3918.98,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            932.72,
+            20079,
+            41535
+          ],
+          [
+            619.21,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9178.88,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3233.74,
+            1312,
+            2864
+          ],
+          [
+            3622.44,
+            31359,
+            66550
+          ],
+          [
+            3801.97,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 120,
+      "last_sequence": 127,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              153.224,
+              91.69
+            ]
+          },
+          "server_ms": 3916.405
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 929.36
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 616.509
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              279.213,
+              224.293
+            ],
+            "verify_result": [
+              512.419,
+              588.969
+            ],
+            "compile_plan": [
+              139.682,
+              153.153
+            ],
+            "calculate": [
+              69.744,
+              83.655
+            ],
+            "verify_trace": [
+              131.127,
+              112.331
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1900.702,
+              1787.52
+            ]
+          },
+          "server_ms": 9176.445
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              206.013
+            ],
+            "verify_result": [
+              275.211
+            ],
+            "compile_plan": [
+              138.408
+            ],
+            "calculate": [
+              95.78
+            ],
+            "verify_trace": [
+              147.202
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1454.136
+            ],
+            "stored_audit_verification": [
+              2773.747
+            ]
+          },
+          "server_ms": 3231.738
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              225.506
+            ],
+            "verify_result": [
+              328.421
+            ],
+            "compile_plan": [
+              352.21
+            ],
+            "calculate": [
+              79.815
+            ],
+            "verify_trace": [
+              121.221
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1735.532
+            ],
+            "stored_audit_verification": [
+              2761.361
+            ]
+          },
+          "server_ms": 3617.861
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              215.123
+            ],
+            "verify_result": [
+              276.632
+            ],
+            "compile_plan": [
+              123.064
+            ],
+            "calculate": [
+              91.012
+            ],
+            "verify_trace": [
+              143.322
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1496.227
+            ],
+            "stored_audit_verification": [
+              2836.037
+            ]
+          },
+          "server_ms": 3797.963
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3688.18,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            994.63,
+            20079,
+            41535
+          ],
+          [
+            661.29,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9943.41,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3412.57,
+            1312,
+            2864
+          ],
+          [
+            3813.74,
+            31359,
+            66550
+          ],
+          [
+            3653.25,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 127,
+      "last_sequence": 134,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              150.72,
+              98.913
+            ]
+          },
+          "server_ms": 3685.369
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 991.507
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 659.303
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              277.807,
+              270.472
+            ],
+            "verify_result": [
+              535.162,
+              543.051
+            ],
+            "compile_plan": [
+              133.062,
+              123.541
+            ],
+            "calculate": [
+              97.675,
+              95.247
+            ],
+            "verify_trace": [
+              153.573,
+              142.702
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              2019.56,
+              1846.657
+            ]
+          },
+          "server_ms": 9941.221
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              279.189
+            ],
+            "verify_result": [
+              309.35
+            ],
+            "compile_plan": [
+              126.195
+            ],
+            "calculate": [
+              100.243
+            ],
+            "verify_trace": [
+              115.031
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1575.623
+            ],
+            "stored_audit_verification": [
+              2937.989
+            ]
+          },
+          "server_ms": 3410.278
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              198.456
+            ],
+            "verify_result": [
+              311.606
+            ],
+            "compile_plan": [
+              355.028
+            ],
+            "calculate": [
+              68.922
+            ],
+            "verify_trace": [
+              145.413
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1746.042
+            ],
+            "stored_audit_verification": [
+              2923.833
+            ]
+          },
+          "server_ms": 3809.11
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              219.409
+            ],
+            "verify_result": [
+              260.993
+            ],
+            "compile_plan": [
+              146.775
+            ],
+            "calculate": [
+              63.609
+            ],
+            "verify_trace": [
+              118.228
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1457.436
+            ],
+            "stored_audit_verification": [
+              2717.566
+            ]
+          },
+          "server_ms": 3648.877
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3853.55,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            886.38,
+            20079,
+            41535
+          ],
+          [
+            697.72,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9216.66,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3351.78,
+            1312,
+            2864
+          ],
+          [
+            3966.49,
+            31359,
+            66550
+          ],
+          [
+            3750.92,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 134,
+      "last_sequence": 141,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              156.54,
+              109.84
+            ]
+          },
+          "server_ms": 3850.99
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 882.845
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 695.311
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              261.813,
+              275.362
+            ],
+            "verify_result": [
+              554.092,
+              571.361
+            ],
+            "compile_plan": [
+              143.667,
+              137.244
+            ],
+            "calculate": [
+              91.319,
+              86.667
+            ],
+            "verify_trace": [
+              139.023,
+              164.401
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1838.551,
+              1989.093
+            ]
+          },
+          "server_ms": 9214.167
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              282.465
+            ],
+            "verify_result": [
+              287.341
+            ],
+            "compile_plan": [
+              105.815
+            ],
+            "calculate": [
+              86.599
+            ],
+            "verify_trace": [
+              127.589
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1572.658
+            ],
+            "stored_audit_verification": [
+              2905.1
+            ]
+          },
+          "server_ms": 3348.619
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              218.466
+            ],
+            "verify_result": [
+              316.892
+            ],
+            "compile_plan": [
+              388.473
+            ],
+            "calculate": [
+              95.841
+            ],
+            "verify_trace": [
+              162.639
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1843.76
+            ],
+            "stored_audit_verification": [
+              3035.666
+            ]
+          },
+          "server_ms": 3961.648
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              229.208
+            ],
+            "verify_result": [
+              264.252
+            ],
+            "compile_plan": [
+              142.369
+            ],
+            "calculate": [
+              87.879
+            ],
+            "verify_trace": [
+              158.158
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1506.233
+            ],
+            "stored_audit_verification": [
+              2828.07
+            ]
+          },
+          "server_ms": 3746.914
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3931.3,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            1134.78,
+            20079,
+            41535
+          ],
+          [
+            603.18,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9556.37,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2375.78,
+            1312,
+            2864
+          ],
+          [
+            2487.05,
+            31359,
+            66550
+          ],
+          [
+            2498.93,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 141,
+      "last_sequence": 148,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              135.158,
+              108.178
+            ]
+          },
+          "server_ms": 3928.519
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 1131.805
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 600.818
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              272.012,
+              302.718
+            ],
+            "verify_result": [
+              343.386,
+              612.632
+            ],
+            "compile_plan": [
+              156.056,
+              156.228
+            ],
+            "calculate": [
+              314.021,
+              105.049
+            ],
+            "verify_trace": [
+              173.187,
+              174.75
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              2008.675,
+              2156.43
+            ]
+          },
+          "server_ms": 9553.984
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              149.514
+            ],
+            "verify_result": [
+              189.044
+            ],
+            "compile_plan": [
+              81.378
+            ],
+            "calculate": [
+              55.737
+            ],
+            "verify_trace": [
+              84.187
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              965.606
+            ],
+            "stored_audit_verification": [
+              2011.92
+            ]
+          },
+          "server_ms": 2373.751
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              155.148
+            ],
+            "verify_result": [
+              194.072
+            ],
+            "compile_plan": [
+              275.299
+            ],
+            "calculate": [
+              55.603
+            ],
+            "verify_trace": [
+              85.266
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1161.245
+            ],
+            "stored_audit_verification": [
+              1842.213
+            ]
+          },
+          "server_ms": 2483.677
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              160.655
+            ],
+            "verify_result": [
+              195.338
+            ],
+            "compile_plan": [
+              80.081
+            ],
+            "calculate": [
+              51.97
+            ],
+            "verify_trace": [
+              87.193
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              969.574
+            ],
+            "stored_audit_verification": [
+              1846.771
+            ]
+          },
+          "server_ms": 2495.508
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2341.08,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            660.48,
+            20079,
+            41535
+          ],
+          [
+            443.82,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5671.42,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2124.01,
+            1312,
+            2864
+          ],
+          [
+            2429.6,
+            31359,
+            66550
+          ],
+          [
+            2657.83,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 148,
+      "last_sequence": 155,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              97.87,
+              66.156
+            ]
+          },
+          "server_ms": 2338.644
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 657.963
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 441.98
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              162.78,
+              153.526
+            ],
+            "verify_result": [
+              387.095,
+              372.205
+            ],
+            "compile_plan": [
+              92.878,
+              81.517
+            ],
+            "calculate": [
+              52.033,
+              52.931
+            ],
+            "verify_trace": [
+              89.575,
+              92.477
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1191.026,
+              1156.496
+            ]
+          },
+          "server_ms": 5669.431
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              151.346
+            ],
+            "verify_result": [
+              186.213
+            ],
+            "compile_plan": [
+              80.405
+            ],
+            "calculate": [
+              52.746
+            ],
+            "verify_trace": [
+              84.286
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              952.889
+            ],
+            "stored_audit_verification": [
+              1819.12
+            ]
+          },
+          "server_ms": 2122.223
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              146.473
+            ],
+            "verify_result": [
+              187.516
+            ],
+            "compile_plan": [
+              81.084
+            ],
+            "calculate": [
+              244.605
+            ],
+            "verify_trace": [
+              81.609
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1127.706
+            ],
+            "stored_audit_verification": [
+              1963.957
+            ]
+          },
+          "server_ms": 2425.886
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              146.767
+            ],
+            "verify_result": [
+              194.293
+            ],
+            "compile_plan": [
+              86.109
+            ],
+            "calculate": [
+              48.668
+            ],
+            "verify_trace": [
+              83.358
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1067.521
+            ],
+            "stored_audit_verification": [
+              1997.401
+            ]
+          },
+          "server_ms": 2654.693
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2511.74,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            647.06,
+            20079,
+            41535
+          ],
+          [
+            443.43,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6029.22,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2144.44,
+            1312,
+            2864
+          ],
+          [
+            2432.2,
+            31359,
+            66550
+          ],
+          [
+            2528.28,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 155,
+      "last_sequence": 162,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              107.375,
+              70.436
+            ]
+          },
+          "server_ms": 2509.455
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 644.303
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 441.665
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              155.891,
+              156.983
+            ],
+            "verify_result": [
+              194.949,
+              375.095
+            ],
+            "compile_plan": [
+              80.505,
+              87.535
+            ],
+            "calculate": [
+              224.007,
+              58.576
+            ],
+            "verify_trace": [
+              110.297,
+              88.045
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1177.435,
+              1174.799
+            ]
+          },
+          "server_ms": 6027.233
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              153.981
+            ],
+            "verify_result": [
+              188.403
+            ],
+            "compile_plan": [
+              84.578
+            ],
+            "calculate": [
+              52.242
+            ],
+            "verify_trace": [
+              86.271
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              972.989
+            ],
+            "stored_audit_verification": [
+              1838.27
+            ]
+          },
+          "server_ms": 2142.79
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              151.828
+            ],
+            "verify_result": [
+              184.629
+            ],
+            "compile_plan": [
+              261.188
+            ],
+            "calculate": [
+              58.281
+            ],
+            "verify_trace": [
+              81.801
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1128.103
+            ],
+            "stored_audit_verification": [
+              1802.505
+            ]
+          },
+          "server_ms": 2428.897
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              155.154
+            ],
+            "verify_result": [
+              187.205
+            ],
+            "compile_plan": [
+              120.923
+            ],
+            "calculate": [
+              56.974
+            ],
+            "verify_trace": [
+              92.634
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1010.424
+            ],
+            "stored_audit_verification": [
+              1865.729
+            ]
+          },
+          "server_ms": 2525.38
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2468.83,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            615.72,
+            20079,
+            41535
+          ],
+          [
+            449.83,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5637.17,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2272.51,
+            1312,
+            2864
+          ],
+          [
+            2518.99,
+            31359,
+            66550
+          ],
+          [
+            2562.19,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 162,
+      "last_sequence": 169,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              106.103,
+              74.227
+            ]
+          },
+          "server_ms": 2466.724
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 613.356
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 447.961
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              157.63,
+              163.207
+            ],
+            "verify_result": [
+              193.259,
+              199.382
+            ],
+            "compile_plan": [
+              87.83,
+              83.995
+            ],
+            "calculate": [
+              222.487,
+              50.858
+            ],
+            "verify_trace": [
+              83.401,
+              261.257
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1150.494,
+              1178.288
+            ]
+          },
+          "server_ms": 5635.094
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              440.16
+            ],
+            "verify_result": [
+              201.68
+            ],
+            "compile_plan": [
+              87.668
+            ],
+            "calculate": [
+              57.269
+            ],
+            "verify_trace": [
+              91.738
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1283.56
+            ],
+            "stored_audit_verification": [
+              1962.938
+            ]
+          },
+          "server_ms": 2270.677
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              157.024
+            ],
+            "verify_result": [
+              190.708
+            ],
+            "compile_plan": [
+              85.084
+            ],
+            "calculate": [
+              257.947
+            ],
+            "verify_trace": [
+              87.489
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1196.713
+            ],
+            "stored_audit_verification": [
+              2045.389
+            ]
+          },
+          "server_ms": 2513.873
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              150.151
+            ],
+            "verify_result": [
+              191.953
+            ],
+            "compile_plan": [
+              78.118
+            ],
+            "calculate": [
+              58.045
+            ],
+            "verify_trace": [
+              80.818
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1205.551
+            ],
+            "stored_audit_verification": [
+              1905.203
+            ]
+          },
+          "server_ms": 2558.794
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2447.79,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            606.33,
+            20079,
+            41535
+          ],
+          [
+            442.78,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5579.49,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2114.49,
+            1312,
+            2864
+          ],
+          [
+            2498.42,
+            31359,
+            66550
+          ],
+          [
+            2499.98,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 169,
+      "last_sequence": 176,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              109.109,
+              68.541
+            ]
+          },
+          "server_ms": 2445.403
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 603.657
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 441.125
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              163.207,
+              153.265
+            ],
+            "verify_result": [
+              194.847,
+              377.675
+            ],
+            "compile_plan": [
+              86.759,
+              81.485
+            ],
+            "calculate": [
+              220.975,
+              53.827
+            ],
+            "verify_trace": [
+              86.95,
+              86.622
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1171.961,
+              1150.343
+            ]
+          },
+          "server_ms": 5577.004
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              146.782
+            ],
+            "verify_result": [
+              191.168
+            ],
+            "compile_plan": [
+              88.901
+            ],
+            "calculate": [
+              56.349
+            ],
+            "verify_trace": [
+              89.649
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              972.999
+            ],
+            "stored_audit_verification": [
+              1810.601
+            ]
+          },
+          "server_ms": 2112.653
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              156.539
+            ],
+            "verify_result": [
+              229.757
+            ],
+            "compile_plan": [
+              284.508
+            ],
+            "calculate": [
+              55.37
+            ],
+            "verify_trace": [
+              88.026
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1213.886
+            ],
+            "stored_audit_verification": [
+              1878.261
+            ]
+          },
+          "server_ms": 2494.395
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              149.878
+            ],
+            "verify_result": [
+              188.813
+            ],
+            "compile_plan": [
+              82.355
+            ],
+            "calculate": [
+              54.869
+            ],
+            "verify_trace": [
+              93.02
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              978.15
+            ],
+            "stored_audit_verification": [
+              1852.693
+            ]
+          },
+          "server_ms": 2496.632
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3278.8,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            627.72,
+            20079,
+            41535
+          ],
+          [
+            443.75,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5875.62,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2156.06,
+            1312,
+            2864
+          ],
+          [
+            2429.69,
+            31359,
+            66550
+          ],
+          [
+            2439.92,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 176,
+      "last_sequence": 183,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              156.314,
+              80.023
+            ]
+          },
+          "server_ms": 3276.605
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 625.506
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 441.929
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              152.345,
+              219.895
+            ],
+            "verify_result": [
+              365.347,
+              446.859
+            ],
+            "compile_plan": [
+              84.802,
+              89.921
+            ],
+            "calculate": [
+              83.227,
+              59.757
+            ],
+            "verify_trace": [
+              95.46,
+              117.165
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1187.733,
+              1406.372
+            ]
+          },
+          "server_ms": 5873.47
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              148.28
+            ],
+            "verify_result": [
+              190.85
+            ],
+            "compile_plan": [
+              82.755
+            ],
+            "calculate": [
+              52.296
+            ],
+            "verify_trace": [
+              93.183
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              964.832
+            ],
+            "stored_audit_verification": [
+              1847.6
+            ]
+          },
+          "server_ms": 2154.345
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              147.386
+            ],
+            "verify_result": [
+              189.46
+            ],
+            "compile_plan": [
+              77.044
+            ],
+            "calculate": [
+              242.286
+            ],
+            "verify_trace": [
+              93.339
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1141.254
+            ],
+            "stored_audit_verification": [
+              1962.975
+            ]
+          },
+          "server_ms": 2425.575
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              145.67
+            ],
+            "verify_result": [
+              184.963
+            ],
+            "compile_plan": [
+              79.78
+            ],
+            "calculate": [
+              52.602
+            ],
+            "verify_trace": [
+              93.447
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              953.527
+            ],
+            "stored_audit_verification": [
+              1789.943
+            ]
+          },
+          "server_ms": 2436.796
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2459.57,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            697.24,
+            20079,
+            41535
+          ],
+          [
+            489.79,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6233.23,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2128.09,
+            1312,
+            2864
+          ],
+          [
+            2488.63,
+            31359,
+            66550
+          ],
+          [
+            2430.65,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 183,
+      "last_sequence": 190,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              102.813,
+              69.986
+            ]
+          },
+          "server_ms": 2457.206
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 694.949
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 488.046
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              159.406,
+              151.284
+            ],
+            "verify_result": [
+              195.182,
+              370.244
+            ],
+            "compile_plan": [
+              86.618,
+              91.569
+            ],
+            "calculate": [
+              229.357,
+              54.147
+            ],
+            "verify_trace": [
+              89.572,
+              88.566
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1243.067,
+              1174.431
+            ]
+          },
+          "server_ms": 6231.436
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              151.052
+            ],
+            "verify_result": [
+              184.443
+            ],
+            "compile_plan": [
+              83.644
+            ],
+            "calculate": [
+              49.239
+            ],
+            "verify_trace": [
+              93.248
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              970.715
+            ],
+            "stored_audit_verification": [
+              1822.186
+            ]
+          },
+          "server_ms": 2126.377
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              157.757
+            ],
+            "verify_result": [
+              182.769
+            ],
+            "compile_plan": [
+              275.913
+            ],
+            "calculate": [
+              51.989
+            ],
+            "verify_trace": [
+              90.208
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1159.583
+            ],
+            "stored_audit_verification": [
+              1847.337
+            ]
+          },
+          "server_ms": 2485.144
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              150.598
+            ],
+            "verify_result": [
+              187.84
+            ],
+            "compile_plan": [
+              79.575
+            ],
+            "calculate": [
+              50.747
+            ],
+            "verify_trace": [
+              93.123
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1013.604
+            ],
+            "stored_audit_verification": [
+              1904.451
+            ]
+          },
+          "server_ms": 2427.603
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3414.59,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            688.68,
+            20079,
+            41535
+          ],
+          [
+            788.23,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6516.87,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2104.64,
+            1312,
+            2864
+          ],
+          [
+            2459.34,
+            31359,
+            66550
+          ],
+          [
+            2507.79,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 190,
+      "last_sequence": 197,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              141.73,
+              86.06
+            ]
+          },
+          "server_ms": 3411.926
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 685.897
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 785.769
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              173.361,
+              164.829
+            ],
+            "verify_result": [
+              252.699,
+              194.187
+            ],
+            "compile_plan": [
+              142.24,
+              79.224
+            ],
+            "calculate": [
+              275.647,
+              50.187
+            ],
+            "verify_trace": [
+              112.458,
+              269.436
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1463.584,
+              1171.736
+            ]
+          },
+          "server_ms": 6514.654
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              323.965
+            ],
+            "verify_result": [
+              189.254
+            ],
+            "compile_plan": [
+              87.314
+            ],
+            "calculate": [
+              53.983
+            ],
+            "verify_trace": [
+              81.596
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1134.872
+            ],
+            "stored_audit_verification": [
+              1806.062
+            ]
+          },
+          "server_ms": 2102.891
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              149.964
+            ],
+            "verify_result": [
+              185.989
+            ],
+            "compile_plan": [
+              79.398
+            ],
+            "calculate": [
+              252.027
+            ],
+            "verify_trace": [
+              80.586
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1147.644
+            ],
+            "stored_audit_verification": [
+              1991.379
+            ]
+          },
+          "server_ms": 2455.671
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              150.687
+            ],
+            "verify_result": [
+              189.596
+            ],
+            "compile_plan": [
+              85.921
+            ],
+            "calculate": [
+              52.198
+            ],
+            "verify_trace": [
+              92.662
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1165.477
+            ],
+            "stored_audit_verification": [
+              1844.864
+            ]
+          },
+          "server_ms": 2504.754
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2489.96,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            593.43,
+            20079,
+            41535
+          ],
+          [
+            434.11,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5907.35,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2421.06,
+            1312,
+            2864
+          ],
+          [
+            2426.81,
+            31359,
+            66550
+          ],
+          [
+            3224.25,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 197,
+      "last_sequence": 204,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              108.247,
+              70.561
+            ]
+          },
+          "server_ms": 2487.864
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 591.112
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 431.883
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              156.149,
+              163.483
+            ],
+            "verify_result": [
+              209.358,
+              409.194
+            ],
+            "compile_plan": [
+              84.73,
+              102.386
+            ],
+            "calculate": [
+              219.755,
+              64.937
+            ],
+            "verify_trace": [
+              89.858,
+              112.413
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1175.103,
+              1317.983
+            ]
+          },
+          "server_ms": 5905.569
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              149.146
+            ],
+            "verify_result": [
+              193.394
+            ],
+            "compile_plan": [
+              83.399
+            ],
+            "calculate": [
+              49.487
+            ],
+            "verify_trace": [
+              94.695
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              986.341
+            ],
+            "stored_audit_verification": [
+              1989.383
+            ]
+          },
+          "server_ms": 2419.073
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              156.267
+            ],
+            "verify_result": [
+              188.408
+            ],
+            "compile_plan": [
+              269.965
+            ],
+            "calculate": [
+              50.867
+            ],
+            "verify_trace": [
+              84.644
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1147.975
+            ],
+            "stored_audit_verification": [
+              1819.178
+            ]
+          },
+          "server_ms": 2423.332
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              243.272
+            ],
+            "verify_result": [
+              297.407
+            ],
+            "compile_plan": [
+              137.908
+            ],
+            "calculate": [
+              99.948
+            ],
+            "verify_trace": [
+              173.541
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1564.217
+            ],
+            "stored_audit_verification": [
+              2559.205
+            ]
+          },
+          "server_ms": 3220.939
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2608.3,
+            485,
+            1134
+          ]
+        ],
+        "get_pending_task": [
+          [
+            634.7,
+            20079,
+            41535
+          ],
+          [
+            441.91,
+            1016,
+            2250
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5645.14,
+            506,
+            1178
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            2188.48,
+            1312,
+            2864
+          ],
+          [
+            2536.14,
+            31359,
+            66550
+          ],
+          [
+            2463.93,
+            31361,
+            66554
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797744,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 204,
+      "last_sequence": 211,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              104.794,
+              70.566
+            ]
+          },
+          "server_ms": 2606.146
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 632.495
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 440.128
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              165.047,
+              146.865
+            ],
+            "verify_result": [
+              372.974,
+              375.709
+            ],
+            "compile_plan": [
+              83.098,
+              88.173
+            ],
+            "calculate": [
+              52.132,
+              65.138
+            ],
+            "verify_trace": [
+              90.624,
+              93.909
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1164.565,
+              1183.027
+            ]
+          },
+          "server_ms": 5642.907
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              162.866
+            ],
+            "verify_result": [
+              185.441
+            ],
+            "compile_plan": [
+              78.898
+            ],
+            "calculate": [
+              49.61
+            ],
+            "verify_trace": [
+              83.842
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              952.853
+            ],
+            "stored_audit_verification": [
+              1865.838
+            ]
+          },
+          "server_ms": 2186.764
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              151.474
+            ],
+            "verify_result": [
+              212.051
+            ],
+            "compile_plan": [
+              92.295
+            ],
+            "calculate": [
+              251.914
+            ],
+            "verify_trace": [
+              95.488
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1212.825
+            ],
+            "stored_audit_verification": [
+              2064.215
+            ]
+          },
+          "server_ms": 2532.561
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              151.374
+            ],
+            "verify_result": [
+              179.97
+            ],
+            "compile_plan": [
+              81.141
+            ],
+            "calculate": [
+              49.95
+            ],
+            "verify_trace": [
+              84.669
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1120.175
+            ],
+            "stored_audit_verification": [
+              1801.707
+            ]
+          },
+          "server_ms": 2460.535
+        }
+      ]
+    }
+  ],
+  "cold": [
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2485.08,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            432.2,
+            20079,
+            41533
+          ],
+          [
+            536.11,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            6566.75,
+            506,
+            1176
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            1978.05,
+            1312,
+            2862
+          ],
+          [
+            2270.77,
+            31359,
+            66548
+          ],
+          [
+            2257.46,
+            31361,
+            66552
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 1,
+      "last_sequence": 8,
+      "launch_ms": 5878.4,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              115.745,
+              71.098
+            ]
+          },
+          "server_ms": 2482.369
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 429.746
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 534.103
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              235.737,
+              160.023
+            ],
+            "verify_result": [
+              303.748,
+              330.505
+            ],
+            "compile_plan": [
+              132.334,
+              84.171
+            ],
+            "calculate": [
+              287.302,
+              52.451
+            ],
+            "verify_trace": [
+              132.777,
+              80.019
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1749.828,
+              1106.635
+            ]
+          },
+          "server_ms": 6564.938
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              146.262
+            ],
+            "verify_result": [
+              171.285
+            ],
+            "compile_plan": [
+              79.199
+            ],
+            "calculate": [
+              52.59
+            ],
+            "verify_trace": [
+              90.974
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              911.193
+            ],
+            "stored_audit_verification": [
+              1700.912
+            ]
+          },
+          "server_ms": 1976.437
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              145.688
+            ],
+            "verify_result": [
+              336.694
+            ],
+            "compile_plan": [
+              71.74
+            ],
+            "calculate": [
+              51.087
+            ],
+            "verify_trace": [
+              82.11
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1063.163
+            ],
+            "stored_audit_verification": [
+              1720.823
+            ]
+          },
+          "server_ms": 2266.621
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              151.323
+            ],
+            "verify_result": [
+              175.018
+            ],
+            "compile_plan": [
+              72.763
+            ],
+            "calculate": [
+              50.728
+            ],
+            "verify_trace": [
+              80.741
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              908.913
+            ],
+            "stored_audit_verification": [
+              1672.137
+            ]
+          },
+          "server_ms": 2254.61
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            2738.63,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            449.17,
+            20079,
+            41533
+          ],
+          [
+            606.98,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            5274.14,
+            506,
+            1176
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            1930.57,
+            1312,
+            2862
+          ],
+          [
+            3181.34,
+            31359,
+            66548
+          ],
+          [
+            4936.25,
+            31361,
+            66552
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 1,
+      "last_sequence": 8,
+      "launch_ms": 6021.32,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              112.865,
+              75.944
+            ]
+          },
+          "server_ms": 2736.264
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 446.958
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 604.982
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              150.67,
+              144.491
+            ],
+            "verify_result": [
+              178.421,
+              311.773
+            ],
+            "compile_plan": [
+              75.842,
+              95.646
+            ],
+            "calculate": [
+              186.174,
+              58.744
+            ],
+            "verify_trace": [
+              81.342,
+              90.81
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1063.569,
+              1075.202
+            ]
+          },
+          "server_ms": 5271.959
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              141.833
+            ],
+            "verify_result": [
+              172.896
+            ],
+            "compile_plan": [
+              77.652
+            ],
+            "calculate": [
+              56.21
+            ],
+            "verify_trace": [
+              86.143
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              893.061
+            ],
+            "stored_audit_verification": [
+              1649.955
+            ]
+          },
+          "server_ms": 1928.961
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              243.605
+            ],
+            "verify_result": [
+              533.381
+            ],
+            "compile_plan": [
+              108.752
+            ],
+            "calculate": [
+              80.585
+            ],
+            "verify_trace": [
+              119.973
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1766.632
+            ],
+            "stored_audit_verification": [
+              2491.883
+            ]
+          },
+          "server_ms": 3174.284
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              345.34
+            ],
+            "verify_result": [
+              358.752
+            ],
+            "compile_plan": [
+              175.871
+            ],
+            "calculate": [
+              107.946
+            ],
+            "verify_trace": [
+              198.363
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              2119.118
+            ],
+            "stored_audit_verification": [
+              3791.036
+            ]
+          },
+          "server_ms": 4929.456
+        }
+      ]
+    },
+    {
+      "audit_bytes": 3601558,
+      "status": "COMPLETED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3839.69,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            716.29,
+            20079,
+            41533
+          ],
+          [
+            824.35,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            8463.42,
+            506,
+            1176
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            3201.17,
+            1312,
+            2862
+          ],
+          [
+            2395.88,
+            31359,
+            66548
+          ],
+          [
+            2552.73,
+            31361,
+            66552
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "snapshot_bytes": 797743,
+      "receipt_bytes": [
+        9717,
+        5714,
+        32475,
+        32593,
+        32570,
+        32557,
+        26480
+      ],
+      "first_sequence": 1,
+      "last_sequence": 8,
+      "launch_ms": 8069.42,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              158.915,
+              104.15
+            ]
+          },
+          "server_ms": 3837.137
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 713.796
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 821.925
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              267.082,
+              197.092
+            ],
+            "verify_result": [
+              305.788,
+              469.41
+            ],
+            "compile_plan": [
+              131.31,
+              120.122
+            ],
+            "calculate": [
+              256.031,
+              84.398
+            ],
+            "verify_trace": [
+              147.113,
+              140.162
+            ],
+            "audit_candidate_bytes": [
+              3601558,
+              3601558
+            ],
+            "final_audit": [
+              1749.272,
+              1669.618
+            ]
+          },
+          "server_ms": 8459.948
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {
+            "build_result": [
+              238.279
+            ],
+            "verify_result": [
+              288.221
+            ],
+            "compile_plan": [
+              119.024
+            ],
+            "calculate": [
+              89.982
+            ],
+            "verify_trace": [
+              138.045
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1499.5
+            ],
+            "stored_audit_verification": [
+              2734.269
+            ]
+          },
+          "server_ms": 3198.605
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              142.475
+            ],
+            "verify_result": [
+              317.526
+            ],
+            "compile_plan": [
+              76.671
+            ],
+            "calculate": [
+              50.193
+            ],
+            "verify_trace": [
+              81.96
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              1046.116
+            ],
+            "stored_audit_verification": [
+              1753.948
+            ]
+          },
+          "server_ms": 2390.634
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": "allocations",
+          "events": {
+            "build_result": [
+              148.894
+            ],
+            "verify_result": [
+              201.641
+            ],
+            "compile_plan": [
+              80.084
+            ],
+            "calculate": [
+              51.046
+            ],
+            "verify_trace": [
+              84.945
+            ],
+            "audit_candidate_bytes": [
+              3601558
+            ],
+            "final_audit": [
+              971.294
+            ],
+            "stored_audit_verification": [
+              1873.717
+            ]
+          },
+          "server_ms": 2549.393
+        }
+      ]
+    }
+  ],
+  "capacity": [
+    {
+      "expenses": 450,
+      "status": "FAILED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            3675.16,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            759.81,
+            20072,
+            41516
+          ],
+          [
+            804.84,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            7446.83,
+            510,
+            1186
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            37.16,
+            524,
+            1216
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [],
+      "snapshot_bytes": 1193401,
+      "receipt_bytes": [
+        5710,
+        9709,
+        32595,
+        32580,
+        32532,
+        32518,
+        32565,
+        32544,
+        32529,
+        7213
+      ],
+      "first_sequence": 1,
+      "last_sequence": 6,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              83.883,
+              103.945
+            ]
+          },
+          "server_ms": 3673.319
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 757.566
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 802.643
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              231.962,
+              373.245
+            ],
+            "verify_result": [
+              290.734,
+              270.645
+            ],
+            "compile_plan": [
+              118.775,
+              119.92
+            ],
+            "calculate": [
+              230.556,
+              79.665
+            ],
+            "verify_trace": [
+              128.757,
+              127.385
+            ],
+            "audit_candidate_bytes": [
+              5379230,
+              5379230
+            ],
+            "final_audit": [
+              1599.69,
+              1563.618
+            ]
+          },
+          "server_ms": 7444.886
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {},
+          "server_ms": 35.464
+        }
+      ]
+    },
+    {
+      "expenses": 600,
+      "status": "FAILED",
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "start_evaluation": [
+          [
+            4700.45,
+            485,
+            1132
+          ]
+        ],
+        "get_pending_task": [
+          [
+            926.5,
+            20072,
+            41516
+          ],
+          [
+            749.65,
+            1016,
+            2248
+          ]
+        ],
+        "submit_task_response": [
+          [
+            9935.88,
+            510,
+            1186
+          ]
+        ],
+        "get_evaluation_result": [
+          [
+            30.77,
+            524,
+            1216
+          ]
+        ]
+      },
+      "tasks": [
+        "assess_policy"
+      ],
+      "detail_page_items": [],
+      "snapshot_bytes": 1589018,
+      "receipt_bytes": [
+        9709,
+        5710,
+        32486,
+        32564,
+        32541,
+        32525,
+        32507,
+        32596,
+        32583,
+        32581,
+        32582,
+        20397
+      ],
+      "first_sequence": 1,
+      "last_sequence": 6,
+      "server": [
+        {
+          "tool": "start_evaluation",
+          "section": null,
+          "events": {
+            "retrieval_and_slice_admission": [
+              74.134,
+              98.687
+            ]
+          },
+          "server_ms": 4698.727
+        },
+        {
+          "tool": "get_pending_task",
+          "section": null,
+          "events": {},
+          "server_ms": 924.31
+        },
+        {
+          "tool": "get_pending_task",
+          "section": "accounting",
+          "events": {},
+          "server_ms": 747.871
+        },
+        {
+          "tool": "submit_task_response",
+          "section": null,
+          "events": {
+            "build_result": [
+              433.884,
+              431.713
+            ],
+            "verify_result": [
+              413.201,
+              367.64
+            ],
+            "compile_plan": [
+              159.716,
+              157.692
+            ],
+            "calculate": [
+              105.967,
+              255.031
+            ],
+            "verify_trace": [
+              331.289,
+              169.378
+            ],
+            "audit_candidate_bytes": [
+              7156999,
+              7156999
+            ],
+            "final_audit": [
+              2247.313,
+              2203.496
+            ]
+          },
+          "server_ms": 9934.127
+        },
+        {
+          "tool": "get_evaluation_result",
+          "section": null,
+          "events": {},
+          "server_ms": 29.234
+        }
+      ]
+    },
+    {
+      "expenses": 800,
+      "fixture_or_execution_error": "('start_evaluation', {'error': {'code': 'domain_invalid', 'message': 'The operation violates a ClaimIQ business rule.'}})"
+    },
+    {
+      "expenses": 1000,
+      "fixture_or_execution_error": "('start_evaluation', {'error': {'code': 'domain_invalid', 'message': 'The operation violates a ClaimIQ business rule.'}})"
+    }
+  ],
+  "warm_process_launch_ms": 5469.92,
+  "domain_unchanged": true,
+  "summary": {
+    "cold": {
+      "get_evaluation_result.allocations.build_result.ms": {
+        "samples": 6,
+        "median": 150.11,
+        "p95": 345.34,
+        "max": 345.34
+      },
+      "get_evaluation_result.allocations.calculate.ms": {
+        "samples": 6,
+        "median": 51.07,
+        "p95": 107.95,
+        "max": 107.95
+      },
+      "get_evaluation_result.allocations.compile_plan.ms": {
+        "samples": 6,
+        "median": 78.38,
+        "p95": 175.87,
+        "max": 175.87
+      },
+      "get_evaluation_result.allocations.final_audit.ms": {
+        "samples": 6,
+        "median": 1054.64,
+        "p95": 2119.12,
+        "max": 2119.12
+      },
+      "get_evaluation_result.allocations.ms": {
+        "samples": 6,
+        "median": 2474.31,
+        "p95": 4936.25,
+        "max": 4936.25
+      },
+      "get_evaluation_result.allocations.server_ms": {
+        "samples": 6,
+        "median": 2470.01,
+        "p95": 4929.46,
+        "max": 4929.46
+      },
+      "get_evaluation_result.allocations.stored_audit_verification.ms": {
+        "samples": 6,
+        "median": 1813.83,
+        "p95": 3791.04,
+        "max": 3791.04
+      },
+      "get_evaluation_result.allocations.structured_bytes": {
+        "samples": 6,
+        "median": 31360.0,
+        "p95": 31361,
+        "max": 31361
+      },
+      "get_evaluation_result.allocations.verify_result.ms": {
+        "samples": 6,
+        "median": 327.11,
+        "p95": 533.38,
+        "max": 533.38
+      },
+      "get_evaluation_result.allocations.verify_trace.ms": {
+        "samples": 6,
+        "median": 83.53,
+        "p95": 198.36,
+        "max": 198.36
+      },
+      "get_evaluation_result.allocations.wire_bytes": {
+        "samples": 6,
+        "median": 66550.0,
+        "p95": 66552,
+        "max": 66552
+      },
+      "get_evaluation_result.default.build_result.ms": {
+        "samples": 3,
+        "median": 146.26,
+        "p95": 238.28,
+        "max": 238.28
+      },
+      "get_evaluation_result.default.calculate.ms": {
+        "samples": 3,
+        "median": 56.21,
+        "p95": 89.98,
+        "max": 89.98
+      },
+      "get_evaluation_result.default.compile_plan.ms": {
+        "samples": 3,
+        "median": 79.2,
+        "p95": 119.02,
+        "max": 119.02
+      },
+      "get_evaluation_result.default.final_audit.ms": {
+        "samples": 3,
+        "median": 911.19,
+        "p95": 1499.5,
+        "max": 1499.5
+      },
+      "get_evaluation_result.default.stored_audit_verification.ms": {
+        "samples": 3,
+        "median": 1700.91,
+        "p95": 2734.27,
+        "max": 2734.27
+      },
+      "get_evaluation_result.default.verify_result.ms": {
+        "samples": 3,
+        "median": 172.9,
+        "p95": 288.22,
+        "max": 288.22
+      },
+      "get_evaluation_result.default.verify_trace.ms": {
+        "samples": 3,
+        "median": 90.97,
+        "p95": 138.04,
+        "max": 138.04
+      },
+      "get_evaluation_result.ms": {
+        "samples": 3,
+        "median": 1978.05,
+        "p95": 3201.17,
+        "max": 3201.17
+      },
+      "get_evaluation_result.server_ms": {
+        "samples": 3,
+        "median": 1976.44,
+        "p95": 3198.61,
+        "max": 3198.61
+      },
+      "get_evaluation_result.structured_bytes": {
+        "samples": 3,
+        "median": 1312,
+        "p95": 1312,
+        "max": 1312
+      },
+      "get_evaluation_result.wire_bytes": {
+        "samples": 3,
+        "median": 2862,
+        "p95": 2862,
+        "max": 2862
+      },
+      "get_pending_task.accounting.ms": {
+        "samples": 3,
+        "median": 606.98,
+        "p95": 824.35,
+        "max": 824.35
+      },
+      "get_pending_task.accounting.server_ms": {
+        "samples": 3,
+        "median": 604.98,
+        "p95": 821.92,
+        "max": 821.92
+      },
+      "get_pending_task.accounting.structured_bytes": {
+        "samples": 3,
+        "median": 1016,
+        "p95": 1016,
+        "max": 1016
+      },
+      "get_pending_task.accounting.wire_bytes": {
+        "samples": 3,
+        "median": 2248,
+        "p95": 2248,
+        "max": 2248
+      },
+      "get_pending_task.ms": {
+        "samples": 3,
+        "median": 449.17,
+        "p95": 716.29,
+        "max": 716.29
+      },
+      "get_pending_task.server_ms": {
+        "samples": 3,
+        "median": 446.96,
+        "p95": 713.8,
+        "max": 713.8
+      },
+      "get_pending_task.structured_bytes": {
+        "samples": 3,
+        "median": 20079,
+        "p95": 20079,
+        "max": 20079
+      },
+      "get_pending_task.wire_bytes": {
+        "samples": 3,
+        "median": 41533,
+        "p95": 41533,
+        "max": 41533
+      },
+      "start_evaluation.default.retrieval_and_slice_admission.ms": {
+        "samples": 3,
+        "median": 188.81,
+        "p95": 263.06,
+        "max": 263.06
+      },
+      "start_evaluation.ms": {
+        "samples": 3,
+        "median": 2738.63,
+        "p95": 3839.69,
+        "max": 3839.69
+      },
+      "start_evaluation.server_ms": {
+        "samples": 3,
+        "median": 2736.26,
+        "p95": 3837.14,
+        "max": 3837.14
+      },
+      "start_evaluation.structured_bytes": {
+        "samples": 3,
+        "median": 485,
+        "p95": 485,
+        "max": 485
+      },
+      "start_evaluation.wire_bytes": {
+        "samples": 3,
+        "median": 1132,
+        "p95": 1132,
+        "max": 1132
+      },
+      "submit_task_response.default.build_result.ms": {
+        "samples": 3,
+        "median": 395.76,
+        "p95": 464.17,
+        "max": 464.17
+      },
+      "submit_task_response.default.calculate.ms": {
+        "samples": 3,
+        "median": 339.75,
+        "p95": 340.43,
+        "max": 340.43
+      },
+      "submit_task_response.default.compile_plan.ms": {
+        "samples": 3,
+        "median": 216.5,
+        "p95": 251.43,
+        "max": 251.43
+      },
+      "submit_task_response.default.final_audit.ms": {
+        "samples": 3,
+        "median": 2856.46,
+        "p95": 3418.89,
+        "max": 3418.89
+      },
+      "submit_task_response.default.verify_result.ms": {
+        "samples": 3,
+        "median": 634.25,
+        "p95": 775.2,
+        "max": 775.2
+      },
+      "submit_task_response.default.verify_trace.ms": {
+        "samples": 3,
+        "median": 212.8,
+        "p95": 287.27,
+        "max": 287.27
+      },
+      "submit_task_response.ms": {
+        "samples": 3,
+        "median": 6566.75,
+        "p95": 8463.42,
+        "max": 8463.42
+      },
+      "submit_task_response.server_ms": {
+        "samples": 3,
+        "median": 6564.94,
+        "p95": 8459.95,
+        "max": 8459.95
+      },
+      "submit_task_response.structured_bytes": {
+        "samples": 3,
+        "median": 506,
+        "p95": 506,
+        "max": 506
+      },
+      "submit_task_response.wire_bytes": {
+        "samples": 3,
+        "median": 1176,
+        "p95": 1176,
+        "max": 1176
+      }
+    },
+    "warm": {
+      "get_evaluation_result.allocations.build_result.ms": {
+        "samples": 60,
+        "median": 156.78,
+        "p95": 265.73,
+        "max": 416.43
+      },
+      "get_evaluation_result.allocations.calculate.ms": {
+        "samples": 60,
+        "median": 60.95,
+        "p95": 252.03,
+        "max": 359.9
+      },
+      "get_evaluation_result.allocations.compile_plan.ms": {
+        "samples": 60,
+        "median": 121.99,
+        "p95": 352.21,
+        "max": 388.47
+      },
+      "get_evaluation_result.allocations.final_audit.ms": {
+        "samples": 60,
+        "median": 1160.41,
+        "p95": 1843.76,
+        "max": 2310.67
+      },
+      "get_evaluation_result.allocations.ms": {
+        "samples": 60,
+        "median": 2513.39,
+        "p95": 3966.49,
+        "max": 5403.91
+      },
+      "get_evaluation_result.allocations.server_ms": {
+        "samples": 60,
+        "median": 2509.31,
+        "p95": 3961.65,
+        "max": 5398.76
+      },
+      "get_evaluation_result.allocations.stored_audit_verification.ms": {
+        "samples": 60,
+        "median": 1963.47,
+        "p95": 3035.67,
+        "max": 4373.19
+      },
+      "get_evaluation_result.allocations.structured_bytes": {
+        "samples": 60,
+        "median": 31360.0,
+        "p95": 31361,
+        "max": 31361
+      },
+      "get_evaluation_result.allocations.verify_result.ms": {
+        "samples": 60,
+        "median": 195.85,
+        "p95": 442.31,
+        "max": 553.4
+      },
+      "get_evaluation_result.allocations.verify_trace.ms": {
+        "samples": 60,
+        "median": 92.65,
+        "p95": 155.1,
+        "max": 173.54
+      },
+      "get_evaluation_result.allocations.wire_bytes": {
+        "samples": 60,
+        "median": 66551.0,
+        "p95": 66554,
+        "max": 66554
+      },
+      "get_evaluation_result.default.build_result.ms": {
+        "samples": 30,
+        "median": 159.02,
+        "p95": 323.96,
+        "max": 440.16
+      },
+      "get_evaluation_result.default.calculate.ms": {
+        "samples": 30,
+        "median": 53.36,
+        "p95": 95.78,
+        "max": 100.24
+      },
+      "get_evaluation_result.default.compile_plan.ms": {
+        "samples": 30,
+        "median": 87.79,
+        "p95": 235.71,
+        "max": 334.12
+      },
+      "get_evaluation_result.default.final_audit.ms": {
+        "samples": 30,
+        "median": 1048.01,
+        "p95": 1575.62,
+        "max": 1743.99
+      },
+      "get_evaluation_result.default.stored_audit_verification.ms": {
+        "samples": 30,
+        "median": 1892.44,
+        "p95": 2937.99,
+        "max": 2960.24
+      },
+      "get_evaluation_result.default.verify_result.ms": {
+        "samples": 30,
+        "median": 191.26,
+        "p95": 322.6,
+        "max": 322.83
+      },
+      "get_evaluation_result.default.verify_trace.ms": {
+        "samples": 30,
+        "median": 90.69,
+        "p95": 147.2,
+        "max": 154.37
+      },
+      "get_evaluation_result.ms": {
+        "samples": 30,
+        "median": 2251.82,
+        "p95": 3412.57,
+        "max": 3561.89
+      },
+      "get_evaluation_result.server_ms": {
+        "samples": 30,
+        "median": 2250.04,
+        "p95": 3410.28,
+        "max": 3559.61
+      },
+      "get_evaluation_result.structured_bytes": {
+        "samples": 30,
+        "median": 1312.0,
+        "p95": 1312,
+        "max": 1312
+      },
+      "get_evaluation_result.wire_bytes": {
+        "samples": 30,
+        "median": 2864.0,
+        "p95": 2864,
+        "max": 2864
+      },
+      "get_pending_task.accounting.ms": {
+        "samples": 30,
+        "median": 475.52,
+        "p95": 803.77,
+        "max": 1044.49
+      },
+      "get_pending_task.accounting.server_ms": {
+        "samples": 30,
+        "median": 473.76,
+        "p95": 801.61,
+        "max": 1041.74
+      },
+      "get_pending_task.accounting.structured_bytes": {
+        "samples": 30,
+        "median": 1016.0,
+        "p95": 1016,
+        "max": 1016
+      },
+      "get_pending_task.accounting.wire_bytes": {
+        "samples": 30,
+        "median": 2250.0,
+        "p95": 2250,
+        "max": 2250
+      },
+      "get_pending_task.ms": {
+        "samples": 30,
+        "median": 632.29,
+        "p95": 1134.78,
+        "max": 1343.47
+      },
+      "get_pending_task.server_ms": {
+        "samples": 30,
+        "median": 630.02,
+        "p95": 1131.81,
+        "max": 1339.51
+      },
+      "get_pending_task.structured_bytes": {
+        "samples": 30,
+        "median": 20079.0,
+        "p95": 20079,
+        "max": 20079
+      },
+      "get_pending_task.wire_bytes": {
+        "samples": 30,
+        "median": 41535.0,
+        "p95": 41535,
+        "max": 41535
+      },
+      "start_evaluation.default.retrieval_and_slice_admission.ms": {
+        "samples": 30,
+        "median": 179.19,
+        "p95": 266.97,
+        "max": 359.62
+      },
+      "start_evaluation.ms": {
+        "samples": 30,
+        "median": 2500.85,
+        "p95": 3931.3,
+        "max": 5491.47
+      },
+      "start_evaluation.server_ms": {
+        "samples": 30,
+        "median": 2498.66,
+        "p95": 3928.52,
+        "max": 5488.1
+      },
+      "start_evaluation.structured_bytes": {
+        "samples": 30,
+        "median": 485.0,
+        "p95": 485,
+        "max": 485
+      },
+      "start_evaluation.wire_bytes": {
+        "samples": 30,
+        "median": 1134.0,
+        "p95": 1134,
+        "max": 1134
+      },
+      "submit_task_response.default.build_result.ms": {
+        "samples": 30,
+        "median": 346.33,
+        "p95": 642.4,
+        "max": 722.31
+      },
+      "submit_task_response.default.calculate.ms": {
+        "samples": 30,
+        "median": 182.27,
+        "p95": 419.07,
+        "max": 422.32
+      },
+      "submit_task_response.default.compile_plan.ms": {
+        "samples": 30,
+        "median": 193.97,
+        "p95": 334.05,
+        "max": 512.98
+      },
+      "submit_task_response.default.final_audit.ms": {
+        "samples": 30,
+        "median": 2520.53,
+        "p95": 4130.5,
+        "max": 4165.1
+      },
+      "submit_task_response.default.verify_result.ms": {
+        "samples": 30,
+        "median": 701.51,
+        "p95": 1101.39,
+        "max": 1125.45
+      },
+      "submit_task_response.default.verify_trace.ms": {
+        "samples": 30,
+        "median": 224.0,
+        "p95": 353.42,
+        "max": 381.89
+      },
+      "submit_task_response.ms": {
+        "samples": 30,
+        "median": 6086.05,
+        "p95": 9556.37,
+        "max": 9943.41
+      },
+      "submit_task_response.server_ms": {
+        "samples": 30,
+        "median": 6083.86,
+        "p95": 9553.98,
+        "max": 9941.22
+      },
+      "submit_task_response.structured_bytes": {
+        "samples": 30,
+        "median": 506.0,
+        "p95": 506,
+        "max": 506
+      },
+      "submit_task_response.wire_bytes": {
+        "samples": 30,
+        "median": 1178.0,
+        "p95": 1178,
+        "max": 1178
+      }
+    }
+  }
+}

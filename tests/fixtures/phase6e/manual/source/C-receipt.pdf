@@ -1,0 +1,93 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 8 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 7 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/PageMode /UseNone /Pages 7 0 R /Type /Catalog
+>>
+endobj
+6 0 obj
+<<
+/Author (ClaimIQ synthetic acceptance) /CreationDate (D:20000101000000+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (unspecified) /Title (Cash Desk Receipt) /Trapped /False
+>>
+endobj
+7 0 obj
+<<
+/Count 1 /Kids [ 4 0 R ] /Type /Pages
+>>
+endobj
+8 0 obj
+<<
+/Length 824
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+.07451 .203922 .286275 rg
+BT /F2 20 Tf 24 TL ET
+BT 1 0 0 1 48 777.8898 Tm (Cash Desk Receipt) Tj T* ET
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 48 756.8898 Tm (CR-107 / linked to CL-217) Tj T* ET
+n 48 741.8898 m 547.2756 741.8898 l S
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 48 711.8898 Tm (Receipt) Tj T* ET
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 48 692.8898 Tm (Payment received from Clover Example on 2026-04-07. Amount INR 1,000.00.) Tj T* ET
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 48 660.8898 Tm (Accounting) Tj T* ET
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 48 641.8898 Tm (Applies to existing balance on invoice CL-217. This document is a certificate of) Tj T* ET
+BT 1 0 0 1 48 626.8898 Tm (payment.) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 48 45 Tm (SYNTHETIC ACCEPTANCE FIXTURE | 1 / 1) Tj T* ET
+ 
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000881 00000 n 
+0000000940 00000 n 
+trailer
+<<
+/ID 
+[<4d1d7f34f2096812883d1f47f6ffd0f1><4d1d7f34f2096812883d1f47f6ffd0f1>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 6 0 R
+/Root 5 0 R
+/Size 9
+>>
+startxref
+1814
+%%EOF

@@ -184,3 +184,24 @@ class ReasoningTask(UUIDPrimaryKey, CreatedAt, Base):
     evaluation: Mapped[EvaluationRun] = relationship(
         lazy="raise", back_populates="tasks"
     )
+
+
+class EvaluationEvidenceBatch(UUIDPrimaryKey, CreatedAt, Base):
+    __tablename__ = "evaluation_evidence_batches"
+    __table_args__ = (
+        UniqueConstraint("evaluation_id", "batch_key"),
+        text_length("batch_key", 160, nonblank=True),
+        integer_check("schema_version", "schema_version = 1"),
+        _digest_check("input_sha256"),
+        _digest_check("payload_sha256"),
+        CheckConstraint("json_type(payload) = 'object'", name="object_payload"),
+    )
+
+    evaluation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("evaluation_runs.id", ondelete="RESTRICT")
+    )
+    batch_key: Mapped[str] = mapped_column(String(160))
+    schema_version: Mapped[int]
+    input_sha256: Mapped[str] = mapped_column(CHAR(64))
+    payload_sha256: Mapped[str] = mapped_column(CHAR(64))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON(none_as_null=True))

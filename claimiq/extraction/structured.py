@@ -1,27 +1,38 @@
 """P0 reported facts and field-level evidence contracts."""
 
-import re
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
     AfterValidator,
-    BeforeValidator,
     Field,
     StringConstraints,
     model_validator,
 )
 
 from claimiq.domain.enums import CoveragePoolType, DocumentType, RelationshipToHolder
+from claimiq.domain.scalars import (
+    CalendarDate as CalendarDate,
+)
+from claimiq.domain.scalars import (
+    ExpenseCategory as ExpenseCategory,
+)
+from claimiq.domain.scalars import (
+    Quantity as Quantity,
+)
+from claimiq.domain.scalars import (
+    QuantityString as QuantityString,
+)
+from claimiq.domain.scalars import (
+    SchemaVersionOne as SchemaVersionOne,
+)
 from claimiq.extraction.ingestion import (
     ExtractionInput,
     ExtractionStatus,
     Issue,
     Key,
-    SchemaVersionOne,
 )
 from claimiq.extraction.types import Verification
 from claimiq.services.contracts import Code, Minor, Record
@@ -54,37 +65,6 @@ Quote = Annotated[
 ]
 
 
-def _calendar_date(value: object) -> object:
-    if type(value) is date:
-        return value
-    if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
-        return date.fromisoformat(value)
-    raise ValueError("Use an ISO calendar date (YYYY-MM-DD).")
-
-
-def _quantity(value: object) -> object:
-    if type(value) in {int, Decimal} or (
-        isinstance(value, str) and re.fullmatch(r"[0-9]{1,12}(\.[0-9]{1,6})?", value)
-    ):
-        return Decimal(value)
-    raise ValueError("Use a decimal string or integer for quantities.")
-
-
-CalendarDate = Annotated[date, BeforeValidator(_calendar_date)]
-QuantityString = Annotated[
-    str, StringConstraints(pattern=r"^[0-9]{1,12}(\.[0-9]{1,6})?$")
-]
-Quantity = Annotated[
-    Decimal,
-    BeforeValidator(
-        _quantity,
-        json_schema_input_type=Annotated[int, Field(ge=0, le=999_999_999_999)]
-        | QuantityString,
-    ),
-    Field(ge=0, max_digits=12, decimal_places=6),
-]
-
-
 class UnresolvedFact(ExtractionInput):
     field_path: Pointer
     reason: Literal["UNKNOWN", "AMBIGUOUS", "UNREADABLE", "NOT_REPORTED"]
@@ -107,18 +87,6 @@ class LineCoverage(StrEnum):
     UNKNOWN = "UNKNOWN"
     PARTIAL = "PARTIAL"
     COMPLETE = "COMPLETE"
-
-
-class ExpenseCategory(StrEnum):
-    ROOM_AND_BOARD = "ROOM_AND_BOARD"
-    CLINICIAN = "CLINICIAN"
-    PROCEDURE = "PROCEDURE"
-    DIAGNOSTICS = "DIAGNOSTICS"
-    MEDICATION = "MEDICATION"
-    SUPPLIES = "SUPPLIES"
-    ADMINISTRATION = "ADMINISTRATION"
-    OTHER = "OTHER"
-    UNKNOWN = "UNKNOWN"
 
 
 class BillLine(ExtractionInput):

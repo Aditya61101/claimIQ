@@ -16,6 +16,7 @@ from claimiq.services.settlement import SettlementService
 from claimiq.storage.local import LocalStorage
 
 if TYPE_CHECKING:
+    from claimiq.evaluation.reimbursement.service import ReimbursementService
     from claimiq.services.evaluation import EvaluationService
     from claimiq.services.extraction import ExtractionService
     from claimiq.services.policy_intelligence import PolicyIntelligenceService
@@ -35,15 +36,18 @@ class Services:
     extractions: ExtractionService
     policy_intelligence: PolicyIntelligenceService
     policy_retrieval: PolicyRetrievalService
+    reimbursement: ReimbursementService
 
     @classmethod
     def compose(cls, database: Database, storage: LocalStorage) -> Self:
+        from claimiq.evaluation.reimbursement.service import ReimbursementService
         from claimiq.services.evaluation import EvaluationService
         from claimiq.services.extraction import ExtractionService
         from claimiq.services.policy_intelligence import PolicyIntelligenceService
         from claimiq.services.policy_retrieval import PolicyRetrievalService
 
         context = ServiceContext(database)
+        retrieval = PolicyRetrievalService(context)
         return cls(
             currencies=CurrencyService(context),
             people=PersonService(context),
@@ -55,5 +59,6 @@ class Services:
             evaluations=EvaluationService(context),
             extractions=ExtractionService(context, storage),
             policy_intelligence=PolicyIntelligenceService(context, storage),
-            policy_retrieval=PolicyRetrievalService(context),
+            policy_retrieval=retrieval,
+            reimbursement=ReimbursementService(context, retrieval),
         )

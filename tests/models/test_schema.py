@@ -43,6 +43,7 @@ TABLES = {
     "structured_extractions",
     "extraction_evidence",
     "evaluation_runs",
+    "evaluation_evidence_batches",
     "evaluation_snapshots",
     "reasoning_tasks",
     "currencies",

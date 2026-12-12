@@ -98,6 +98,11 @@ def main() -> None:
         .joinpath("r0008_clause_anchors.sql")
         .is_file()
     )
+    assert (
+        files("claimiq.migrations.versions")
+        .joinpath("r0009_evaluation_evidence.sql")
+        .is_file()
+    )
     with TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         settings = Settings(data_dir=root / "new")
@@ -292,7 +297,7 @@ def main() -> None:
                 svc.documents.lookup(bill.revision.id).read_bytes()
                 == b"synthetic wording"
             )
-            assert len(Base.metadata.tables) == 34
+            assert len(Base.metadata.tables) == 35
             assert (
                 svc.extractions.submit_raw(version, raw).coverage.submitted_units == 1
             )

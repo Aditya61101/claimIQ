@@ -6,11 +6,15 @@ from mcp.types import CallToolResult, TextContent
 from pydantic import ValidationError
 
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
+from claimiq.evaluation.reimbursement.budgets import ArtifactLimit
 from claimiq.policy_intelligence.evidence import EvidenceLocatorError
 from claimiq.services.extraction_facts import InvalidEvidence
 from claimiq.services.policy_intelligence import ChunkEditConflict
 
 _ACTIONS = {
+    ErrorCode.EVALUATION_SNAPSHOT_BUDGET: "Start with a smaller frozen input scope.",
+    ErrorCode.EVALUATION_AUDIT_BUDGET: "Inspect the run and use a smaller scope.",
+    ErrorCode.EVALUATION_ARTIFACT_LIMIT: "Use a smaller request, scope, or page.",
     ErrorCode.CONFIGURATION_ERROR: "Enable a dedicated synthetic workspace.",
     ErrorCode.INCOMPATIBLE_SCHEMA: "Inspect or initialize the workspace schema.",
     ErrorCode.EVALUATION_EXECUTION_ERROR: "Inspect and resume the existing run by ID.",
@@ -89,7 +93,12 @@ class DeferredValidationError(Exception):
 
 def _resolve(root: dict, node: dict) -> dict:
     if "$ref" in node:
-        return root.get("$defs", {}).get(node["$ref"].rsplit("/", 1)[-1], {})
+        node = root.get("$defs", {}).get(node["$ref"].rsplit("/", 1)[-1], {})
+    branches = node.get("anyOf", ())
+    if len(branches) == 2 and any(branch.get("type") == "null" for branch in branches):
+        return _resolve(
+            root, next(branch for branch in branches if branch.get("type") != "null")
+        )
     return node
 
 
@@ -185,6 +194,8 @@ def tool_error(
     exc: ClaimIQError, *, action_override: str | None = None
 ) -> CallToolResult:
     public = dict(exc.to_public_error())
+    if isinstance(exc, ArtifactLimit):
+        public["budget_diagnostic"] = exc.budget
     if action := action_override or _ACTIONS.get(exc.code):
         public["action"] = action
     if isinstance(evaluation_id := getattr(exc, "evaluation_id", None), UUID):

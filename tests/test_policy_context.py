@@ -446,6 +446,7 @@ def test_previous_head_rebuilds_clause_keys_and_keeps_manifest_and_locators(
     (hit,) = retrieval.search(request(scope, "waiting period")).hits
     read = retrieval.read_chunk(ChunkRead(scope=scope, chunk_id=hit.chunk_id)).evidence
     with app.database.engine.begin() as db:
+        db.exec_driver_sql("DROP TABLE evaluation_evidence_batches")
         db.exec_driver_sql("DROP TABLE policy_printed_clause_anchors")
         if previous == "0006_policy_retrieval":
             db.exec_driver_sql("DROP TABLE policy_refinement_windows")
@@ -453,7 +454,7 @@ def test_previous_head_rebuilds_clause_keys_and_keeps_manifest_and_locators(
         db.exec_driver_sql("UPDATE alembic_version SET version_num=?", (previous,))
     manager = MigrationManager(app.database.settings)
     assert manager.inspect().current_revision == previous
-    assert manager.upgrade_to_head().current_revision == "0008_clause_anchors"
+    assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
     assert retrieval.get_manifest(sealed.id) == sealed
     assert retrieval.index_status(gen.id) == indexed
     assert (

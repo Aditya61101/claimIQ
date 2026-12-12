@@ -1,0 +1,33 @@
+case_id,outcome,net_minor,expenses_minor,amount_minor,required_issue,required_order,review_note
+Q01,CONDITIONAL,136000,136000,107000,,,min(1360;1070)
+Q02,CONDITIONAL,155000,42000|113000,155000,,,1130 plus 420 from distinct providers
+Q03,CONDITIONAL,149000,59000|90000,149000,,,the face is a control total only
+Q04,CONDITIONAL,86000,86000,86000,,,identical bytes charge once
+Q05,UNDETERMINED,,,,POSSIBLE_DUPLICATE,,competing totals with no trusted identity decision
+Q06,CONDITIONAL,194000,194000,194000,,,corrected tariff replaces the provisional bill
+Q07,CONDITIONAL,167000,30000|137000,167000,,,1550 less 180 plus 300
+Q08,CONDITIONAL,97000,97000,97000,,,cash receipt contributes zero economic expense
+Q09,CONDITIONAL,227000,46000|63000|118000,189000,,n1-cap>cap|n2-cap>cap,630 plus 800 plus 460
+Q10,CONDITIONAL,173500,173500,124950,,ded>share|share>cap,(1735 less 265) times 85%
+Q11,CONDITIONAL,173500,173500,120975,,share>ded|ded>cap,1735 times 85% less 265
+Q12,CONDITIONAL,293500,127500|166000,220125,,room-limit>cap|related>cap,1245 plus 1275 times 1245 divided by 1660
+Q13,CONDITIONAL,245000,49000|84000|112000,199000,,group>cap,1500 plus independent 490
+Q14,CONDITIONAL,172500,26500|146000,146000,,exclude>cap,visitor meal excluded from payable amount
+Q15,CONDITIONAL,167000,28000|139000,167000,,,isolation delivery exception retains 280
+Q16,UNDETERMINED,220000,220000,,,,both scenario authorizations withheld
+Q17,UNDETERMINED,58700,58700,,,,budget amount has no authorized scenario basis
+Q18,UNDETERMINED,125000,125000,,UNRESOLVED_FINANCIAL_ORDER,,two noncommuting obligations with no order
+Q19,UNDETERMINED,46800,46800,,FACT_CONFLICT,,admission choice remains open
+Q20,UNDETERMINED,,,,ADJUSTMENT_BASIS_UNRESOLVED,,adjustment inclusion is unknown
+M01,DETERMINATE,187000,187000,142500,,,shared pool binds once
+M02,DETERMINATE,89500,89500,89500,,,individual pool balance exceeds submitted line
+M03,DETERMINATE,76500,76500,0,,,established zero remaining
+M04,PARTIAL,149000,149000,,COVERAGE_HISTORY_INCOMPLETE,,named checkpoint after service sublimit
+M05,UNDETERMINED,98500,98500,,SAME_CLAIM_POSTING_UNRESOLVED,,linked movement treatment is unknown
+M06,UNDETERMINED,153000,153000,,CONTRACTUAL_MATERIAL_GAP,,incorporation requires missing rider
+M07,UNDETERMINED,191000,191000,,SEMANTIC_UNSUPPORTED,,unsupported dynamic prior encounter multiplier
+M08,DETERMINATE,261000,261000,197500,,admit-limit>cap,admission locks original service limit and discharge selects ledger version
+M09,UNDETERMINED,184500,184500,,SEMANTIC_UNSUPPORTED,,separate periods and pools with indivisible charge
+M10,DETERMINATE,226000,226000,158000,,fixture-limit>cap,correct operative 1580 rather than retired 900
+M11,UNDETERMINED,159500,159500,,FACT_CONFLICT,,conflicting discharge leaves benefit trigger open
+M12,DETERMINATE,242500,94500|148000,201500,,providers>cap,single shared provider limit

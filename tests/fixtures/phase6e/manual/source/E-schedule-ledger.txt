@@ -1,0 +1,7 @@
+Schedule and partial ledger / GF-ELM
+Elm Example. Shared inpatient coverage. Currency INR.
+Period 2026-01-01 through 2026-12-31 inclusive.
+Nominal base entitlement INR 8,000.
+A posted INR -700 utilization entry has been located.
+The remaining history cannot be certified through discharge.
+No available balance has been established and rider R-31 is unavailable.

@@ -5,6 +5,9 @@ from typing import TypedDict
 class ErrorCode(StrEnum):
     EVALUATION_EXECUTION_ERROR = "evaluation_execution_error"
     EVALUATION_RECOVERY_REQUIRED = "evaluation_recovery_required"
+    EVALUATION_SNAPSHOT_BUDGET = "evaluation_snapshot_budget"
+    EVALUATION_AUDIT_BUDGET = "evaluation_audit_budget"
+    EVALUATION_ARTIFACT_LIMIT = "evaluation_artifact_limit"
     DOMAIN_INVALID = "domain_invalid"
     NOT_FOUND = "not_found"
     DOMAIN_CONFLICT = "domain_conflict"
@@ -49,6 +52,9 @@ _STORAGE_MESSAGES = {
 _PUBLIC_MESSAGES = {
     ErrorCode.EVALUATION_EXECUTION_ERROR: "ClaimIQ could not execute the evaluation.",
     ErrorCode.EVALUATION_RECOVERY_REQUIRED: "The evaluation needs checkpoint recovery.",
+    ErrorCode.EVALUATION_SNAPSHOT_BUDGET: "The frozen snapshot exceeds its budget.",
+    ErrorCode.EVALUATION_AUDIT_BUDGET: "The audit exceeds its publication budget.",
+    ErrorCode.EVALUATION_ARTIFACT_LIMIT: "An evaluation artifact exceeds its limit.",
     ErrorCode.DOMAIN_INVALID: "The operation violates a ClaimIQ business rule.",
     ErrorCode.NOT_FOUND: "The requested record was not found.",
     ErrorCode.DOMAIN_CONFLICT: "The operation conflicts with the current record state.",

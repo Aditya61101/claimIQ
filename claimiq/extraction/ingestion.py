@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from claimiq.domain.enums import DocumentType
+from claimiq.domain.scalars import SchemaVersionOne as SchemaVersionOne
 from claimiq.extraction.types import (
     MAX_UNIT_BYTES,
     MAX_UNITS,
@@ -24,9 +25,6 @@ from claimiq.storage.local import DocumentCategory
 MAX_COORDINATE = 1_000_000
 
 Position = Annotated[int, Field(strict=True, ge=1, le=MAX_UNITS)]
-SchemaVersionOne = Annotated[
-    int, Field(strict=True, ge=1, le=1, json_schema_extra={"const": 1})
-]
 Key = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_.:-]{1,64}$")]
 Warning = Annotated[str, StringConstraints(min_length=1, max_length=240)]
 ContentText = Annotated[str, StringConstraints(max_length=32_768)]

@@ -17,6 +17,8 @@ from claimiq import __version__
 from claimiq.application import create_application
 from claimiq.core.config import Settings
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
+from claimiq.evaluation.reimbursement.budgets import ArtifactLimit
+from claimiq.evaluation.reimbursement.durable_contracts import WORKFLOW_NAME
 from claimiq.mcp.errors import (
     DeferredValidationError,
     failure,
@@ -64,6 +66,20 @@ class Tool:
             )
             size = len(encoded)
         if self.input_limit is not None and size > self.input_limit:
+            if (
+                self.metadata.name == "start_evaluation"
+                and arguments.get("workflow") == WORKFLOW_NAME
+            ):
+                return tool_error(
+                    ArtifactLimit("start_request", limit_bytes=self.input_limit)
+                )
+            if (
+                self.metadata.name == "submit_task_response"
+                and "reimbursement_response" in arguments
+            ):
+                return tool_error(
+                    ArtifactLimit("reasoning_response", limit_bytes=self.input_limit)
+                )
             return failure(
                 {
                     "code": "domain_invalid",
@@ -98,6 +114,13 @@ class Tool:
             self.output_limit is not None
             and len(text.encode("utf-8")) > self.output_limit
         ):
+            if (
+                isinstance(payload, dict)
+                and payload.get("purpose") == "reimbursement_assessment"
+            ):
+                return tool_error(
+                    ArtifactLimit("projection_page", limit_bytes=self.output_limit)
+                )
             return failure(
                 {
                     "code": "policy_query_limit",

@@ -1,0 +1,7 @@
+Schedule and ledger / GF-DELTA
+Delta Example. Shared inpatient pool. Currency INR.
+Period 2026-01-01 through 2026-12-31 inclusive.
+Base entitlement INR 10,000 in both versions.
+2026-01-22 utilization INR -4,000 for an unrelated episode.
+Complete through 2026-05-10 inclusive.
+The May 8 endorsement carries the same pool and entitlement forward.

@@ -1,0 +1,2 @@
+# C · Reconcile a disputed bill
+Use the attached synthetic account summary, billing annex, cash receipt and discharge summary. Propose an intake plan and ask before writing records. Identify the conflicting episode facts and material invoice ambiguity. Ask me for the actual owner clarification and keep it local to the evaluation. Show the economic expenses and source identities after reconciliation, explaining any amounts that remain withheld. Use published MCP tools and preserve provenance.

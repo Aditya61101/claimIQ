@@ -1,0 +1,13 @@
+Quick intake record / synthetic / INR
+Admission 2026-03-20. Discharge 2026-03-22.
+Final invoice QA-44, complete gross lines
+Observation bay INR 1,320.00
+Portable diagnostics INR 740.00
+Nursing INR 315.00
+Gross INR 2,375.00
+
+Supplied inpatient terms
+Apply the single INR 2,100 stay cap to eligible costs.
+Then subtract an INR 175 admission deductible.
+Then apply a 12% patient co-payment to the remainder.
+Last apply the supplied available coverage of INR 2,000 at discharge.

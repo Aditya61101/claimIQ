@@ -1,10 +1,29 @@
+import json
+
+from pydantic import ValidationError
+
 from claimiq.core.exceptions import ErrorCode
 from claimiq.domain.enums import PolicyVersionType
 from claimiq.domain.money import Money
 from claimiq.evaluation.contracts import EvaluationRecord
+from claimiq.evaluation.reimbursement.budgets import audit_budget
+from claimiq.evaluation.reimbursement.durable_contracts import (
+    PAGE_LIMIT,
+    RECEIPT_LIMIT,
+    SNAPSHOT_LIMIT,
+    WORKFLOW,
+    ReimbursementStart,
+    Submission,
+)
+from claimiq.evaluation.reimbursement.projections import (
+    pending_read,
+    schema_page,
+)
 from claimiq.evaluation.types import EvaluationStatus
 from claimiq.mcp import contracts as c
+from claimiq.mcp.errors import DeferredValidationError
 from claimiq.mcp.workspace import Workspace
+from claimiq.services.common import invalid
 from claimiq.services.contracts import (
     ClaimInput,
     ClaimRecord,
@@ -35,7 +54,26 @@ def _next_step(run: EvaluationRecord) -> c.NextStep:
 
 
 def _view(run: EvaluationRecord) -> c.EvaluationView:
-    return c.EvaluationView(evaluation=run, next_step=_next_step(run))
+    return c.EvaluationView(
+        evaluation=run,
+        next_step=_next_step(run),
+        purpose="reimbursement_assessment"
+        if run.workflow_type == WORKFLOW
+        else "workflow_demonstration",
+        budget_diagnostic=audit_budget(run.error_code),
+    )
+
+
+def _strict(model, payload):
+    try:
+        return model.model_validate_json(json.dumps(payload), strict=True)
+    except ValidationError as exc:
+        raise DeferredValidationError(
+            exc,
+            model.model_json_schema(),
+            "",
+            "Read the versioned contract with get_pending_task and correct the fields.",
+        ) from None
 
 
 def register_tools(tool):
@@ -207,16 +245,24 @@ def register_tools(tool):
             sha256=revision.sha256,
         )
 
-    @tool()
+    @tool(input_limit=SNAPSHOT_LIMIT, output_limit=PAGE_LIMIT)
     def start_evaluation(ws: Workspace, args: c.StartEvaluation) -> c.EvaluationView:
-        """Freeze QUICK excerpts or a MANAGED claim ID into a new demonstration run."""
+        """Start a demo or explicitly select hospitalization_reimbursement@1."""
+        if args.workflow:
+            payload = {"workflow": args.workflow, "request": args.reimbursement}
+            if args.operation_key is not None:
+                payload["operation_key"] = args.operation_key
+            if args.budgets is not None:
+                payload["budgets"] = args.budgets
+            parsed = _strict(ReimbursementStart, payload)
+            return _view(ws.services.evaluations.start(parsed.model_dump(mode="json")))
         return _view(ws.services.evaluations.start(args.request))
 
     @tool(read=True)
     def list_evaluations(
         ws: Workspace, args: c.EvaluationList
     ) -> c.Items[c.EvaluationView]:
-        """Find existing demonstration runs by claim or status before starting again."""
+        """Find existing evaluation runs by claim or lifecycle status."""
         return c.Items(
             items=[_view(run) for run in ws.services.evaluations.list(**dict(args))]
         )
@@ -226,9 +272,15 @@ def register_tools(tool):
         """Read a run's persisted status and next step without advancing it."""
         return _view(ws.services.evaluations.get_status(args.evaluation_id))
 
-    @tool(read=True)
-    def get_pending_task(ws: Workspace, args: c.EvaluationId) -> c.PendingView:
-        """Read the task and frozen excerpts. Use UNKNOWN if support is absent."""
+    @tool(read=True, input_limit=4096, output_limit=PAGE_LIMIT)
+    def get_pending_task(ws: Workspace, args: c.PendingRead) -> c.PendingView | dict:
+        """Read pending work or page the start_schema and response_schema contracts."""
+        if args.section == "start_schema":
+            if args.evaluation_id is not None:
+                raise invalid("Read the start schema without an evaluation identifier.")
+            return schema_page(args.section, args.offset, args.limit)
+        if args.evaluation_id is None:
+            raise invalid("Supply the evaluation identifier.")
         service = ws.services.evaluations
         task = service.get_pending_task(args.evaluation_id)
         view = _view(service.get_status(args.evaluation_id))
@@ -238,14 +290,29 @@ def register_tools(tool):
             task = service.get_pending_task(args.evaluation_id)
             if task is None:
                 view = view.model_copy(update={"next_step": "resume_evaluation"})
+        if task is not None and view.evaluation.workflow_type == WORKFLOW:
+            task = pending_read(
+                service,
+                args.evaluation_id,
+                task,
+                args.section,
+                args.offset,
+                args.limit,
+                args.accounting_preview,
+            )
+        elif args.section != "task":
+            raise invalid("This projection requires a pending reimbursement task.")
         return c.PendingView(**dict(view), task=task)
 
-    @tool(idempotent=True)
+    @tool(idempotent=True, input_limit=RECEIPT_LIMIT, output_limit=PAGE_LIMIT)
     def submit_task_response(ws: Workspace, args: c.SubmitResponse) -> c.EvaluationView:
-        """Submit exact quotes from task evidence. Identical retries are safe."""
+        """Submit a bound reasoning or user response. Identical retries are safe."""
+        response = args.response
+        if args.reimbursement_response is not None:
+            response = _strict(Submission, args.reimbursement_response)
         return _view(
             ws.services.evaluations.submit_response(
-                args.evaluation_id, args.task_id, args.response.model_dump(mode="json")
+                args.evaluation_id, args.task_id, response.model_dump(mode="json")
             )
         )
 
@@ -254,16 +321,26 @@ def register_tools(tool):
         """Explicitly continue an existing run using its persisted checkpoint."""
         return _view(ws.services.evaluations.resume(args.evaluation_id))
 
-    @tool(read=True)
-    def get_evaluation_result(ws: Workspace, args: c.EvaluationId) -> c.ResultView:
-        """Read a completed demonstration result. It contains interpretations only."""
+    @tool(read=True, input_limit=4096, output_limit=PAGE_LIMIT)
+    def get_evaluation_result(ws: Workspace, args: c.ResultRead) -> c.ResultView:
+        """Read a completed result or page immutable reimbursement details."""
         service = ws.services.evaluations
         view = _view(service.get_status(args.evaluation_id))
-        result = (
-            service.get_result(args.evaluation_id)
-            if view.next_step == "get_evaluation_result"
-            else None
-        )
+        result = None
+        if (
+            view.next_step == "get_evaluation_result"
+            and view.evaluation.workflow_type == WORKFLOW
+        ):
+            result = service.get_reimbursement_projection(
+                args.evaluation_id,
+                args.section,
+                args.cursor,
+                args.limit,
+            )
+        elif args.section != "summary" or args.cursor:
+            raise invalid("This projection requires a completed reimbursement result.")
+        elif view.next_step == "get_evaluation_result":
+            result = service.get_result(args.evaluation_id)
         return c.ResultView(**dict(view), result=result)
 
     @tool(destructive=True, idempotent=True)

@@ -1,0 +1,12 @@
+# Domain records and ownership
+
+Confirm the intended record before writing. Reuse existing IDs, and check for a prior commit if a create or publication reply was lost. A policy, period, policy version, pool, person, claim and document revision each have their own identity.
+
+- People and currency. Use `search_people` before `create_person`. Resolve ambiguous identities with the user. Use `list_currencies` or `get_currency` for active currency and precision. Enter monetary amounts in integer minor units where the schema requires them.
+- Policies and periods. Use `search_policies` and `get_policy`. Discover exact period and version IDs via `inspect_policy_retrieval` and inspect a known version with `get_policy_version`. `register_policy` returns policy, initial period and draft IDs. Additional period creation through the application layer has no published MCP tool.
+- Draft configuration. Create a period-owned pool with `create_coverage_pool`. Supply a person ID for an individual pool. Use `configure_policy_draft` for a `member` or `entitlement` change on a draft. Verify person, period, pool, currency and dates. Before `publish_policy_version`, review the exact document revision pins and obtain publication approval.
+- Successors. Use `create_policy_successor_draft` with the exact published predecessor in the period. An `ENDORSEMENT` follows the latest published effective date. A `CORRECTION` retains the predecessor's date. Review the inherited fields and document pins, edit the draft as authorized, and treat publication as a separate action.
+- Claims. Use `search_claims` and `get_claim`. `create_claim` creates a draft for the identified person. `update_claim_facts` supports draft and active claims. An omitted fact preserves it and an explicit null clears it. `associate_claim_period` chooses or clears the period on a draft. Check ownership and covered membership, period and hospitalization facts before `activate_claim`.
+- Documents. `import_document` imports directly into an authorized claim or draft policy version. To associate a managed revision later, use `associate_document` for the latest claim revision or an exact draft policy pin. Check category, target ownership and lifecycle. Published policy pins are historical.
+
+Assessment can use existing records while leaving domain data as recorded. MANAGED evaluation records its own run and evidence. The published MCP surface reads frozen coverage observations for assessment and exposes neither ledger movement writes nor settlement recording.
