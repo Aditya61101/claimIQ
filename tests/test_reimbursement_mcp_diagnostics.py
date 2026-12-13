@@ -21,9 +21,9 @@ def test_nested_and_semantic_rejections_preserve_pending_task(tmp_path):
             identifier = run["evaluation"]["id"]
 
             async def pending():
-                return (
-                    await ok(conn, "get_pending_task", evaluation_id=identifier)
-                )["task"]
+                return (await ok(conn, "get_pending_task", evaluation_id=identifier))[
+                    "task"
+                ]
 
             def arguments(task, answer):
                 return {
