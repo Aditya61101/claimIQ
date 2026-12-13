@@ -395,9 +395,7 @@ def test_history_review_is_read_only_scoped_and_detects_backdated_changes(app):
 
     svc.coverage.record(
         pool.id,
-        utilization(reference="later").model_copy(
-            update={"effective_date": ADMISSION}
-        ),
+        utilization(reference="later").model_copy(update={"effective_date": ADMISSION}),
     )
     assert svc.coverage.review_history(pool.id, MID) == initial
     data = utilization(reference="inside")
