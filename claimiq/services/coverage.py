@@ -1,7 +1,7 @@
 import hashlib
 import json
 from datetime import date
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,6 +17,8 @@ from claimiq.domain.money import MIN_MINOR_AMOUNT, Money
 from claimiq.models import (
     Claim,
     ClaimSettlement,
+    CoverageHistoryAttestation,
+    CoverageHistoryRevision,
     CoveragePool,
     CoveragePoolVersion,
     CoverageTransaction,
@@ -42,6 +44,8 @@ from claimiq.services.contracts import (
     DEFAULT_PAGE,
     CoverageBalance,
     CoverageHistoryReview,
+    HistoryAttestationInput,
+    HistoryAttestationRecord,
     MovementInput,
     MovementRecord,
     Page,
@@ -131,9 +135,13 @@ class CoverageService:
             digest.update(b"\n")
 
         record = PoolRecord.model_validate(pool)
+        state = session.get(CoverageHistoryRevision, pool.id)
+        active_id = state.active_attestation_id if state else None
         feed(
             {
-                "format": "claimiq.coverage-history-review.v1",
+                "format": "claimiq.coverage-history-review.v2",
+                "generation": str(state.revision_id) if state else None,
+                "active_attestation": str(active_id) if active_id else None,
                 "pool": record.model_dump(mode="json"),
                 "currency": period.currency_code,
                 "period_start": period.start_date.isoformat(),
@@ -161,6 +169,7 @@ class CoverageService:
             movement_count=count,
             movements_total=Money(total, period.currency_code),
             review_digest=digest.hexdigest(),
+            active_attestation_id=active_id,
         )
 
     def review_history(self, pool_id: UUID, cutoff: date) -> CoverageHistoryReview:
@@ -169,6 +178,75 @@ class CoverageService:
             pool = require(session, CoveragePool, pool_id)
             period = require(session, PolicyPeriod, pool.policy_period_id)
             return self._history_review(session, pool, period, cutoff)
+
+    @staticmethod
+    def _advance_history(
+        session: Session, pool_id: UUID, active_id: UUID | None
+    ) -> None:
+        state = session.get(CoverageHistoryRevision, pool_id)
+        if state is None:
+            session.add(
+                CoverageHistoryRevision(
+                    coverage_pool_id=pool_id,
+                    revision_id=uuid4(),
+                    active_attestation_id=active_id,
+                )
+            )
+        else:
+            state.revision_id = uuid4()
+            state.active_attestation_id = active_id
+
+    def attest_history(
+        self, pool_id: UUID, data: HistoryAttestationInput
+    ) -> HistoryAttestationRecord:
+        """Record a user-confirmed assertion, never an inferred completeness fact."""
+        if data.confirmed is not True:
+            raise invalid("A history attestation needs explicit user confirmation.")
+        if not data.basis.strip() or chr(0) in data.basis:
+            raise invalid("A history attestation needs a valid assertion basis.")
+        with self._context.operation(write=True) as session:
+            pool = require(session, CoveragePool, pool_id)
+            values = data.model_dump(exclude={"operation_id", "confirmed"})
+            previous = session.get(CoverageHistoryAttestation, data.operation_id)
+            if previous is not None:
+                if previous.coverage_pool_id != pool.id or any(
+                    getattr(previous, key) != value for key, value in values.items()
+                ):
+                    raise conflict("The attestation operation has different inputs.")
+                return HistoryAttestationRecord.model_validate(previous)
+
+            period = require(session, PolicyPeriod, pool.policy_period_id)
+            if period.currency_code != data.currency_code:
+                raise invalid("The supplied currency differs from the pool currency.")
+            review = self._history_review(session, pool, period, data.cutoff)
+            if review.review_digest != data.review_digest:
+                raise conflict("Coverage history changed; review it again.")
+            receipt = insert(
+                session,
+                CoverageHistoryAttestation(
+                    id=data.operation_id, coverage_pool_id=pool.id, **values
+                ),
+            )
+            pool.history_status = CoverageHistoryStatus.COMPLETE
+            pool.history_as_of_date = data.cutoff
+            self._advance_history(session, pool.id, receipt.id)
+            session.flush()
+            return HistoryAttestationRecord.model_validate(receipt)
+
+    @staticmethod
+    def _invalidate_history(
+        session: Session, pool: CoveragePool, effective_date: date
+    ) -> None:
+        state = session.get(CoverageHistoryRevision, pool.id)
+        if state is None or state.active_attestation_id is None:
+            return
+        receipt = require(
+            session, CoverageHistoryAttestation, state.active_attestation_id
+        )
+        if effective_date <= receipt.cutoff:
+            pool.history_status = CoverageHistoryStatus.UNKNOWN
+            pool.history_as_of_date = None
+            CoverageService._advance_history(session, pool.id, None)
 
     def set_history(
         self,
@@ -188,6 +266,8 @@ class CoverageService:
                 )
             pool.history_status = status
             pool.history_as_of_date = as_of
+            # Legacy writes cannot preserve or manufacture reviewed provenance.
+            self._advance_history(session, pool.id, None)
             session.flush()
             return PoolRecord.model_validate(pool)
 
@@ -369,6 +449,8 @@ class CoverageService:
                 **data.model_dump(),
             ),
         )
+        self._invalidate_history(session, pool, data.effective_date)
+        session.flush()
         return MovementRecord.model_validate(row)
 
     def record(

@@ -131,3 +131,40 @@ outdated and upgradable. The next service change must bind reviews to the
 generation, enforce exact retry and user approval, and rotate the generation
 on relevant writes. The receipt table has no public write API yet; immutability
 is a service contract, not protection against arbitrary SQL writers.
+
+## Fourth step: transactional user-reported attestations
+
+The service now accepts a stable operation UUID, exact currency and cutoff,
+review digest, nonblank bounded basis and explicit confirmation. It
+recomputes the v2 review under BEGIN IMMEDIATE before inserting a new
+receipt. Review v2 includes the current generation and active receipt ID
+so legacy history changes cannot silently reuse an old review after an ABA
+transition. Pre-v2 review tokens must be regenerated. Exact retry of a
+confirmed request returns the immutable receipt without reactivating it.
+Conflicting reuse of an operation UUID fails.
+
+A new movement or reversal within the active receipt cutoff atomically
+clears the active pointer, rotates the generation and marks the live
+history UNKNOWN. Later movements and exact movement retries do not
+invalidate that receipt. Invalidation is conservative for the entire
+assertion, even when only a portion of its history changed.
+
+Legacy set_history remains callable and retains its status semantics, but
+any use clears reviewed provenance and rotates the generation. Legacy
+completeness is therefore not a reviewed attestation. A reviewed receipt
+is explicitly user-reported; confirmation is a service input, not proof
+of the caller's real-world authority. No host mutation is exposed and
+existing snapshots still lack reviewed provenance. The next step is to
+freeze the receipt into evaluation inputs and distinguish legacy assertions
+in financial consumers before exposing a sharing-gated MCP action.
+
+## Pre-push regression checklist
+
+The 0010 migration exposed missed checks in earlier commits. For every
+future schema change, check the exact ORM/SQL schema match, migration
+inspector branches, installed-wheel SQL resources and metadata counts,
+all current-head assertions, and historical fixtures that synthesize old
+schemas by dropping newer tables. Drop dependent tables before referenced
+tables; retain strict drift rejection. For every Python change run Ruff
+format and lint plus relevant tests before push when the environment
+permits. Do not report unavailable checks as successful.

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from threading import Barrier, Event
+from uuid import uuid4
 
 import pytest
 from claimiq.application import create_application
@@ -33,6 +34,7 @@ from claimiq.services.contracts import (
     ClaimFacts,
     ClaimInput,
     DocumentInput,
+    HistoryAttestationInput,
     MemberInput,
     MovementInput,
     Page,
@@ -425,6 +427,120 @@ def test_history_review_is_read_only_scoped_and_detects_backdated_changes(app):
     svc.coverage.set_history(pool.id, CoverageHistoryStatus.PARTIAL, as_of=MID)
     updated_review = svc.coverage.review_history(pool.id, MID)
     assert updated_review.review_digest != reversed_review.review_digest
+
+
+def history_input(review):
+    return HistoryAttestationInput(
+        operation_id=uuid4(),
+        currency_code=review.currency_code,
+        cutoff=review.cutoff,
+        review_digest=review.review_digest,
+        basis="User reviewed all movements through the cutoff.",
+        confirmed=True,
+    )
+
+
+def test_reviewed_history_confirmation_retry_and_invalidation(app):
+    svc = app.services
+    coverage = svc.coverage
+    _, reg, pool = published_policy(svc, "KWD")
+    movement = utilization(reference="original")
+    original = coverage.record(pool.id, movement)
+    review = coverage.review_history(pool.id, MID)
+    data = history_input(review)
+    with pytest.raises(DomainError) as missing:
+        coverage.attest_history(pool.id, data.model_copy(update={"confirmed": False}))
+    assert missing.value.code is ErrorCode.DOMAIN_INVALID
+    with pytest.raises(DomainError) as wrong:
+        wrong_currency = data.model_copy(update={"currency_code": "INR"})
+        coverage.attest_history(pool.id, wrong_currency)
+    assert wrong.value.code is ErrorCode.DOMAIN_INVALID
+    assert coverage.review_history(pool.id, MID) == review
+
+    receipt = coverage.attest_history(pool.id, data)
+    assert receipt.id == data.operation_id
+    assert receipt.review_digest == review.review_digest
+    assert coverage.attest_history(pool.id, data) == receipt
+    assert coverage.balance(pool.id, reg.version.id, MID).history_complete_as_of
+    current = coverage.review_history(pool.id, MID)
+    assert current.active_attestation_id == receipt.id
+    retried = coverage.record(
+        pool.id, movement, retry_existing=True, expected_currency="KWD"
+    )
+    assert retried == original
+    assert coverage.review_history(pool.id, MID) == current
+
+    late = utilization(reference="later")
+    late = late.model_copy(update={"effective_date": ADMISSION})
+    coverage.record(pool.id, late)
+    assert coverage.review_history(pool.id, MID) == current
+    later_balance = coverage.balance(pool.id, reg.version.id, ADMISSION)
+    assert not later_balance.history_complete_as_of
+
+    coverage.reverse(
+        original.id, effective_date=MID, source_type=SourceType.USER_REPORTED
+    )
+    invalidated = coverage.review_history(pool.id, MID)
+    assert invalidated.active_attestation_id is None
+    assert invalidated.pool.history_status is CoverageHistoryStatus.UNKNOWN
+    assert invalidated.pool.history_as_of_date is None
+    assert not coverage.balance(pool.id, reg.version.id, MID).history_complete_as_of
+    assert coverage.attest_history(pool.id, data) == receipt
+    assert coverage.review_history(pool.id, MID) == invalidated
+    with pytest.raises(DomainError) as conflict_error:
+        coverage.attest_history(pool.id, data.model_copy(update={"basis": "Changed"}))
+    assert conflict_error.value.code is ErrorCode.DOMAIN_CONFLICT
+
+
+def test_history_attestation_rejects_stale_review_and_legacy_aba(app):
+    coverage = app.services.coverage
+    _, _, pool = published_policy(app.services)
+    review = coverage.review_history(pool.id, MID)
+    data = history_input(review)
+    coverage.set_history(pool.id, CoverageHistoryStatus.PARTIAL, as_of=MID)
+    coverage.set_history(pool.id, CoverageHistoryStatus.UNKNOWN)
+    current = coverage.review_history(pool.id, MID)
+    assert current.pool == review.pool
+    assert current.review_digest != review.review_digest
+    with pytest.raises(DomainError) as stale:
+        coverage.attest_history(pool.id, data)
+    assert stale.value.code is ErrorCode.DOMAIN_CONFLICT
+
+    data = history_input(current)
+    coverage.record(pool.id, utilization())
+    with pytest.raises(DomainError) as stale:
+        coverage.attest_history(pool.id, data)
+    assert stale.value.code is ErrorCode.DOMAIN_CONFLICT
+    reviewed = coverage.review_history(pool.id, MID)
+    receipt = coverage.attest_history(pool.id, history_input(reviewed))
+    assert coverage.review_history(pool.id, MID).active_attestation_id == receipt.id
+    coverage.record(pool.id, utilization())
+    invalidated = coverage.review_history(pool.id, MID)
+    assert invalidated.active_attestation_id is None
+    assert invalidated.pool.history_status is CoverageHistoryStatus.UNKNOWN
+    coverage.attest_history(pool.id, history_input(invalidated))
+
+    coverage.set_history(pool.id, CoverageHistoryStatus.COMPLETE, as_of=MID)
+    legacy = coverage.review_history(pool.id, MID)
+    assert legacy.active_attestation_id is None
+    assert legacy.pool.history_status is CoverageHistoryStatus.COMPLETE
+
+
+def test_concurrent_history_attestation_retries_are_exact(app):
+    coverage = app.services.coverage
+    _, _, pool = published_policy(app.services)
+    data = history_input(coverage.review_history(pool.id, MID))
+    barrier = Barrier(2)
+
+    def attest():
+        barrier.wait(timeout=10)
+        return coverage.attest_history(pool.id, data)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        jobs = [workers.submit(attest) for _ in range(2)]
+        first, second = [job.result(timeout=20) for job in jobs]
+    assert first == second
+    assert coverage.review_history(pool.id, MID).active_attestation_id == first.id
 
 
 def test_explicit_ledger_retry_requires_exact_reference_and_currency(app):

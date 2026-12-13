@@ -322,6 +322,27 @@ class PolicyAssociation(Record):
     is_insured_member: bool
 
 
+class HistoryAttestationInput(Input):
+    operation_id: UUID
+    currency_code: Code
+    cutoff: date
+    review_digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    basis: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+    confirmed: bool = Field(strict=True)
+
+
+class HistoryAttestationRecord(Record):
+    id: UUID
+    coverage_pool_id: UUID
+    currency_code: str
+    cutoff: date
+    review_digest: str
+    basis: str
+    created_at: datetime
+
+
 class CoverageHistoryReview(Record):
     pool: PoolRecord
     currency_code: str
@@ -329,6 +350,7 @@ class CoverageHistoryReview(Record):
     movement_count: int
     movements_total: Money
     review_digest: str
+    active_attestation_id: UUID | None
 
 
 class CoverageBalance(Record):
