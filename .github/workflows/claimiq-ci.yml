@@ -1,0 +1,82 @@
+name: ClaimIQ CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/mcp-integration
+      - 'fix/claimiq-*'
+  pull_request:
+    branches:
+      - main
+      - feature/mcp-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claimiq-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install 3.13
+          uv sync --locked --python 3.13
+      - name: Runtime versions
+        run: uv run --no-sync python -c "import sys, sqlite3; print(sys.version); print(sqlite3.sqlite_version)"
+      - name: Install OCR engine (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - name: Lint
+        run: uv run --no-sync ruff check claimiq tests
+      - name: Formatting
+        run: uv run --no-sync ruff format --check claimiq tests
+      - name: Test suite
+        run: uv run --no-sync pytest
+
+  installed-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/claimiq-installed
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install locked dependencies outside the checkout
+        run: |
+          uv python install 3.13
+          uv sync --locked --no-editable --python 3.13
+      - name: Install OCR engine
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - name: Build and install wheel
+        shell: bash
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/claimiq-dist"
+          uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" --no-deps --reinstall "$RUNNER_TEMP"/claimiq-dist/*.whl
+      - name: Installed wheel and MCP smoke tests
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          for script in installed_wheel_smoke.py installed_mcp_smoke.py installed_policy_mcp_smoke.py installed_policy_refinement_smoke.py installed_reimbursement_mcp_smoke.py; do
+            "$UV_PROJECT_ENVIRONMENT/bin/python" "$GITHUB_WORKSPACE/tests/$script"
+          done
