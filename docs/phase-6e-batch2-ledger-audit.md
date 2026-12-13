@@ -210,3 +210,21 @@ posting their intended movements. The regression matrix retains a
 legacy-unverified case and exercises old-format accounting and re-review
 after invalidation. Direct legacy balance/setter compatibility remains
 unchanged; the reviewed requirement applies to newly frozen evaluations.
+
+## Seventh step: schema and migration registry audit
+
+The inspector previously repeated revision membership lists for every
+additive migration. A missed membership entry could mark a valid schema
+incompatible. The ordered schema-stage registry now determines cumulative
+relational definitions and the FTS requirement from one revision level.
+The currency seed remains data-only. The inspector still compares the
+exact expected table set and required SQL definitions, including FTS
+virtual/shadow types for full inspection; relational-only replay retains
+its existing FTS exclusion. There is no new schema revision or relaxed
+drift check.
+
+The migration matrix builds each supported predecessor using Alembic,
+verifies OUTDATED, and upgrades to the current head. Existing installed
+wheel and historical data-preservation tests remain in place. Future
+schema revisions must extend the registry and migration matrix in addition
+to the earlier pre-push checklist.

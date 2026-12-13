@@ -30,6 +30,24 @@ from claimiq.migrations.versions import r0010_coverage_history as history_schema
 from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
 
 _UPGRADABLE_TABLES = frozenset(TABLES)
+# The currency seed is data-only; subsequent stages extend the relational schema.
+_SCHEMA_STAGES = (
+    evaluation_schema,
+    extraction_schema,
+    chunk_schema,
+    retrieval_schema,
+    context_schema,
+    anchor_schema,
+    reimbursement_schema,
+    history_schema,
+)
+_SCHEMA_LEVEL = {
+    "0001_initial_schema": 0,
+    "0002_currency_reference": 0,
+    **{stage.revision: i for i, stage in enumerate(_SCHEMA_STAGES, start=1)},
+}
+_FTS_LEVEL = _SCHEMA_LEVEL[retrieval_schema.revision]
+
 # Alembic's environment and operation proxies are module-scoped.
 _ALEMBIC_COMMAND_LOCK = Lock()
 
@@ -142,75 +160,24 @@ class MigrationManager:
         definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
         expected_tables = _UPGRADABLE_TABLES
         expected_definitions = schema_statements()
-        if revision in {
-            evaluation_schema.revision,
-            extraction_schema.revision,
-            chunk_schema.revision,
-            retrieval_schema.revision,
-            context_schema.revision,
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(evaluation_schema.TABLES)
-            expected_definitions += evaluation_schema.schema_statements()
-        elif revision not in {"0001_initial_schema", "0002_currency_reference"}:
+        level = _SCHEMA_LEVEL.get(revision)
+        if level is None:
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
-        if revision in {
-            extraction_schema.revision,
-            chunk_schema.revision,
-            retrieval_schema.revision,
-            context_schema.revision,
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(extraction_schema.TABLES)
-            expected_definitions += extraction_schema.schema_statements()
-        if revision in {
-            chunk_schema.revision,
-            retrieval_schema.revision,
-            context_schema.revision,
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(chunk_schema.TABLES)
-            expected_definitions += chunk_schema.schema_statements()
+        for stage in _SCHEMA_STAGES[:level]:
+            expected_tables = expected_tables.union(stage.TABLES)
+            stage_definitions = stage.schema_statements()
+            if stage is retrieval_schema and not include_fts:
+                # Exact evidence replay uses relational records and source anchors.
+                stage_definitions = tuple(
+                    definition
+                    for definition in stage_definitions
+                    if not definition.startswith("CREATE VIRTUAL TABLE ")
+                )
+            expected_definitions += stage_definitions
         virtual_tables = ()
         shadow_tables = ()
-        if revision in {
-            context_schema.revision,
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(context_schema.TABLES)
-            expected_definitions += context_schema.schema_statements()
-        if revision in {reimbursement_schema.revision, history_schema.revision}:
-            expected_tables = expected_tables.union(reimbursement_schema.TABLES)
-            expected_definitions += reimbursement_schema.schema_statements()
-        if revision == history_schema.revision:
-            expected_tables = expected_tables.union(history_schema.TABLES)
-            expected_definitions += history_schema.schema_statements()
-        if revision in {
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(anchor_schema.TABLES)
-            expected_definitions += anchor_schema.schema_statements()
-        if revision in {
-            retrieval_schema.revision,
-            context_schema.revision,
-            anchor_schema.revision,
-            reimbursement_schema.revision,
-            history_schema.revision,
-        }:
-            expected_tables = expected_tables.union(retrieval_schema.TABLES)
-            stage_definitions = retrieval_schema.schema_statements()
+        if level >= _FTS_LEVEL:
             if include_fts:
-                expected_definitions += stage_definitions
                 expected_definitions += tuple(retrieval_schema.SHADOW_DDL.values())
                 kinds = dict(
                     connection.exec_driver_sql(
@@ -227,13 +194,7 @@ class MigrationManager:
                 ):
                     return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
             else:
-                # Exact evidence replay uses relational records and source anchors.
                 tables = tables - retrieval_schema.INTERNAL_TABLES
-                expected_definitions += tuple(
-                    definition
-                    for definition in stage_definitions
-                    if not definition.startswith("CREATE VIRTUAL TABLE ")
-                )
         if tables != expected_tables.union(
             virtual_tables, shadow_tables
         ) or not definitions.issuperset(expected_definitions):
@@ -299,13 +260,10 @@ class MigrationManager:
             with _quiet_migration_progress():
                 initial = self._inspect_readonly(head, known)
                 self._require_compatible(initial)
-                if initial.upgrade_required and head in {
-                    retrieval_schema.revision,
-                    context_schema.revision,
-                    anchor_schema.revision,
-                    reimbursement_schema.revision,
-                    history_schema.revision,
-                }:
+                if (
+                    initial.upgrade_required
+                    and _SCHEMA_LEVEL.get(head, -1) >= _FTS_LEVEL
+                ):
                     require_fts5()
                 with closing(Database(self.settings)) as database:
                     database.initialize()

@@ -107,6 +107,36 @@ def test_package_imports_and_head_inspection_leave_workspace_absent(settings):
     assert not settings.data_dir.exists()
 
 
+@pytest.mark.parametrize(
+    "revision",
+    [
+        INITIAL,
+        "0002_currency_reference",
+        PHASE_THREE,
+        PHASE_FOUR,
+        PHASE_FIVE_B,
+        PHASE_FIVE_C,
+        "0007_policy_context",
+        "0008_clause_anchors",
+        "0009_evaluation_evidence",
+    ],
+)
+def test_every_historical_revision_upgrades_without_schema_drift(
+    settings, manager, revision
+):
+    run_dev_revision(settings, command.upgrade, revision)
+    before = manager.inspect()
+    assert before.current_revision == revision
+    assert before.status is SchemaStatus.OUTDATED
+    assert before.upgrade_required
+    after = manager.upgrade_to_head()
+    assert after.current_revision == HEAD
+    assert after.status is SchemaStatus.CURRENT
+    assert set(after.domain_tables) == set(Base.metadata.tables)
+    assert set(before.domain_tables).issubset(after.domain_tables)
+    assert manager.inspect() == after
+
+
 def test_initial_upgrade_current_and_repeat_preserve_data(settings, manager):
     assert manager.get_head_revision() == HEAD
     initial = manager.inspect()
