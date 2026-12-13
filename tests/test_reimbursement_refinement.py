@@ -46,8 +46,10 @@ def app(tmp_path):
         yield running
 
 
-def managed(app, tmp_path, complete=True):
-    _, claim, _, pool, _, _, _ = _policy_entities(app, tmp_path, complete=True)
+def managed(app, tmp_path, complete=True, *, wording_text=None):
+    _, claim, _, pool, _, _, _ = _policy_entities(
+        app, tmp_path, complete=True, wording_text=wording_text
+    )
     _, _, raw = _bill(app, tmp_path, claim, complete=True)
     if complete:
         app.services.coverage.set_history(pool.id, "COMPLETE", as_of=date(2026, 12, 31))
@@ -184,6 +186,82 @@ def test_claim_wide_support_uses_frozen_calculator_version(
 
     # Reopen with the current default and an empty result proof cache.
     monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 2)
+    with create_application(Settings(data_dir=tmp_path / "refinement")) as reopened:
+        assert reopened.services.evaluations.get_result(run.id) == audit
+
+
+@pytest.mark.parametrize(
+    "missing_support",
+    [None, "eligibility", "financial_completeness", "material"],
+)
+def test_supported_prefix_with_unknown_coverage(app, tmp_path, missing_support):
+    service, run, task, refs, query = managed(
+        app,
+        tmp_path,
+        complete=False,
+        wording_text=(
+            "Hospitalization and room rent are covered. Apply an INR 80.00 "
+            "limit per stay before applying the available coverage recorded "
+            "at July 1, 2026."
+        ),
+    )
+    checked = preview(service, run, query)
+    assert checked["observation"]["available"] is None
+    payload = assessment(
+        task,
+        checked["observation"]["id"],
+        claim_ref=refs["STRUCTURED"],
+        policy_ref=refs["POLICY"],
+        scope=query["scope"],
+        accounting=checked["selection"],
+    )
+    data = payload["response"]["data"]
+    cap = data["proposals"][0]
+    data["proposals"].insert(
+        0,
+        {
+            "id": "benefit-limit",
+            "kind": "MONEY_LIMIT",
+            "obligation": "per-stay-limit",
+            "event": "stay",
+            "targets": cap["targets"],
+            "basis": "CURRENT_ELIGIBLE",
+            "claim_evidence": [refs["STRUCTURED"]],
+            "policy_evidence": [refs["POLICY"]],
+            "amount": money(8000),
+        },
+    )
+    data["precedence"] = [
+        {
+            "before": "benefit-limit",
+            "after": "cap",
+            "evidence": [refs["POLICY"]],
+        }
+    ]
+    if missing_support == "eligibility":
+        assert data["findings"][0]["subject"] == "HOSPITALIZATION"
+        data["findings"].pop(0)
+    elif missing_support == "financial_completeness":
+        assert data["findings"][1]["subject"] == "FINANCIAL_COMPLETENESS"
+        data["findings"].pop(1)
+    elif missing_support == "material":
+        data["material"] = []
+    assert submit(service, run, task, payload).status == EvaluationStatus.COMPLETED
+    audit = service.get_result(run.id)
+    result = audit.assessment
+    assert "established_amount" not in result.model_dump()
+    assert audit.calculations[0].trace.mathematical_total is None
+    assert any(
+        item.issue.code == "COVERAGE_HISTORY_INCOMPLETE" for item in result.blockers
+    )
+    if missing_support is None:
+        assert result.outcome == "PARTIAL"
+        assert [step.operation_id for step in result.steps] == ["benefit-limit"]
+        assert result.checkpoints[0].basis.model_dump(mode="json") == money(8000)
+    else:
+        assert result.outcome == "UNDETERMINED"
+        assert not audit.calculations[0].trace.steps
+
     with create_application(Settings(data_dir=tmp_path / "refinement")) as reopened:
         assert reopened.services.evaluations.get_result(run.id) == audit
 

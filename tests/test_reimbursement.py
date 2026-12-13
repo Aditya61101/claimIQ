@@ -586,7 +586,7 @@ def _raw_anchor(app, extraction):
         return EvidenceAnchor(unit_id=row.unit_id, segment_id=row.id)
 
 
-def _policy_entities(app, tmp_path, *, complete=False):
+def _policy_entities(app, tmp_path, *, complete=False, wording_text=None):
     svc = app.services
     person = svc.people.create(PersonInput(full_name="Synthetic member"))
     policy = svc.policies.register(
@@ -620,6 +620,8 @@ def _policy_entities(app, tmp_path, *, complete=False):
         if complete
         else "Room rent is INR 100.00 per day. Read the rider."
     )
+    if wording_text is not None:
+        text = wording_text
     path = tmp_path / "wording.txt"
     path.write_text(text)
     wording = svc.documents.import_policy(

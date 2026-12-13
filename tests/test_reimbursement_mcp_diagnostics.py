@@ -155,6 +155,8 @@ def test_compiler_structure_rejected_before_acceptance(tmp_path):
                 "economic_occurrence_dependency_conflict",
                 "named_basis_target_mismatch",
                 "classification_expense_target_required",
+                "ambiguous_economic_occurrence",
+                "conflicting_financial_completeness",
             ):
                 invalid = deepcopy(valid)
                 data = invalid["response"]["data"]
@@ -178,6 +180,55 @@ def test_compiler_structure_rejected_before_acceptance(tmp_path):
                             "patient_share": {"numerator": 1, "denominator": 10},
                             "policy_evidence": ["terms"],
                             "claim_evidence": ["invoice"],
+                        }
+                    )
+                elif category == "ambiguous_economic_occurrence":
+                    common = {
+                        "event": "stay",
+                        "targets": cap["targets"],
+                        "basis": "CURRENT_ELIGIBLE",
+                        "policy_evidence": ["terms"],
+                        "claim_evidence": ["invoice"],
+                    }
+                    data["proposals"].extend(
+                        [
+                            {
+                                **common,
+                                "id": "a-deductible",
+                                "kind": "DEDUCTIBLE",
+                                "obligation": "first-obligation",
+                                "occurrence": "CLAIM",
+                                "amount": {
+                                    "amount_minor": 1001,
+                                    "currency_code": "INR",
+                                },
+                            },
+                            {
+                                **common,
+                                "id": "b-share",
+                                "kind": "COPAY",
+                                "obligation": "second-obligation",
+                                "patient_share": {"numerator": 1, "denominator": 10},
+                            },
+                            {
+                                **common,
+                                "id": "c-share",
+                                "kind": "COPAY",
+                                "obligation": "first-obligation",
+                                "patient_share": {"numerator": 1, "denominator": 10},
+                            },
+                        ]
+                    )
+                elif category == "conflicting_financial_completeness":
+                    data["findings"].append(
+                        {
+                            "id": "incomplete-terms",
+                            "subject": "FINANCIAL_COMPLETENESS",
+                            "status": "ESTABLISHED",
+                            "targets": ["claim"],
+                            "evidence": ["terms"],
+                            "applies": False,
+                            "conclusion": "The financial terms are incomplete.",
                         }
                     )
                 else:

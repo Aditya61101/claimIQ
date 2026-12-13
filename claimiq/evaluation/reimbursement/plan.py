@@ -192,7 +192,7 @@ def _signature(rule):
     return rule.model_dump(mode="json", exclude=ignored), tuple(sorted(rule.targets))
 
 
-def _canonical_rules(policy):
+def _canonical_rules(policy, *, reject_ambiguous_identity=False):
     proposals = index(policy.proposals, lambda item: item.id)
     for item in proposals.values():
         if set(item.depends_on) - proposals.keys():
@@ -221,7 +221,22 @@ def _canonical_rules(policy):
             tuple(sorted(set(rule.policy_evidence))),
             stable_id("effect", effect, targets),
         )
-        candidate = by_occurrence.get(key) or cited.get(citation_key)
+        occurrence_match = by_occurrence.get(key)
+        citation_match = cited.get(citation_key)
+        if (
+            reject_ambiguous_identity
+            and occurrence_match
+            and citation_match
+            and occurrence_match != citation_match
+        ):
+            raise RuleViolation(
+                "ambiguous_economic_occurrence",
+                "proposals",
+                "Reconcile overlapping occurrence and citation identities. "
+                "Use one consistent proposal per economic obligation, or "
+                "describe the ambiguity as unresolved.",
+            )
+        candidate = occurrence_match or citation_match
         representative = candidate or rule.id
         aliases[rule.id] = representative
         by_occurrence[key] = representative
@@ -272,7 +287,22 @@ def validate_financial_structure(
     or requiring that uncertain contractual findings become determinate.
     """
     expenses = {item.id for item in claim.expenses}
+    completeness = {True: set(), False: set()}
     for i, finding in enumerate(response.findings):
+        if (
+            finding.subject == "FINANCIAL_COMPLETENESS"
+            and finding.status == "ESTABLISHED"
+            and finding.applies is not None
+        ):
+            scope = expense_targets(finding.targets, expenses)
+            if scope & completeness[not finding.applies]:
+                raise RuleViolation(
+                    "conflicting_financial_completeness",
+                    f"findings[{i}]",
+                    "Do not assert both complete and incomplete financial terms "
+                    "for the same expenses. Represent the conflict explicitly.",
+                )
+            completeness[finding.applies].update(scope)
         if (
             finding.subject == "CLASSIFICATION"
             and finding.status == "ESTABLISHED"
@@ -286,7 +316,9 @@ def validate_financial_structure(
             )
 
     try:
-        rules, _, edges, _, _ = _canonical_rules(response)
+        rules, _, edges, _, _ = _canonical_rules(
+            response, reject_ambiguous_identity=True
+        )
         _ordered_keys(
             {key: edges[key] | set(rule.depends_on) for key, rule in rules.items()}
         )
