@@ -265,3 +265,49 @@ against an adversary who can rewrite the whole workspace.
 
 Final Batch 2 acceptance still requires green CI and the Phase 6E synthetic
 reference harness. No host-facing mutations have been introduced.
+
+## Batch 2 acceptance checkpoint
+
+The branch at 051ca48 passed GitHub Actions run 49128977019: Windows
+(535 tests), Ubuntu, lint, formatting and installed-wheel/MCP checks.
+The cross-pool isolation fixture now uses an individual pool alongside a
+shared pool, consistent with the schema's ownership constraints.
+
+The independent 32-case synthetic reference harness is now a CI
+installed-package regression gate. It retains the owner's arithmetic and
+fact expectations unchanged and compares per-case check coverage and
+failures against the committed refined-controlled report. It rejects
+missing cases, new failures and changes to domain state, including both
+attestation tables. The report remains an artifact even on failure.
+Q19 and M11 previously disagreed on reconciled_net when dates conflict:
+the known expense subtotal is retained, but the final reconciled total
+is unresolved. These existing discrepancies are not silently reclassified
+as passing. M10's mechanically accepted incorrect interpretation remains
+a separate host-semantic limitation; replay is not semantic certification.
+Fresh CI reference results are required before closing this checkpoint.
+
+## Deferred extension: multi-fund coverage
+
+Current uniqueness indexes allow one shared pool per period and one
+individual pool per person per period. PolicyMember selects one
+versioned entitlement. This is a deliberately narrow managed-accounting
+model, not a universal insurance architecture. Additional independent
+funds cannot be represented by increasing the primary sum insured or
+treating sublimits as separate additive coverage.
+
+Before Phase 6E final acceptance, design a dedicated multi-pool milestone:
+stable pool identities within each period, independent versioned
+entitlements, many-to-many membership assignments and evidence-backed
+benefit funding and priority rules. Preserve per-pool movements,
+attestations, historical membership, and frozen evaluation replay.
+Distinguish independent funds from overlapping sublimits and conditional
+restoration. Never aggregate balances merely because a member can access
+multiple funds. Require explicit contractual selection, allocation and
+double-counting safeguards; unsupported funding structures remain
+unresolved. Introduce a migration and version-aware calculation contract
+only after these semantics and acceptance cases are specified. Do not
+remove either existing uniqueness index in isolation.
+
+This extension is a separate architecture milestone, not a claim that
+Batch 2 already supports multiple independent shared pools. No host
+coverage mutation or new schema is introduced by the acceptance gate.

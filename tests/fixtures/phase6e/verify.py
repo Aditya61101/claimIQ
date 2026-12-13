@@ -265,17 +265,19 @@ def journal(settings, identifier):
 
 
 def domain_state(settings):
-    names = (
-        "coverage_transactions",
-        "claim_settlements",
-        "coverage_pools",
-        "coverage_pool_versions",
-        "claims",
-    )
+    tables = {
+        "coverage_transactions": "id",
+        "claim_settlements": "id",
+        "coverage_pools": "id",
+        "coverage_pool_versions": "id",
+        "claims": "id",
+        "coverage_history_attestations": "id",
+        "coverage_history_revisions": "coverage_pool_id",
+    }
     with closing(sqlite3.connect(settings.database_path)) as conn:
         return {
-            name: conn.execute(f"SELECT * FROM {name} ORDER BY id").fetchall()
-            for name in names
+            name: conn.execute(f"SELECT * FROM {name} ORDER BY {key}").fetchall()
+            for name, key in tables.items()
         }
 
 
@@ -409,11 +411,35 @@ def checks(case, recorded, stored, oracle, expected_lines, prepared):
     }
 
 
+def regression_failures(report, baseline):
+    """Keep the independent oracle intact and reject new controlled failures."""
+    failures = []
+    expected = {row["id"]: row for row in baseline["cases"]}
+    actual = {row["id"]: row for row in report["cases"]}
+    if (
+        set(actual) != set(expected)
+        or len(report["cases"]) != len(expected)
+        or not report["domain_unchanged"]
+    ):
+        failures.append("Case coverage or domain immutability regressed.")
+    for key in sorted(expected.keys() & actual.keys()):
+        prior, current = expected[key], actual[key]
+        if set(current["checks"]) != set(prior["checks"]):
+            failures.append(f"{key}: check coverage changed.")
+        new_failures = set(current["failures"]) - set(prior["failures"])
+        if new_failures:
+            failures.append(f"{key}: {', '.join(sorted(new_failures))}")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--only", nargs="*")
+    parser.add_argument("--check-regressions", action="store_true")
     args = parser.parse_args()
+    if args.check_regressions and args.only:
+        parser.error("--check-regressions requires the full reference set.")
     args.output = args.output.resolve()
     cases = [case for case in CASES if not args.only or case["key"] in args.only]
     with (HERE / "owner" / "expected.csv").open(encoding="utf-8", newline="") as source:
@@ -504,8 +530,15 @@ def main():
     report["failed_cases"] = dict(
         Counter(cause for test in report["cases"] for cause in test["failures"])
     )
+    if args.check_regressions:
+        baseline = json.loads(
+            (HERE / "observed" / "refined-controlled.json").read_text(encoding="utf-8")
+        )
+        report["regression_failures"] = regression_failures(report, baseline)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if report.get("regression_failures"):
+        raise SystemExit("\n".join(report["regression_failures"]))
 
 
 if __name__ == "__main__":

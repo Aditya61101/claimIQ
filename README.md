@@ -105,9 +105,11 @@ print(migrations.inspect())
 migrations.upgrade_to_head()
 ```
 
-The packaged Alembic head is `0008_clause_anchors`. Explicit upgrades install the domain, evaluation, extraction, and policy retrieval schema and seed the offline currency snapshot. Check schema status and back up an existing workspace before upgrading. [Database migrations](docs/database-migrations.md) · [Phase 5 schema and compatibility](docs/phase-5-verification.md#3-migration-and-schema-verification)
+The packaged Alembic head is `0010_coverage_history`. Explicit upgrades install the domain, evaluation, extraction, and policy retrieval schema and seed the offline currency snapshot. Check schema status and back up an existing workspace before upgrading. [Database migrations](docs/database-migrations.md) · [Phase 5 schema and compatibility](docs/phase-5-verification.md#3-migration-and-schema-verification)
 
 Use `app.services` for business operations, including document imports that need a claim owner or policy revision pin. Integration tests in `tests/` demonstrate policy publication and verification of the installed wheel.
+
+Managed coverage currently models one shared pool per period and one individual pool per person per period, with a single versioned entitlement assignment per member. Newly frozen evaluations require a reviewed, user-confirmed history attestation to establish available coverage. This is not insurer verification. See the [Batch 2 ledger audit and multi-fund extension boundary](docs/phase-6e-batch2-ledger-audit.md).
 
 ## Roadmap
 
