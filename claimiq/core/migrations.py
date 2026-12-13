@@ -304,7 +304,7 @@ class MigrationManager:
                     context_schema.revision,
                     anchor_schema.revision,
                     reimbursement_schema.revision,
-            history_schema.revision,
+                    history_schema.revision,
                 }:
                     require_fts5()
                 with closing(Database(self.settings)) as database:

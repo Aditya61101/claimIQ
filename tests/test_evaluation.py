@@ -371,7 +371,7 @@ def test_upgrade_original_phase_two_head_preserves_person_and_currency(tmp_path)
         manager = MigrationManager(settings)
         assert manager.inspect().status is SchemaStatus.OUTDATED
         assert len(inspect(database.engine).get_table_names()) == 16
-        assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
+        assert manager.upgrade_to_head().current_revision == "0010_coverage_history"
         assert set(manager.inspect().domain_tables) == set(Base.metadata.tables)
         assert manager.upgrade_to_head() == manager.inspect()
         with database.session() as session:
@@ -400,7 +400,7 @@ def test_upgrade_phase_eight_preserves_pending_and_completed_demo(settings, app)
         )
     manager = MigrationManager(settings)
     assert manager.inspect().status is SchemaStatus.OUTDATED
-    assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
+    assert manager.upgrade_to_head().current_revision == "0010_coverage_history"
     assert service.get_result(completed.id) == saved_result
     assert snapshot(app, pending.id) == saved_snapshot
     assert service.resume(pending.id).status is EvaluationStatus.AWAITING_REASONING

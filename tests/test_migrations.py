@@ -578,7 +578,7 @@ def test_precision_conflict_preserves_existing_rows_and_revision(settings, manag
         (
             [
                 "CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)",
-                "INSERT INTO alembic_version VALUES ('0009_evaluation_evidence')",
+                f"INSERT INTO alembic_version VALUES ('{HEAD}')",
             ],
             SchemaStatus.INCOMPATIBLE_SCHEMA,
             HEAD,
@@ -738,7 +738,7 @@ def hold(config, revision):
     real_upgrade(config, revision)
 command.upgrade = hold
 state = MigrationManager().upgrade_to_head()
-assert state.current_revision == '0009_evaluation_evidence'
+assert state.current_revision == '0010_coverage_history'
 """
     with subprocess.Popen(
         [sys.executable, "-c", code],

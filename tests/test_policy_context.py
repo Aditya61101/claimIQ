@@ -454,7 +454,7 @@ def test_previous_head_rebuilds_clause_keys_and_keeps_manifest_and_locators(
         db.exec_driver_sql("UPDATE alembic_version SET version_num=?", (previous,))
     manager = MigrationManager(app.database.settings)
     assert manager.inspect().current_revision == previous
-    assert manager.upgrade_to_head().current_revision == "0009_evaluation_evidence"
+    assert manager.upgrade_to_head().current_revision == "0010_coverage_history"
     assert retrieval.get_manifest(sealed.id) == sealed
     assert retrieval.index_status(gen.id) == indexed
     assert (
