@@ -57,3 +57,52 @@ automatically post the evaluated claim.
 This commit deliberately does not add MCP tools, migrations or change the
 history-completeness interpretation. CI must verify the service changes before
 expanding the public interface.
+
+## Second step: read-only history review (service foundation)
+
+`CoverageService.review_history(pool_id, cutoff)` binds a review to the
+exact pool identity and current history fields, period dates and currency,
+cutoff, and all normalized recorded movements effective on or before that
+cutoff. The versioned SHA-256 fingerprint uses canonical JSON frames ordered
+by transaction ID, not a balance alone. A posting/reversal pair with zero net
+effect still changes the digest. Movements outside the cutoff and exact
+movement retries do not change the review. The service streams movements
+within a consistent read transaction and returns a fixed-size summary
+rather than returning every movement. Existing paginated inspection is
+separate. An unrepresentable monetary total fails closed.
+
+This digest is neither evidence of missing movements nor a credential or
+authorization. It does not certify that the reviewed contents are accurate or
+complete. Review results are not yet durable, and no mutation or MCP tool
+accepts them in this commit.
+
+### Proposed durable attestation boundary (next implementation step)
+
+- Require a specific pool/currency/cutoff, expected review digest, a stable
+  operation identity, explicit user confirmation and a recorded basis for
+  completeness (user assertion or validated source evidence). A document
+  upload or model inference alone must never establish completeness.
+- Recompute the review under the same serialized write transaction as the
+  attestation insert; reject stale reviews without changing the ledger or
+  history. Persist immutable provenance and receipts; exact retries return
+  the prior receipt, while conflicting reuse fails. Add a durable revision
+  or current-attestation identity to the review binding to prevent ABA
+  changes to mutable history state from silently reusing authorization.
+- New movement or reversal effective on or before an attested cutoff
+  invalidates the live assertion in the same transaction; later movements
+  and exact retries do not. Preserve the historical attestation and require
+  a fresh review before reassertion. No automatic completeness extension.
+- Freeze the attestation identity, digest, basis and relevant cutoff into
+  newly created evaluations; do not rewrite older frozen snapshots or
+  receipts. Preserve legacy service compatibility during migration and
+  distinguish unverified legacy completeness from reviewed assertions.
+  Define the migration and financial-consumer treatment explicitly before
+  enabling any host-facing write. No implicit settlement or evaluation-side
+  ledger mutation.
+- Keep the public read and mutation contracts separate and sharing-gated.
+  Approval and source validation must be enforced by the mutation path,
+  not merely described in skill instructions.
+
+This step intentionally leaves the current `set_history`, balance and
+evaluation snapshot semantics unchanged. It is a prerequisite, not a
+completed attestation system.

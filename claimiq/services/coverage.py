@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import date
 from uuid import UUID
 
@@ -39,6 +41,7 @@ from claimiq.services.common import (
 from claimiq.services.contracts import (
     DEFAULT_PAGE,
     CoverageBalance,
+    CoverageHistoryReview,
     MovementInput,
     MovementRecord,
     Page,
@@ -108,6 +111,64 @@ class CoverageService:
                 .offset(page.offset)
             )
             return [PoolRecord.model_validate(row) for row in rows]
+
+    @staticmethod
+    def _history_review(
+        session: Session, pool: CoveragePool, period: PolicyPeriod, cutoff: date
+    ) -> CoverageHistoryReview:
+        if not in_period(period, cutoff):
+            raise invalid("The history cutoff must fall within the coverage period.")
+
+        # Version and frame the hash input so concatenated fields cannot collide.
+        digest = hashlib.sha256()
+
+        def feed(value: object) -> None:
+            digest.update(
+                json.dumps(
+                    value, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+                ).encode("utf-8")
+            )
+            digest.update(b"\n")
+
+        record = PoolRecord.model_validate(pool)
+        feed(
+            {
+                "format": "claimiq.coverage-history-review.v1",
+                "pool": record.model_dump(mode="json"),
+                "currency": period.currency_code,
+                "period_start": period.start_date.isoformat(),
+                "period_end_exclusive": period.end_date_exclusive.isoformat(),
+                "cutoff": cutoff.isoformat(),
+            }
+        )
+        count = 0
+        total = 0
+        rows = session.scalars(
+            CoverageRepository(session)
+            .movements(pool.id, cutoff)
+            .order_by(None)
+            .order_by(CoverageTransaction.id)
+            .execution_options(yield_per=200)
+        )
+        for row in rows:
+            feed(MovementRecord.model_validate(row).model_dump(mode="json"))
+            count += 1
+            total += row.amount_minor
+        return CoverageHistoryReview(
+            pool=record,
+            currency_code=period.currency_code,
+            cutoff=cutoff,
+            movement_count=count,
+            movements_total=Money(total, period.currency_code),
+            review_digest=digest.hexdigest(),
+        )
+
+    def review_history(self, pool_id: UUID, cutoff: date) -> CoverageHistoryReview:
+        """Return a read-only fingerprint, not an assertion of completeness."""
+        with self._context.operation() as session:
+            pool = require(session, CoveragePool, pool_id)
+            period = require(session, PolicyPeriod, pool.policy_period_id)
+            return self._history_review(session, pool, period, cutoff)
 
     def set_history(
         self,

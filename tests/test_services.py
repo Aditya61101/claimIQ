@@ -374,6 +374,61 @@ def test_ledger_reversal_duplicate_sign_and_negative_balance(app):
         )
 
 
+def test_history_review_is_read_only_scoped_and_detects_backdated_changes(app):
+    svc = app.services
+    _, reg, pool = published_policy(svc, "KWD")
+    initial = svc.coverage.review_history(pool.id, MID)
+    assert initial.pool.history_status is CoverageHistoryStatus.UNKNOWN
+    assert initial.currency_code == "KWD"
+    assert initial.cutoff == MID
+    assert initial.movement_count == 0
+    assert initial.movements_total == Money(0, "KWD")
+    assert len(initial.review_digest) == 64
+    assert svc.coverage.review_history(pool.id, MID) == initial
+    earlier = svc.coverage.review_history(pool.id, START)
+    assert earlier.review_digest != initial.review_digest
+
+    with pytest.raises(DomainError) as outside:
+        svc.coverage.review_history(pool.id, END)
+    assert outside.value.code is ErrorCode.DOMAIN_INVALID
+    assert not svc.coverage.balance(pool.id, reg.version.id, MID).history_complete_as_of
+
+    svc.coverage.record(
+        pool.id,
+        utilization(reference="later").model_copy(
+            update={"effective_date": ADMISSION}
+        ),
+    )
+    assert svc.coverage.review_history(pool.id, MID) == initial
+    data = utilization(reference="inside")
+    original = svc.coverage.record(
+        pool.id, data, retry_existing=True, expected_currency="KWD"
+    )
+    reviewed = svc.coverage.review_history(pool.id, MID)
+    assert reviewed.movement_count == 1
+    assert reviewed.movements_total == Money(-1500, "KWD")
+    assert reviewed.review_digest != initial.review_digest
+    retried = svc.coverage.record(
+        pool.id, data, retry_existing=True, expected_currency="KWD"
+    )
+    assert retried == original
+    assert svc.coverage.review_history(pool.id, MID) == reviewed
+
+    svc.coverage.reverse(
+        original.id, effective_date=MID, source_type=SourceType.USER_REPORTED
+    )
+    reversed_review = svc.coverage.review_history(pool.id, MID)
+    assert reversed_review.movement_count == 2
+    assert reversed_review.movements_total == initial.movements_total
+    assert reversed_review.review_digest != initial.review_digest
+    assert reversed_review.review_digest != reviewed.review_digest
+    assert reversed_review.pool.history_status is CoverageHistoryStatus.UNKNOWN
+
+    svc.coverage.set_history(pool.id, CoverageHistoryStatus.PARTIAL, as_of=MID)
+    updated_review = svc.coverage.review_history(pool.id, MID)
+    assert updated_review.review_digest != reversed_review.review_digest
+
+
 def test_explicit_ledger_retry_requires_exact_reference_and_currency(app):
     svc = app.services
     _, reg, pool = published_policy(svc, "KWD", entitlement=10_000)

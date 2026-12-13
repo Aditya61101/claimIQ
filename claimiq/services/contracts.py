@@ -322,6 +322,15 @@ class PolicyAssociation(Record):
     is_insured_member: bool
 
 
+class CoverageHistoryReview(Record):
+    pool: PoolRecord
+    currency_code: str
+    cutoff: date
+    movement_count: int
+    movements_total: Money
+    review_digest: str
+
+
 class CoverageBalance(Record):
     pool: PoolRecord
     policy_version_id: UUID
