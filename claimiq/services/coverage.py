@@ -205,6 +205,36 @@ class CoverageService:
                     "Policy evidence must be pinned in this published period."
                 )
 
+    @staticmethod
+    def _matching_retry(
+        session: Session,
+        pool: CoveragePool,
+        data: MovementInput,
+        original: CoverageTransaction | None,
+    ) -> MovementRecord | None:
+        # Called only inside the same BEGIN IMMEDIATE transaction as insertion.
+        rows = session.scalars(
+            select(CoverageTransaction)
+            .where(
+                CoverageTransaction.coverage_pool_id == pool.id,
+                CoverageTransaction.source_type == data.source_type,
+                CoverageTransaction.external_reference == data.external_reference,
+            )
+            .limit(2)
+        ).all()
+        if not rows:
+            return None
+        if (
+            len(rows) != 1
+            or rows[0].reverses_transaction_id != (original.id if original else None)
+            or any(
+                getattr(rows[0], field) != value
+                for field, value in data.model_dump().items()
+            )
+        ):
+            raise conflict("The movement reference belongs to different inputs.")
+        return MovementRecord.model_validate(rows[0])
+
     def _post(
         self,
         session: Session,
@@ -212,8 +242,29 @@ class CoverageService:
         data: MovementInput,
         *,
         original: CoverageTransaction | None = None,
+        retry_existing: bool = False,
+        expected_currency: str | None = None,
     ) -> MovementRecord:
         period = require(session, PolicyPeriod, pool.policy_period_id)
+        if expected_currency is not None and expected_currency != period.currency_code:
+            raise invalid("The supplied currency differs from the pool currency.")
+        if retry_existing:
+            if expected_currency is None or data.external_reference is None:
+                raise invalid("A retryable movement requires a reference and currency.")
+            previous = self._matching_retry(session, pool, data, original)
+            if previous is not None:
+                # Return the immutable receipt even if live ownership or policy
+                # conditions have since changed. No new posting is authorized.
+                return previous
+        if original is not None and (
+            session.scalar(
+                select(CoverageTransaction.id).where(
+                    CoverageTransaction.reverses_transaction_id == original.id
+                )
+            )
+            is not None
+        ):
+            raise conflict("This movement has already been reversed.")
         currency(session, period.currency_code, active=original is None)
         amount = Money(data.amount_minor, period.currency_code)
         if amount.amount_minor == MIN_MINOR_AMOUNT:
@@ -259,11 +310,25 @@ class CoverageService:
         )
         return MovementRecord.model_validate(row)
 
-    def record(self, pool_id: UUID, data: MovementInput) -> MovementRecord:
+    def record(
+        self,
+        pool_id: UUID,
+        data: MovementInput,
+        *,
+        retry_existing: bool = False,
+        expected_currency: str | None = None,
+    ) -> MovementRecord:
+        """Post once, or explicitly retry using the original reference and inputs."""
         if data.transaction_type == CoverageTransactionType.REVERSAL:
             raise invalid("Use the reversal operation to undo an existing movement.")
         with self._context.operation(write=True) as session:
-            return self._post(session, require(session, CoveragePool, pool_id), data)
+            return self._post(
+                session,
+                require(session, CoveragePool, pool_id),
+                data,
+                retry_existing=retry_existing,
+                expected_currency=expected_currency,
+            )
 
     def reverse(
         self,
@@ -274,7 +339,10 @@ class CoverageService:
         source_revision_id: UUID | None = None,
         external_reference: str | None = None,
         notes: str | None = None,
+        retry_existing: bool = False,
+        expected_currency: str | None = None,
     ) -> MovementRecord:
+        """Reverse once; an explicit retry must match the original reversal."""
         with self._context.operation(write=True) as session:
             original = require(session, CoverageTransaction, transaction_id)
             if (
@@ -284,15 +352,6 @@ class CoverageService:
                 raise invalid(
                     "A reversal must follow its original non-reversal movement."
                 )
-            if (
-                session.scalar(
-                    select(CoverageTransaction.id).where(
-                        CoverageTransaction.reverses_transaction_id == original.id
-                    )
-                )
-                is not None
-            ):
-                raise conflict("This movement has already been reversed.")
             pool = require(session, CoveragePool, original.coverage_pool_id)
             period = require(session, PolicyPeriod, pool.policy_period_id)
             negated = Money(0, period.currency_code) - Money(
@@ -308,7 +367,14 @@ class CoverageService:
                 external_reference=external_reference,
                 notes=notes,
             )
-            return self._post(session, pool, data, original=original)
+            return self._post(
+                session,
+                pool,
+                data,
+                original=original,
+                retry_existing=retry_existing,
+                expected_currency=expected_currency,
+            )
 
     def movements(
         self,

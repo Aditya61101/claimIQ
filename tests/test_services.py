@@ -374,6 +374,118 @@ def test_ledger_reversal_duplicate_sign_and_negative_balance(app):
         )
 
 
+def test_explicit_ledger_retry_requires_exact_reference_and_currency(app):
+    svc = app.services
+    _, reg, pool = published_policy(svc, "KWD", entitlement=10_000)
+    movement = utilization(reference="movement-once")
+    with pytest.raises(DomainError) as missing:
+        svc.coverage.record(pool.id, movement, retry_existing=True)
+    assert missing.value.code is ErrorCode.DOMAIN_INVALID
+    with pytest.raises(DomainError) as missing:
+        svc.coverage.record(
+            pool.id,
+            utilization(),
+            retry_existing=True,
+            expected_currency="KWD",
+        )
+    assert missing.value.code is ErrorCode.DOMAIN_INVALID
+    with pytest.raises(DomainError) as currency_error:
+        svc.coverage.record(
+            pool.id, movement, retry_existing=True, expected_currency="INR"
+        )
+    assert currency_error.value.code is ErrorCode.DOMAIN_INVALID
+    assert not svc.coverage.movements(pool.id)
+
+    def post(data):
+        return svc.coverage.record(
+            pool.id, data, retry_existing=True, expected_currency="KWD"
+        )
+
+    original = post(movement)
+    assert post(movement) == original
+    for change in (
+        {"amount_minor": -1600},
+        {"effective_date": MID},
+        {"notes": "Different inputs."},
+    ):
+        with pytest.raises(DomainError) as conflict_error:
+            post(movement.model_copy(update=change))
+        assert conflict_error.value.code is ErrorCode.DOMAIN_CONFLICT
+    with pytest.raises(DomainError) as duplicate:
+        svc.coverage.record(pool.id, movement)
+    assert duplicate.value.code is ErrorCode.DOMAIN_CONFLICT
+    assert svc.coverage.movements(pool.id) == [original]
+    balance = svc.coverage.balance(pool.id, reg.version.id, MID)
+    assert balance.recorded_available == Money(8500, "KWD")
+
+    def reverse(**changes):
+        parameters = {
+            "effective_date": MID,
+            "source_type": SourceType.USER_REPORTED,
+            "external_reference": "reverse-once",
+            "retry_existing": True,
+            "expected_currency": "KWD",
+        }
+        return svc.coverage.reverse(original.id, **(parameters | changes))
+
+    reversal = reverse()
+    assert reverse() == reversal
+    assert post(movement) == original
+    for change in (
+        {"external_reference": "another-reference"},
+        {"notes": "Different reversal."},
+    ):
+        with pytest.raises(DomainError) as conflict_error:
+            reverse(**change)
+        assert conflict_error.value.code is ErrorCode.DOMAIN_CONFLICT
+    with pytest.raises(DomainError) as wrong_currency:
+        reverse(expected_currency="INR")
+    assert wrong_currency.value.code is ErrorCode.DOMAIN_INVALID
+    assert svc.coverage.movements(pool.id) == [original, reversal]
+    balance = svc.coverage.balance(pool.id, reg.version.id, MID)
+    assert balance.recorded_available == Money(10_000, "KWD")
+
+
+def test_concurrent_ledger_retries_return_the_same_immutable_receipt(app):
+    svc = app.services
+    _, reg, pool = published_policy(svc)
+
+    def compete(operation):
+        barrier = Barrier(2)
+
+        def run():
+            barrier.wait(timeout=10)
+            return operation()
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            jobs = [workers.submit(run) for _ in range(2)]
+            first, second = [job.result(timeout=20) for job in jobs]
+        assert first == second
+        return first
+
+    original = compete(
+        lambda: svc.coverage.record(
+            pool.id,
+            utilization(reference="concurrent-movement"),
+            retry_existing=True,
+            expected_currency="INR",
+        )
+    )
+    reversal = compete(
+        lambda: svc.coverage.reverse(
+            original.id,
+            effective_date=MID,
+            source_type=SourceType.USER_REPORTED,
+            external_reference="concurrent-reversal",
+            retry_existing=True,
+            expected_currency="INR",
+        )
+    )
+    assert svc.coverage.movements(pool.id) == [original, reversal]
+    balance = svc.coverage.balance(pool.id, reg.version.id, MID)
+    assert balance.recorded_available == Money(10_000, "INR")
+
+
 def test_claim_period_review_and_terminal_transitions(app):
     svc = app.services
     person, reg, _ = published_policy(svc)
