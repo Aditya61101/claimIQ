@@ -595,7 +595,9 @@ def _check_applicability(
         "ADMISSION": {claim.episode.admission},
         "DISCHARGE": {claim.episode.discharge},
         "SERVICE": {
-            entry.service_date for entry in claim.expenses if entry.id in service_targets
+            entry.service_date
+            for entry in claim.expenses
+            if entry.id in service_targets
         },
     }
     if triggers[item.trigger] != {item.day} or not any(

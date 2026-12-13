@@ -179,7 +179,8 @@ def test_claim_wide_support_uses_frozen_calculator_version(
     else:
         assert not mismatches & issues
         assert audit.assessment.outcome == "DETERMINATE"
-        assert audit.assessment.established_amount == money(10_000)
+        amount = audit.assessment.established_amount
+        assert amount.model_dump(mode="json") == money(10_000)
 
     # Reopen with the current default and an empty result proof cache.
     monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 2)
