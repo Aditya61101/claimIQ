@@ -50,6 +50,7 @@ from .contracts import (
     stable_id,
     unique,
 )
+from .diagnostics import RuleViolation
 from .evidence import validate_frozen_evidence
 from .facts import reconcile_claim
 from .rules import (
@@ -150,8 +151,11 @@ class Finding(Contract):
             or self.status not in {"UNKNOWN", "CONFLICTED", "UNSUPPORTED"}
             or not self.evidence
         ):
-            raise ValueError(
-                "An unresolved constraint needs evidence for its placement."
+            raise RuleViolation(
+                "invalid_blocker_placement",
+                "financial_after",
+                "Use RULE_APPLICABILITY with UNKNOWN, CONFLICTED or UNSUPPORTED "
+                "status and cite the policy evidence for the placement.",
             )
         if self.category is not None and self.subject != "CLASSIFICATION":
             raise ValueError("An expense category belongs to a classification.")
@@ -373,11 +377,25 @@ def _policy_source(item):
     )
 
 
-def _check_refs(catalog, refs, predicate=None):
-    if any(
-        ref not in catalog or predicate and not predicate(catalog[ref]) for ref in refs
-    ):
-        raise ValueError("Evidence is not permitted for this request or purpose.")
+def _check_refs(catalog, refs, predicate=None, *, path="evidence"):
+    for index, ref in enumerate(refs):
+        location = f"{path}[{index}]"
+        if ref not in catalog:
+            raise RuleViolation(
+                "evidence_not_admitted",
+                location,
+                "Use an evidence ID admitted to the active task.",
+            )
+        if predicate and not predicate(catalog[ref]):
+            raise RuleViolation(
+                "policy_evidence_required"
+                if predicate is _policy_source
+                else "claim_evidence_required",
+                location,
+                "Use admitted policy evidence, not claim or ledger evidence."
+                if predicate is _policy_source
+                else "Use admitted non-policy evidence for this field.",
+            )
 
 
 def _text(item: Evidence) -> tuple[str, ...]:
@@ -412,19 +430,28 @@ def _money_evidenced(amount, evidence, precision, codes):
     )
 
 
-def _check_rule(rule, inputs, claim, catalog, coverage, codes):
+def _check_rule(rule, inputs, claim, catalog, coverage, codes, *, path):
+    for field in ("policy_evidence", "rounding_evidence", "allocation_evidence"):
+        _check_refs(
+            catalog, getattr(rule, field), _policy_source, path=f"{path}.{field}"
+        )
     _check_refs(
         catalog,
-        (*rule.policy_evidence, *rule.rounding_evidence, *rule.allocation_evidence),
-        _policy_source,
+        rule.claim_evidence,
+        lambda item: not _policy_source(item),
+        path=f"{path}.claim_evidence",
     )
-    _check_refs(catalog, rule.claim_evidence, lambda item: not _policy_source(item))
-    _check_refs(catalog, rule.parameter_evidence)
+    _check_refs(catalog, rule.parameter_evidence, path=f"{path}.parameter_evidence")
     expenses = {item.id: item for item in claim.expenses}
     if set(rule.targets) - expenses.keys():
         raise ValueError("A financial rule must target reconciled economic expenses.")
     if isinstance(rule, Exclude):
-        _check_refs(catalog, rule.exception_evidence, _policy_source)
+        _check_refs(
+            catalog,
+            rule.exception_evidence,
+            _policy_source,
+            path=f"{path}.exception_evidence",
+        )
     monetary = []
     if isinstance(rule, MoneyLimit | UnitLimit | Deductible):
         monetary.append((rule.amount, rule.policy_evidence))
@@ -500,8 +527,11 @@ def _check_rule(rule, inputs, claim, catalog, coverage, codes):
         ):
             raise ValueError("A monetary parameter is absent from its evidenced basis.")
     if isinstance(rule, AvailableCoverageCap) and rule.accounting_id != coverage.id:
-        raise ValueError(
-            "Coverage cap does not reference the assessment accounting observation."
+        raise RuleViolation(
+            "accounting_binding_mismatch",
+            f"{path}.accounting_id",
+            "Use the observation ID from the matching accounting preview "
+            "or the default ID if no explicit selection is supplied.",
         )
 
 
@@ -519,18 +549,26 @@ def _check_findings(findings, targets, catalog, subjects=None):
         _check_refs(catalog, (*item.evidence, *item.conflicting_evidence))
 
 
-def _check_applicability(item, scopes, claim, calendar, targets, catalog):
+def _check_applicability(item, scopes, claim, calendar, targets, catalog, *, path):
     if (
         set(item.targets) - targets
         or item.scope
         and item.scope not in scopes
         or set(item.predecessors) - set(scopes)
     ):
-        raise ValueError("Applicability refers to an unauthorized scope or target.")
-    _check_refs(catalog, item.evidence)
+        raise RuleViolation(
+            "applicability_scope_or_target",
+            path,
+            "Use an elected scope and permitted assessment targets.",
+        )
+    _check_refs(
+        catalog,
+        item.evidence,
+        _policy_source if item.status == "ESTABLISHED" else None,
+        path=f"{path}.evidence",
+    )
     if item.status != "ESTABLISHED":
         return
-    _check_refs(catalog, item.evidence, _policy_source)
     if not any(
         isinstance(catalog[ref], PublishedEvidence)
         and catalog[ref].record.scope.manifest_id == item.scope.manifest_id
@@ -626,7 +664,9 @@ def validated_accounting(inputs, request, selection, catalog):
     if selection is not None:
         if "coverage" not in request.permitted_targets:
             raise ValueError("Accounting is not a permitted task target.")
-        _check_refs(catalog, selection.evidence, _policy_source)
+        _check_refs(
+            catalog, selection.evidence, _policy_source, path="accounting.evidence"
+        )
         if not any(
             selection.version_id == scope.policy_version_id
             for scope in _scopes(inputs, request)
@@ -639,7 +679,11 @@ def require_applicable_cutoff(observation):
     if any(
         issue.code == "ACCOUNTING_VERSION_UNRESOLVED" for issue in observation.issues
     ):
-        raise ValueError("The selected accounting version does not govern the cutoff.")
+        raise RuleViolation(
+            "accounting_cutoff_version",
+            "accounting",
+            "Select the elected policy version governing the requested cutoff.",
+        )
     return observation
 
 
@@ -653,6 +697,7 @@ def validate_response(
     additional_evidence: tuple[UserEvidence, ...] = (),
     registered_currency_codes: frozenset[str] = frozenset(),
     require_accounting_cutoff: bool = False,
+    validate_new_financial_findings: bool = False,
 ) -> Response:
     """Validate response binding and mechanics against trusted inputs and evidence."""
     validate_frozen_evidence(inputs)
@@ -779,21 +824,58 @@ def validate_response(
                 decisions=response.decisions,
             )
         return response
+    # New submissions must not be journaled with an eligibility assertion that
+    # the compiler will reject. Historical replay keeps its original validation.
+    if validate_new_financial_findings:
+        for index, finding in enumerate(response.findings):
+            if (
+                finding.status == "ESTABLISHED"
+                and finding.applies is not None
+                and finding.subject
+                in {
+                    "HOSPITALIZATION",
+                    "TREATMENT",
+                    "EXCLUSION",
+                    "EXCEPTION",
+                    "FINANCIAL_COMPLETENESS",
+                }
+                and not any(_policy_source(catalog[ref]) for ref in finding.evidence)
+            ):
+                raise RuleViolation(
+                    "financial_finding_policy_required",
+                    f"findings[{index}].evidence",
+                    "Contractual applicability needs admitted policy evidence. "
+                    "Record a purely factual observation as FACT instead.",
+                )
     calendar = calendar_windows(inputs, claim)
-    for item in response.applicability:
-        _check_applicability(item, scopes, claim, calendar, targets, catalog)
-    for item in response.material:
+    for index, item in enumerate(response.applicability):
+        _check_applicability(
+            item,
+            scopes,
+            claim,
+            calendar,
+            targets,
+            catalog,
+            path=f"applicability[{index}]",
+        )
+    for index, item in enumerate(response.material):
         if set(item.targets) - targets:
             raise ValueError("Material coverage target was not permitted.")
-        _check_refs(catalog, item.evidence, _policy_source)
+        _check_refs(
+            catalog, item.evidence, _policy_source, path=f"material[{index}].evidence"
+        )
     if any(item.scope not in scopes for item in response.retrieve):
         raise ValueError("A follow-up retrieval scope was not elected.")
     coverage = validated_accounting(inputs, request, response.accounting, catalog)
     if require_accounting_cutoff:
         require_applicable_cutoff(coverage)
-    for item in response.proposals:
+    for index, item in enumerate(response.proposals):
         if set(item.targets) - targets:
-            raise ValueError("Rule proposal target was not permitted.")
+            raise RuleViolation(
+                "proposal_target_not_permitted",
+                f"proposals[{index}].targets",
+                "Use reconciled expense IDs or the exact task expense group.",
+            )
         _check_rule(
             item,
             inputs,
@@ -801,12 +883,15 @@ def validate_response(
             catalog,
             coverage,
             set(registered_currency_codes) | {inputs.currency_code},
+            path=f"proposals[{index}]",
         )
-        _check_refs(
-            catalog,
-            (*item.headroom_evidence, *getattr(item, "cohort_evidence", ())),
-            _policy_source,
-        )
+        for field in ("headroom_evidence", "cohort_evidence"):
+            _check_refs(
+                catalog,
+                getattr(item, field, ()),
+                _policy_source,
+                path=f"proposals[{index}].{field}",
+            )
         supported_scopes = {
             scope.manifest_id
             for finding in response.applicability
@@ -821,12 +906,19 @@ def validate_response(
         ):
             raise ValueError("Rule evidence belongs to a different contract scope.")
     proposal_ids = {item.id for item in response.proposals}
-    for finding in response.findings:
+    for index, finding in enumerate(response.findings):
         if finding.financial_after:
-            _check_refs(catalog, finding.evidence, _policy_source)
+            _check_refs(
+                catalog,
+                finding.evidence,
+                _policy_source,
+                path=f"findings[{index}].evidence",
+            )
             if set(finding.financial_after) - proposal_ids:
-                raise ValueError(
-                    "Unresolved constraint placement references unknown rules."
+                raise RuleViolation(
+                    "unknown_blocker_dependency",
+                    f"findings[{index}].financial_after",
+                    "Reference only proposal IDs in this response.",
                 )
     _check_precedence(response, catalog)
     return original_response

@@ -7,7 +7,12 @@ from pydantic import ValidationError
 
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
 from claimiq.evaluation.reimbursement.budgets import ArtifactLimit
+from claimiq.evaluation.reimbursement.diagnostics import (
+    NestedValidation,
+    RuleViolation,
+)
 from claimiq.policy_intelligence.evidence import EvidenceLocatorError
+from claimiq.services.common import ReimbursementValidationError
 from claimiq.services.extraction_facts import InvalidEvidence
 from claimiq.services.policy_intelligence import ChunkEditConflict
 
@@ -157,7 +162,7 @@ def validation_error(
 ) -> CallToolResult:
     details = []
     for item in exc.errors(
-        include_url=False, include_context=False, include_input=False
+        include_url=False, include_context=True, include_input=False
     ):
         category = item["type"]
         if category not in _EXPECTED.keys() | _BOUNDS.keys() | {
@@ -168,11 +173,15 @@ def validation_error(
         path, node = _location(schema, item["loc"], extra=category == "extra_forbidden")
         if prefix:
             path = prefix if path == "$" else f"{prefix}.{path}"
-        detail = {
-            "path": path,
-            "category": category,
-            "expected": _guidance(schema, node, category),
-        }
+        violation = item.get("ctx", {}).get("error")
+        if isinstance(violation, RuleViolation):
+            detail = violation.detail("" if path == "$" else path)
+        else:
+            detail = {
+                "path": path,
+                "category": category,
+                "expected": _guidance(schema, node, category),
+            }
         if detail not in details:
             details.append(detail)
         if len(details) == _MAX_DETAILS:
@@ -194,6 +203,26 @@ def tool_error(
     exc: ClaimIQError, *, action_override: str | None = None
 ) -> CallToolResult:
     public = dict(exc.to_public_error())
+    if isinstance(exc, ReimbursementValidationError):
+        problem = exc.problem
+        action = "Read the active task and correct the reported constraint."
+        if isinstance(problem, NestedValidation):
+            return validation_error(
+                problem.error,
+                problem.schema,
+                prefix=f"{exc.prefix}.{problem.path}",
+                action=action,
+            )
+        if isinstance(problem, RuleViolation):
+            detail = problem.detail(exc.prefix)
+            # Accounting validation is shared by submissions and previews.
+            if exc.prefix == "accounting_preview.selection":
+                detail["path"] = detail["path"].replace(
+                    ".selection.accounting", ".selection", 1
+                )
+            public["details"] = [detail]
+            public["truncated"] = False
+        public["action"] = action
     if isinstance(exc, ArtifactLimit):
         public["budget_diagnostic"] = exc.budget
     if action := action_override or _ACTIONS.get(exc.code):

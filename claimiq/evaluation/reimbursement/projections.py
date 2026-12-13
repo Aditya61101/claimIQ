@@ -9,7 +9,7 @@ from claimiq.evaluation.contracts import Digest
 from claimiq.evaluation.types import TaskStatus
 from claimiq.policy_intelligence.contracts import ChunkInput
 from claimiq.policy_intelligence.evidence import decode, encode
-from claimiq.services.common import invalid
+from claimiq.services.common import ReimbursementValidationError, invalid
 from claimiq.services.policy_scopes import catalog
 
 from .applicability import accounting, calendar_windows
@@ -173,9 +173,13 @@ def pending_read(service, run_id, envelope, section, offset, limit, preview=None
                 raise invalid(
                     "The accounting preview is outside the active task or scope."
                 )
-            _, sources = task_catalog(state, context.receipts, envelope.step)
+            claim_sources, policy_sources = task_catalog(
+                state, context.receipts, envelope.step
+            )
             catalog = {
-                item.id: item for item in sources if item.id in request.evidence_ids
+                item.id: item
+                for item in (*claim_sources, *policy_sources)
+                if item.id in request.evidence_ids
             }
             try:
                 observation = require_applicable_cutoff(
@@ -184,8 +188,8 @@ def pending_read(service, run_id, envelope, section, offset, limit, preview=None
                     )
                 )
             except ValueError as exc:
-                raise invalid(
-                    "The accounting selection is invalid for this task."
+                raise ReimbursementValidationError(
+                    exc, prefix="accounting_preview.selection"
                 ) from exc
             return {
                 "task_id": str(request.task_id),

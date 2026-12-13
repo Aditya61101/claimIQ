@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from claimiq.domain.scalars import CalendarDate, Quantity
 from claimiq.evaluation.contracts import Contract, MoneyValue
 
+from .diagnostics import RuleViolation
 from .values import EvidenceRefs, Key, Refs, Targets, stable_id
 
 
@@ -55,7 +56,11 @@ class Operation(Contract):
         if (self.basis_operation is not None) != (self.basis == "NAMED_OUTPUT"):
             raise ValueError("A named output requires an operation.")
         if self.basis_operation and self.basis_operation not in self.depends_on:
-            raise ValueError("The named basis must be an explicit dependency.")
+            raise RuleViolation(
+                "named_basis_dependency",
+                "depends_on",
+                "Include basis_operation in depends_on for a NAMED_OUTPUT basis.",
+            )
         if (self.start is None) != (self.end_exclusive is None) or (
             self.start is not None and self.start >= self.end_exclusive
         ):

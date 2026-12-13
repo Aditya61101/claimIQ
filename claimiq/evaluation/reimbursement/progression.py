@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from uuid import UUID, uuid5
 
+from pydantic import ValidationError
+
 from claimiq.core.serialization import canonical_bytes
 from claimiq.evaluation.contracts import digest
 from claimiq.evaluation.types import TaskKind, TaskStatus
@@ -29,6 +31,7 @@ from .assessment import (
 )
 from .calculator import calculate, verify_trace
 from .contracts import ReimbursementInputsV1
+from .diagnostics import NestedValidation, RuleViolation
 from .durable_contracts import (
     AUDIT_LIMIT,
     PAGE_LIMIT,
@@ -436,7 +439,13 @@ def make_request(identity, state, step, planned, receipts) -> TaskRequest:
 
 
 def validate_submission(
-    state, envelope, submission, receipts, *, require_accounting_cutoff=False
+    state,
+    envelope,
+    submission,
+    receipts,
+    *,
+    require_accounting_cutoff=False,
+    validate_new_financial_findings=False,
 ):
     if size(submission.model_dump(mode="json")) > RECEIPT_LIMIT:
         raise ValueError("The bound response exceeds its byte budget.")
@@ -446,10 +455,20 @@ def validate_submission(
         or submission.kind != envelope.kind
         or submission.user_confirmed != (envelope.kind == TaskKind.USER_INPUT)
     ):
-        raise ValueError("Response does not bind to the current task and authority.")
-    data = HostSubmission.model_validate_json(
-        canonical_bytes(submission.response), strict=True
-    )
+        raise RuleViolation(
+            "task_binding_mismatch",
+            "",
+            "Copy the active task sequence, interrupt ID and kind; "
+            "user_confirmed is true only for an authorized user-input task.",
+        )
+    try:
+        data = HostSubmission.model_validate_json(
+            canonical_bytes(submission.response), strict=True
+        )
+    except ValidationError as exc:
+        raise NestedValidation(
+            exc, HostSubmission.model_json_schema(), "response"
+        ) from exc
     request = envelope.request
     _, policy_items = task_catalog(state, receipts, envelope.step)
     elected = elected_scopes(state.inputs, state.selections)[0]
@@ -458,14 +477,24 @@ def validate_submission(
         or any(action.request.scope not in elected for action in data.follow_up)
     ):
         raise ValueError("Follow-up retrieval must remain in an elected policy scope.")
-    response = validate_response(
-        state.inputs,
-        state.claim(),
-        request,
-        RESPONSE.validate_json(canonical_bytes(data.data), strict=True),
-        policy_evidence=policy_items,
-        require_accounting_cutoff=require_accounting_cutoff,
-    )
+    try:
+        parsed = RESPONSE.validate_json(canonical_bytes(data.data), strict=True)
+    except ValidationError as exc:
+        raise NestedValidation(exc, RESPONSE.json_schema(), "response.data") from exc
+    try:
+        response = validate_response(
+            state.inputs,
+            state.claim(),
+            request,
+            parsed,
+            policy_evidence=policy_items,
+            require_accounting_cutoff=require_accounting_cutoff,
+            validate_new_financial_findings=validate_new_financial_findings,
+        )
+    except RuleViolation as exc:
+        raise RuleViolation(
+            exc.category, exc.detail("response.data")["path"], exc.expected
+        ) from exc
     if (
         isinstance(response, PolicyResponse)
         and len(data.follow_up) + len(response.retrieve) > 4

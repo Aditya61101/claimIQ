@@ -24,6 +24,15 @@ class DomainError(ClaimIQError):
         return self.public_message
 
 
+class ReimbursementValidationError(DomainError):
+    """Correctable input failure; the MCP adapter renders safe diagnostics."""
+
+    def __init__(self, problem: Exception, *, prefix: str) -> None:
+        super().__init__(ErrorCode.DOMAIN_INVALID)
+        self.problem = problem
+        self.prefix = prefix
+
+
 def invalid(diagnostic: str) -> DomainError:
     return DomainError(ErrorCode.DOMAIN_INVALID, diagnostic)
 

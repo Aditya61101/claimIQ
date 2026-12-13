@@ -47,6 +47,7 @@ from claimiq.models import EvaluationRun, EvaluationSnapshot, ReasoningTask
 from claimiq.repositories.evaluation import EvaluationRepository
 from claimiq.services.common import (
     DomainError,
+    ReimbursementValidationError,
     ServiceContext,
     conflict,
     insert,
@@ -799,10 +800,17 @@ class EvaluationService:
                         Submission.model_validate(response),
                         context.receipts,
                         require_accounting_cutoff=task.row.status == TaskStatus.PENDING,
+                        validate_new_financial_findings=(
+                            task.row.status == TaskStatus.PENDING
+                        ),
                     )
                 else:
                     validated = validate_response(task.request, response)
             except (TypeError, ValueError) as exc:
+                if evidence.run.workflow_type == "hospitalization_reimbursement":
+                    raise ReimbursementValidationError(
+                        exc, prefix="reimbursement_response"
+                    ) from exc
                 raise invalid(
                     "Invalid response for the registered reasoning task."
                 ) from exc
