@@ -394,6 +394,8 @@ def test_upgrade_phase_eight_preserves_pending_and_completed_demo(settings, app)
     saved_task = service.get_pending_task(pending.id)
     saved_snapshot = snapshot(app, pending.id)
     with app.database.engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE coverage_history_revisions")
+        connection.exec_driver_sql("DROP TABLE coverage_history_attestations")
         connection.exec_driver_sql("DROP TABLE evaluation_evidence_batches")
         connection.exec_driver_sql(
             "UPDATE alembic_version SET version_num = '0008_clause_anchors'"

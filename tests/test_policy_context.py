@@ -7,7 +7,7 @@ from threading import Barrier
 import pytest
 from claimiq.application import create_application
 from claimiq.core.exceptions import ErrorCode
-from claimiq.core.migrations import MigrationManager
+from claimiq.core.migrations import MigrationManager, SchemaStatus
 from claimiq.domain.enums import DocumentType
 from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit
 from claimiq.extraction.types import UnitState
@@ -446,6 +446,8 @@ def test_previous_head_rebuilds_clause_keys_and_keeps_manifest_and_locators(
     (hit,) = retrieval.search(request(scope, "waiting period")).hits
     read = retrieval.read_chunk(ChunkRead(scope=scope, chunk_id=hit.chunk_id)).evidence
     with app.database.engine.begin() as db:
+        db.exec_driver_sql("DROP TABLE coverage_history_revisions")
+        db.exec_driver_sql("DROP TABLE coverage_history_attestations")
         db.exec_driver_sql("DROP TABLE evaluation_evidence_batches")
         db.exec_driver_sql("DROP TABLE policy_printed_clause_anchors")
         if previous == "0006_policy_retrieval":
@@ -453,7 +455,9 @@ def test_previous_head_rebuilds_clause_keys_and_keeps_manifest_and_locators(
             db.exec_driver_sql("DROP TABLE policy_printed_clause_keys")
         db.exec_driver_sql("UPDATE alembic_version SET version_num=?", (previous,))
     manager = MigrationManager(app.database.settings)
-    assert manager.inspect().current_revision == previous
+    state = manager.inspect()
+    assert state.current_revision == previous
+    assert state.status is SchemaStatus.OUTDATED
     assert manager.upgrade_to_head().current_revision == "0010_coverage_history"
     assert retrieval.get_manifest(sealed.id) == sealed
     assert retrieval.index_status(gen.id) == indexed
