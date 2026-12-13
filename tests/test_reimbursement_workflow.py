@@ -14,6 +14,7 @@ from claimiq.core.exceptions import ErrorCode
 from claimiq.core.migrations import MigrationManager
 from claimiq.domain.enums import PolicyVersionType
 from claimiq.evaluation.checkpoints import Execution
+from claimiq.evaluation.contracts import digest
 from claimiq.evaluation.reimbursement import receipts
 from claimiq.evaluation.reimbursement.assessment import expense_group
 from claimiq.evaluation.reimbursement.durable_contracts import WORKFLOW_NAME, size
@@ -21,7 +22,11 @@ from claimiq.evaluation.reimbursement.projections import pending_read
 from claimiq.evaluation.reimbursement.values import checksum
 from claimiq.evaluation.types import EvaluationStatus, TaskStatus
 from claimiq.models import CoverageTransaction, EvaluationRun, ExtractedSegment
-from claimiq.models.evaluation import EvaluationEvidenceBatch, ReasoningTask
+from claimiq.models.evaluation import (
+    EvaluationEvidenceBatch,
+    EvaluationSnapshot,
+    ReasoningTask,
+)
 from claimiq.policy_intelligence.contracts import StartGeneration
 from claimiq.policy_intelligence.retrieval_contracts import (
     GapReason,
@@ -377,6 +382,37 @@ def test_atomic_start_retries_and_lost_reply(settings, monkeypatch):
         )
         with app.database.session() as session:
             assert session.scalar(select(func.count()).select_from(EvaluationRun)) == 2
+
+
+@pytest.mark.parametrize(
+    "damage", ["digest", "version", "noncanonical", "invalid_payload"]
+)
+def test_start_retry_rejects_incompatible_persisted_snapshot(settings, damage):
+    request = quick(operation_key="damaged", budgets={"reasoning": 0, "user_input": 0})
+    with create_application(settings) as app:
+        service = app.services.evaluations
+        run = service.start(request)
+        with app.database.transaction() as session:
+            stored = session.get(EvaluationSnapshot, run.id)
+            if damage == "version":
+                stored.schema_version = 2
+            else:
+                payload = dict(stored.payload)
+                if damage == "digest":
+                    payload["start_sha256"] = "a" * 64
+                elif damage == "noncanonical":
+                    payload.pop("calculator_version")
+                else:
+                    payload["calculator_version"] = 99
+                stored.payload = payload
+                if damage != "digest":
+                    stored.payload_sha256 = digest(payload)
+        with pytest.raises(DomainError) as error:
+            service.start(request)
+        assert error.value.code == ErrorCode.EVALUATION_RECOVERY_REQUIRED
+        with app.database.session() as session:
+            count = session.scalar(select(func.count()).select_from(EvaluationRun))
+            assert count == 1
 
 
 def test_cancellation_keeps_the_accepted_user_journal(settings, monkeypatch):

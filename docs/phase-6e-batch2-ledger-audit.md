@@ -228,3 +228,40 @@ verifies OUTDATED, and upgrades to the current head. Existing installed
 wheel and historical data-preservation tests remain in place. Future
 schema revisions must extend the registry and migration matrix in addition
 to the earlier pre-push checklist.
+
+## Eighth step: domain-service and transactional audit
+
+Reviewed claim updates and period association, policy publication/correction,
+settlement correction, document association/replacement and coverage posting.
+All service writes use the serialized transaction boundary; document imports
+and replacements use compensating file cleanup after an ambiguous commit.
+Policy corrections intentionally remain possible after a posting: the
+original receipt is preserved and reversals may refer to its historical
+ownership, rather than rewriting the ledger. Existing tests exercise these
+boundaries, including competing writers, evidence ownership and corrections.
+
+Added regression tests for an attestation operation reused in another pool,
+failure after the receipt and generation are flushed, failure after both the
+movement and invalidation are flushed, and a competing attestation/backdated
+posting. The race must end with no active complete assertion regardless of
+which operation wins. A failed transaction must leave both the ledger and
+the reviewed state unchanged. No database migration is required.
+
+## Ninth step: evaluation persistence and recovery audit
+
+Reviewed the per-run execution lock, checkpoint bootstrap/observe/drive
+boundaries, response acceptance journal, run-owned evidence receipts and
+exact replay. Existing regression tests cover interrupted bootstrap, accepted
+responses, cancellation, process death, missing checkpoints and corrupt
+persisted artifacts. Start operation-key retries previously validated the
+stored digest but did not require the schema version and canonical
+round-trip checks used by normal evaluation loading. Both paths now use the
+same snapshot validator; invalid persisted input during a retry reports
+recovery required rather than a caller input error. The retry continues to
+return the original run without executing it again. Added tests for wrong
+digest, unsupported schema version, noncanonical rehashed payload and an
+invalid rehashed payload. This is integrity checking, not authentication
+against an adversary who can rewrite the whole workspace.
+
+Final Batch 2 acceptance still requires green CI and the Phase 6E synthetic
+reference harness. No host-facing mutations have been introduced.

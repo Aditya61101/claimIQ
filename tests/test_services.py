@@ -27,7 +27,14 @@ from claimiq.domain.money import (
     CurrencyMismatchError,
     Money,
 )
-from claimiq.models import ClaimDocument, Currency, Document, DocumentRevision, Policy
+from claimiq.models import (
+    ClaimDocument,
+    CoverageHistoryAttestation,
+    Currency,
+    Document,
+    DocumentRevision,
+    Policy,
+)
 from claimiq.repositories.document import DocumentRepository
 from claimiq.services.common import DomainError, ServiceContext
 from claimiq.services.contracts import (
@@ -541,6 +548,98 @@ def test_concurrent_history_attestation_retries_are_exact(app):
         first, second = [job.result(timeout=20) for job in jobs]
     assert first == second
     assert coverage.review_history(pool.id, MID).active_attestation_id == first.id
+
+
+def test_attestation_operation_identity_cannot_cross_pools(app):
+    svc = app.services
+    _, reg, pool = published_policy(svc)
+    other = svc.coverage.create_pool(reg.period.id, "Other pool")
+    review = svc.coverage.review_history(pool.id, MID)
+    data = history_input(review)
+    receipt = svc.coverage.attest_history(pool.id, data)
+    other_review = svc.coverage.review_history(other.id, MID)
+    with pytest.raises(DomainError) as conflict_error:
+        svc.coverage.attest_history(other.id, data)
+    assert conflict_error.value.code == ErrorCode.DOMAIN_CONFLICT
+    changed = data.model_copy(update={"review_digest": other_review.review_digest})
+    with pytest.raises(DomainError) as conflict_error:
+        svc.coverage.attest_history(other.id, changed)
+    assert conflict_error.value.code == ErrorCode.DOMAIN_CONFLICT
+    assert svc.coverage.review_history(other.id, MID) == other_review
+    assert svc.coverage.attest_history(pool.id, data) == receipt
+
+
+def test_attestation_and_movement_invalidation_roll_back_together(app, monkeypatch):
+    coverage = app.services.coverage
+    _, _, pool = published_policy(app.services)
+    initial = coverage.review_history(pool.id, MID)
+    data = history_input(initial)
+    advance = coverage._advance_history
+
+    def fail_advance(session, pool_id, active_id):
+        advance(session, pool_id, active_id)
+        session.flush()
+        raise RuntimeError("injected after attestation writes")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(coverage, "_advance_history", fail_advance)
+        with pytest.raises(RuntimeError, match="injected after attestation"):
+            coverage.attest_history(pool.id, data)
+    assert coverage.review_history(pool.id, MID) == initial
+    with app.database.session() as session:
+        assert session.get(CoverageHistoryAttestation, data.operation_id) is None
+
+    receipt = coverage.attest_history(pool.id, data)
+    reviewed = coverage.review_history(pool.id, MID)
+    invalidate = coverage._invalidate_history
+
+    def fail_invalidate(session, row, effective_date):
+        invalidate(session, row, effective_date)
+        session.flush()
+        raise RuntimeError("injected after movement writes")
+
+    movement = utilization(reference="rollback")
+    with monkeypatch.context() as patch:
+        patch.setattr(coverage, "_invalidate_history", fail_invalidate)
+        with pytest.raises(RuntimeError, match="injected after movement"):
+            coverage.record(pool.id, movement)
+    assert coverage.movements(pool.id) == []
+    assert coverage.review_history(pool.id, MID) == reviewed
+    coverage.record(pool.id, movement)
+    assert coverage.review_history(pool.id, MID).active_attestation_id is None
+    assert coverage.attest_history(pool.id, data) == receipt
+
+
+def test_history_attestation_races_with_backdated_movement(app):
+    coverage = app.services.coverage
+    _, _, pool = published_policy(app.services)
+    data = history_input(coverage.review_history(pool.id, MID))
+    barrier = Barrier(2)
+
+    def attest():
+        barrier.wait(timeout=10)
+        try:
+            return coverage.attest_history(pool.id, data)
+        except DomainError as error:
+            assert error.code == ErrorCode.DOMAIN_CONFLICT
+            return None
+
+    def post():
+        barrier.wait(timeout=10)
+        return coverage.record(pool.id, utilization(reference="race"))
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        attestation = workers.submit(attest)
+        posting = workers.submit(post)
+        receipt = attestation.result(timeout=20)
+        movement = posting.result(timeout=20)
+    assert coverage.movements(pool.id) == [movement]
+    reviewed = coverage.review_history(pool.id, MID)
+    assert reviewed.active_attestation_id is None
+    assert reviewed.pool.history_status is CoverageHistoryStatus.UNKNOWN
+    with app.database.session() as session:
+        stored = session.get(CoverageHistoryAttestation, data.operation_id)
+        assert (stored is None) == (receipt is None)
 
 
 def test_explicit_ledger_retry_requires_exact_reference_and_currency(app):

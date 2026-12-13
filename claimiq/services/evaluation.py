@@ -109,21 +109,26 @@ def _spec(run: EvaluationRun):
     return spec
 
 
-def _load(
-    session: Session, evaluation_id: UUID, services: ServiceContext
-) -> RunEvidence:
-    run = require(session, EvaluationRun, evaluation_id)
-    spec = _spec(run)
-    stored = session.get(EvaluationSnapshot, evaluation_id)
+def _validated_snapshot(stored, contract):
     if (
         stored is None
         or stored.schema_version != 1
         or digest(stored.payload) != stored.payload_sha256
     ):
         raise RecoveryIssue("Snapshot is missing or its digest does not match.")
-    snapshot = spec.snapshot_contract.validate_python(stored.payload)
+    snapshot = contract.validate_python(stored.payload)
     if digest(snapshot.model_dump(mode="json")) != stored.payload_sha256:
         raise RecoveryIssue("The snapshot payload is not in its persisted format.")
+    return snapshot
+
+
+def _load(
+    session: Session, evaluation_id: UUID, services: ServiceContext
+) -> RunEvidence:
+    run = require(session, EvaluationRun, evaluation_id)
+    spec = _spec(run)
+    stored = session.get(EvaluationSnapshot, evaluation_id)
+    snapshot = _validated_snapshot(stored, spec.snapshot_contract)
     if run.workflow_type == "hospitalization_reimbursement":
         from claimiq.evaluation.reimbursement.progression import (
             load_task as load_reimbursement_task,
@@ -304,9 +309,14 @@ class EvaluationService:
                         if len(matches) != 1:
                             raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED)
                         run, stored = matches[0]
-                        if digest(stored.payload) != stored.payload_sha256:
-                            raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED)
-                        snapshot = Snapshot.model_validate(stored.payload)
+                        try:
+                            snapshot = _validated_snapshot(
+                                stored, _spec(run).snapshot_contract
+                            )
+                        except (RecoveryIssue, ValueError, KeyError, TypeError) as exc:
+                            raise DomainError(
+                                ErrorCode.EVALUATION_RECOVERY_REQUIRED
+                            ) from exc
                         if (
                             snapshot.inputs.claim_id != run.claim_id
                             or snapshot.inputs.mode != run.mode
