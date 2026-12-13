@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from itertools import combinations
 
-from .assessment import PolicyAssessmentV1
+from .assessment import PolicyAssessmentV1, PolicyResponse
 from .contracts import (
     Issue,
     PublishedEvidence,
@@ -14,6 +14,7 @@ from .contracts import (
     checksum,
     stable_id,
 )
+from .diagnostics import RuleViolation
 from .financial import (
     CoverageBinding,
     FinancialPlanV1,
@@ -260,6 +261,54 @@ def _canonical_rules(policy):
         edges[after].add(before)
         provenance[after].update(edge.evidence)
     return rules, aliases, edges, provenance, conflicts
+
+
+def validate_financial_structure(
+    response: PolicyResponse, claim: ReconciledClaimV1
+) -> None:
+    """Reject correctable compiler input defects before journaling a new response.
+
+    Use the same occurrence resolution as compilation, without executing amounts
+    or requiring that uncertain contractual findings become determinate.
+    """
+    expenses = {item.id for item in claim.expenses}
+    for i, finding in enumerate(response.findings):
+        if (
+            finding.subject == "CLASSIFICATION"
+            and finding.status == "ESTABLISHED"
+            and not set(finding.targets) <= expenses
+        ):
+            raise RuleViolation(
+                "classification_expense_target_required",
+                f"findings[{i}].targets",
+                "Use exact reconciled expense IDs or the active expense group "
+                "for a supported classification, not a claim or episode label.",
+            )
+
+    try:
+        rules, _, edges, _, _ = _canonical_rules(response)
+        _ordered_keys(
+            {key: edges[key] | set(rule.depends_on) for key, rule in rules.items()}
+        )
+    except InvalidFinancialPlan as exc:
+        raise RuleViolation(
+            "economic_occurrence_dependency_conflict",
+            "proposals",
+            "Remove dependencies or precedence between copies of the same "
+            "economic occurrence; the merged operation graph must be acyclic.",
+        ) from exc
+
+    positions = {rule.id: i for i, rule in enumerate(response.proposals)}
+    for rule in rules.values():
+        if rule.basis_operation is not None and not set(rule.targets) <= set(
+            rules[rule.basis_operation].targets
+        ):
+            raise RuleViolation(
+                "named_basis_target_mismatch",
+                f"proposals[{positions[rule.id]}].basis_operation",
+                "The named earlier operation must cover every target expense "
+                "of this operation after occurrence deduplication.",
+            )
 
 
 def _compile(inputs, claim, policy, scenario):

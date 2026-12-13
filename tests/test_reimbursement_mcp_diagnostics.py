@@ -103,3 +103,107 @@ def test_nested_and_semantic_rejections_preserve_pending_task(tmp_path):
             assert result["result"]["outcome"] == "CONDITIONAL"
 
     asyncio.run(scenario())
+
+
+def test_compiler_structure_rejected_before_acceptance(tmp_path):
+    async def scenario():
+        async with client(tmp_path) as conn:
+            await ok(conn, "initialize_workspace")
+            request = quick(2)
+            run = await ok(
+                conn,
+                "start_evaluation",
+                workflow=request["workflow"],
+                reimbursement=request["request"],
+            )
+            identifier = run["evaluation"]["id"]
+
+            async def pending():
+                return (await ok(conn, "get_pending_task", evaluation_id=identifier))[
+                    "task"
+                ]
+
+            def arguments(task, answer):
+                return {
+                    "evaluation_id": identifier,
+                    "task_id": task["request"]["task_id"],
+                    "reimbursement_response": answer,
+                }
+
+            task = await pending()
+            await ok(
+                conn,
+                "submit_task_response",
+                **arguments(task, scenario_answer(task)),
+            )
+            task = await pending()
+            accounting = await ok(
+                conn, "get_pending_task", evaluation_id=identifier, section="accounting"
+            )
+            valid = assessment(
+                task,
+                accounting["task"]["default_accounting_id"],
+                claim_ref="invoice",
+                policy_ref="terms",
+            )
+            rows = await ok(
+                conn, "get_pending_task", evaluation_id=identifier, section="expenses"
+            )
+            first, second = [row["id"] for row in rows["task"]["items"]]
+
+            for category in (
+                "economic_occurrence_dependency_conflict",
+                "named_basis_target_mismatch",
+                "classification_expense_target_required",
+            ):
+                invalid = deepcopy(valid)
+                data = invalid["response"]["data"]
+                cap = data["proposals"][0]
+                if category == "economic_occurrence_dependency_conflict":
+                    data["proposals"].append(
+                        {**cap, "id": "cap-copy", "depends_on": ["cap"]}
+                    )
+                elif category == "named_basis_target_mismatch":
+                    cap["targets"] = [first]
+                    data["proposals"].append(
+                        {
+                            "id": "share",
+                            "kind": "COPAY",
+                            "obligation": "share",
+                            "event": "stay",
+                            "targets": [second],
+                            "basis": "NAMED_OUTPUT",
+                            "basis_operation": "cap",
+                            "depends_on": ["cap"],
+                            "patient_share": {"numerator": 1, "denominator": 10},
+                            "policy_evidence": ["terms"],
+                            "claim_evidence": ["invoice"],
+                        }
+                    )
+                else:
+                    data["findings"].append(
+                        {
+                            "id": "classification",
+                            "subject": "CLASSIFICATION",
+                            "status": "ESTABLISHED",
+                            "targets": ["claim"],
+                            "category": "PROCEDURE",
+                            "evidence": ["invoice"],
+                            "conclusion": "Synthetic service category.",
+                        }
+                    )
+                result = await error(
+                    conn,
+                    "submit_task_response",
+                    "domain_invalid",
+                    **arguments(task, invalid),
+                )
+                assert result["details"][0]["category"] == category
+                assert await pending() == task
+
+            completed = await ok(conn, "submit_task_response", **arguments(task, valid))
+            assert completed["evaluation"]["status"] == "COMPLETED"
+            result = await ok(conn, "get_evaluation_result", evaluation_id=identifier)
+            assert result["result"]["outcome"] == "CONDITIONAL"
+
+    asyncio.run(scenario())

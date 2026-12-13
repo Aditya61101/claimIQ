@@ -27,6 +27,7 @@ from .assessment import (
     assess_policy,
     clarification_effect,
     expense_group,
+    resolve_expense_group,
     validate_response,
 )
 from .calculator import calculate, verify_trace
@@ -51,7 +52,7 @@ from .durable_contracts import (
 )
 from .facts import reconcile_claim
 from .financial import FinancialExecutionError, InvalidFinancialPlan, ScenarioSelection
-from .plan import compile_plan
+from .plan import compile_plan, validate_financial_structure
 from .result import build_result, verify_result
 from .values import Issue, checksum, stable_id
 
@@ -491,6 +492,11 @@ def validate_submission(
             require_accounting_cutoff=require_accounting_cutoff,
             validate_new_financial_findings=validate_new_financial_findings,
         )
+        if validate_new_financial_findings and isinstance(response, PolicyResponse):
+            claim = state.claim()
+            validate_financial_structure(
+                resolve_expense_group(request, claim, response), claim
+            )
     except RuleViolation as exc:
         raise RuleViolation(
             exc.category, exc.detail("response.data")["path"], exc.expected
