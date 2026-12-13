@@ -16,6 +16,7 @@ from claimiq.evaluation.contracts import (
     Code,
     Contract,
     Digest,
+    HistoryProvenance,
     Minor,
     MoneyValue,
     Precision,
@@ -471,6 +472,9 @@ class FrozenPool(Contract):
     history_as_of: CalendarDate | None
     movements: Annotated[tuple[Movement, ...], Field(max_length=4096)]
     omitted: bool = False
+    history_provenance: HistoryProvenance | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Entitlement(Contract):

@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from claimiq.evaluation.coverage_history import freeze_history_provenance
 from claimiq.extraction.ingestion import ExtractionState
 from claimiq.extraction.structured import DischargeSummary, HospitalBill
 from claimiq.extraction.validation import at_path
@@ -731,6 +732,7 @@ def _policies(session, claim, periods, code, requested):
             "The manifest selection is outside the authorized published versions."
         )
     frozen_pools = []
+    provenance = freeze_history_provenance(session, pools)
     remaining = 4096
     for pool, period in sorted(pools.values(), key=lambda item: item[0].id):
         rows = session.execute(
@@ -793,6 +795,7 @@ def _policies(session, claim, periods, code, requested):
                 history_as_of=pool.history_as_of_date,
                 movements=movements,
                 omitted=omitted,
+                history_provenance=provenance[pool.id],
             )
         )
     return tuple(frozen), tuple(frozen_pools), _ordered(entitlements.values()), issues

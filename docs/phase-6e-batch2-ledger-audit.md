@@ -168,3 +168,25 @@ schemas by dropping newer tables. Drop dependent tables before referenced
 tables; retain strict drift rejection. For every Python change run Ruff
 format and lint plus relevant tests before push when the environment
 permits. Do not report unavailable checks as successful.
+
+## Fifth step: freeze attestation provenance
+
+Both the demonstration workflow and managed reimbursement assembly now
+freeze the same typed history provenance per pool in their existing read
+transaction. The source is USER_ATTESTED (including the immutable receipt),
+LEGACY_UNVERIFIED (a legacy COMPLETE flag without a receipt), or UNATTESTED.
+Active receipts must match the exact pool, currency, cutoff and live history
+status. Inconsistent active state is rejected. The receipt contains only
+user-reported basis, not verified insurer authority.
+
+The optional provenance field is omitted on serialization when absent.
+Previously persisted snapshots and audit inputs therefore retain their
+original canonical bytes and digests; they are not backfilled from current
+state. Newly assembled snapshots explicitly record provenance. Historical
+receipts stay frozen even after subsequent ledger changes invalidate the
+live attestation.
+
+This step does not change accounting availability or legacy calculator
+behavior. The next step is to apply a conservative reviewed-history policy
+for newly assembled managed evaluations while preserving replay semantics
+for historical inputs. No host write tools or migrations are introduced.

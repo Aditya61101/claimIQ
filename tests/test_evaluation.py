@@ -4,7 +4,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from threading import Event
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
@@ -21,7 +21,13 @@ from claimiq.domain.enums import (
 )
 from claimiq.domain.money import Money
 from claimiq.evaluation.checkpoints import Execution, checkpoint_execution
-from claimiq.evaluation.contracts import Evidence, StartManaged, StartQuick, digest
+from claimiq.evaluation.contracts import (
+    SNAPSHOT,
+    Evidence,
+    StartManaged,
+    StartQuick,
+    digest,
+)
 from claimiq.evaluation.types import EvaluationMode, EvaluationStatus, TaskStatus
 from claimiq.evaluation.workflow import WORKFLOWS
 from claimiq.models import (
@@ -38,6 +44,7 @@ from claimiq.services.contracts import (
     ClaimFacts,
     ClaimInput,
     DocumentInput,
+    HistoryAttestationInput,
     MemberInput,
     MovementInput,
     PeriodInput,
@@ -310,6 +317,18 @@ def test_managed_snapshot_freezes_claim_policy_documents_and_ledger(app, tmp_pat
         source_type=SourceType.USER_REPORTED,
     )
     svc.coverage.record(pool.id, movement)
+    review = svc.coverage.review_history(pool.id, day)
+    receipt = svc.coverage.attest_history(
+        pool.id,
+        HistoryAttestationInput(
+            operation_id=uuid4(),
+            currency_code=review.currency_code,
+            cutoff=review.cutoff,
+            review_digest=review.review_digest,
+            basis="Synthetic history reviewed through admission.",
+            confirmed=True,
+        ),
+    )
     service = svc.evaluations
     first = service.start(StartManaged(claim_id=claim.id))
     old = snapshot(app, first.id)
@@ -317,6 +336,16 @@ def test_managed_snapshot_freezes_claim_policy_documents_and_ledger(app, tmp_pat
     assert old["policy_documents"][0]["revision_id"] == str(wording.revision.id)
     assert old["claim_documents"][0]["sha256"] == bill.revision.sha256
     assert old["applicability"][0]["coverage"]["movements_minor"] == -100
+    provenance = old["applicability"][0]["coverage"]["history_provenance"]
+    assert provenance["kind"] == "USER_ATTESTED"
+    assert provenance["receipt"] == receipt.model_dump(mode="json")
+    historical = SNAPSHOT.validate_python(old).model_dump(mode="json")
+    for item in historical["applicability"]:
+        if item["coverage"] is not None:
+            item["coverage"].pop("history_provenance")
+    restored = SNAPSHOT.validate_python(historical)
+    assert restored.model_dump(mode="json") == historical
+    assert digest(restored.model_dump(mode="json")) == digest(historical)
     assert "claim_and_policy_currency_mismatch" in old["unresolved"]
 
     svc.claims.update(claim.id, ClaimFacts(hospital_name="Changed synthetic hospital"))
@@ -341,6 +370,9 @@ def test_managed_snapshot_freezes_claim_policy_documents_and_ledger(app, tmp_pat
     assert current["policy_documents"][0]["revision_id"] == str(new_wording.id)
     assert current["applicability"][0]["policy_version_id"] == str(correction.id)
     assert current["applicability"][0]["coverage"]["movements_minor"] == -200
+    current_coverage = current["applicability"][0]["coverage"]
+    assert current_coverage["history_status"] == "UNKNOWN"
+    assert current_coverage["history_provenance"]["kind"] == "UNATTESTED"
 
     for task_type in (LIMIT, SHARING):
         task = service.get_pending_task(first.id)

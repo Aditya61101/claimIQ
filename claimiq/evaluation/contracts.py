@@ -111,6 +111,27 @@ class PeriodFacts(Contract):
     currency_precision: Precision
 
 
+class FrozenHistoryReceipt(Contract):
+    id: UUID
+    coverage_pool_id: UUID
+    currency_code: Code
+    cutoff: date
+    review_digest: Digest
+    basis: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    created_at: datetime
+
+
+class HistoryProvenance(Contract):
+    kind: Literal["USER_ATTESTED", "LEGACY_UNVERIFIED", "UNATTESTED"]
+    receipt: FrozenHistoryReceipt | None = None
+
+    @model_validator(mode="after")
+    def receipt_matches_kind(self) -> Self:
+        if (self.kind == "USER_ATTESTED") != (self.receipt is not None):
+            raise ValueError("Reviewed history requires its frozen receipt.")
+        return self
+
+
 class CoverageFacts(Contract):
     pool_id: UUID
     base_minor: Minor | None
@@ -118,6 +139,9 @@ class CoverageFacts(Contract):
     history_status: Literal["UNKNOWN", "PARTIAL", "COMPLETE"]
     history_as_of: date | None
     complete_through_business_date: bool
+    history_provenance: HistoryProvenance | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ApplicableFacts(Contract):

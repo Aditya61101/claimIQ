@@ -16,6 +16,7 @@ from claimiq.evaluation.contracts import (
     StartManaged,
     StartQuick,
 )
+from claimiq.evaluation.coverage_history import freeze_history_provenance
 from claimiq.models import (
     Claim,
     ClaimDocument,
@@ -133,6 +134,10 @@ def _applicability(
         )
     }
     pools = {pool.id for _, _, pool in assignments.values() if pool is not None}
+    provenance = freeze_history_provenance(
+        session,
+        {pool.id: (pool, period) for _, _, pool in assignments.values() if pool},
+    )
     movements = defaultdict(list)
     if pools:
         for pool_id, day, amount in session.execute(
@@ -175,6 +180,7 @@ def _applicability(
                     history_status=pool.history_status,
                     history_as_of=pool.history_as_of_date,
                     complete_through_business_date=complete,
+                    history_provenance=provenance[pool.id],
                 )
                 if not complete:
                     flags.add("coverage_history_incomplete")

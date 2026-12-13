@@ -70,6 +70,7 @@ from claimiq.services.contracts import (
     ClaimFacts,
     ClaimInput,
     DocumentInput,
+    HistoryAttestationInput,
     MemberInput,
     MovementInput,
     PeriodInput,
@@ -740,6 +741,58 @@ def _bill(app, tmp_path, claim, *, complete=False):
         end=len(text),
     )
     return bill, extraction, raw
+
+
+def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
+    svc = app.services
+    _, claim, _, pool, _, _, _ = _policy_entities(app, tmp_path)
+    request = ManagedInput(claim_id=claim.id)
+    cutoff = date(2026, 12, 31)
+    svc.coverage.set_history(pool.id, CoverageHistoryStatus.COMPLETE, as_of=cutoff)
+    legacy = svc.reimbursement.assemble_managed(request)
+    (legacy_pool,) = legacy.pools
+    assert legacy_pool.history_provenance.kind == "LEGACY_UNVERIFIED"
+    assert legacy_pool.history_provenance.receipt is None
+
+    historical = legacy.model_dump(mode="json")
+    historical["pools"][0].pop("history_provenance")
+    restored = ReimbursementInputsV1.model_validate(historical)
+    assert restored.model_dump(mode="json") == historical
+
+    review = svc.coverage.review_history(pool.id, cutoff)
+    receipt = svc.coverage.attest_history(
+        pool.id,
+        HistoryAttestationInput(
+            operation_id=uuid4(),
+            currency_code=review.currency_code,
+            cutoff=review.cutoff,
+            review_digest=review.review_digest,
+            basis="Synthetic user reviewed prior movements.",
+            confirmed=True,
+        ),
+    )
+    frozen = svc.reimbursement.assemble_managed(request)
+    (frozen_pool,) = frozen.pools
+    assert frozen_pool.history_provenance.kind == "USER_ATTESTED"
+    frozen_receipt = frozen_pool.history_provenance.receipt
+    assert frozen_receipt.model_dump(mode="json") == receipt.model_dump(mode="json")
+    payload = frozen.model_dump(mode="json")
+    assert ReimbursementInputsV1.model_validate(payload).digest == frozen.digest
+
+    svc.coverage.record(
+        pool.id,
+        MovementInput(
+            transaction_type="UTILIZATION",
+            effective_date="2026-06-30",
+            amount_minor=-1000,
+            source_type="USER_REPORTED",
+        ),
+    )
+    updated = svc.reimbursement.assemble_managed(request)
+    (updated_pool,) = updated.pools
+    assert updated_pool.history_provenance.kind == "UNATTESTED"
+    assert updated_pool.history is CoverageHistoryStatus.UNKNOWN
+    assert frozen.model_dump(mode="json") == payload
 
 
 def test_real_claim_extraction_manifest_and_replay(app, tmp_path):
