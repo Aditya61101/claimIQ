@@ -1,5 +1,6 @@
 """Reconciled economic inputs shared by assessment and pure financial arithmetic."""
 
+from collections.abc import Iterable
 from hashlib import sha256
 from typing import Annotated, Literal
 
@@ -14,6 +15,12 @@ Text = Annotated[str, StringConstraints(min_length=1, max_length=4000)]
 Refs = Annotated[tuple[Key, ...], Field(max_length=32)]
 EvidenceRefs = Annotated[Refs, Field(min_length=1)]
 Targets = Annotated[tuple[Key, ...], Field(min_length=1, max_length=1000)]
+
+
+def expense_targets(targets: Iterable[str], expenses: set[str]) -> set[str]:
+    """Resolve only the documented whole-claim aliases or exact expense IDs."""
+    keys = set(targets)
+    return expenses if keys & {"claim", "episode", "expenses"} else keys & expenses
 
 
 def checksum(value: Contract) -> str:

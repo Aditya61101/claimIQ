@@ -132,6 +132,7 @@ class Projection:
     clarification_tasks: set[UUID] = field(default_factory=set)
     exhausted: bool = False
     bounded_issues: set[str] = field(default_factory=set)
+    calculator_version: int = 1
 
     def claim(self):
         return reconcile_claim(
@@ -491,6 +492,7 @@ def validate_submission(
             policy_evidence=policy_items,
             require_accounting_cutoff=require_accounting_cutoff,
             validate_new_financial_findings=validate_new_financial_findings,
+            calculator_version=state.calculator_version,
         )
         if validate_new_financial_findings and isinstance(response, PolicyResponse):
             claim = state.claim()
@@ -607,7 +609,7 @@ def apply(state: Projection, task: Task, receipts) -> None:
 
 
 def replay(identity, snapshot, tasks, receipts, *, verify_pending=True):
-    state = Projection(snapshot.inputs)
+    state = Projection(snapshot.inputs, calculator_version=snapshot.calculator_version)
     consumed = []
     for task in tasks:
         planned = next_step(snapshot, state, tuple(consumed))
@@ -654,6 +656,7 @@ def final_audit(
         request=state.policy_request,
         submitted=state.policy,
         policy_evidence=state.policy_evidence,
+        calculator_version=snapshot.calculator_version,
     )
     receipt_issues = tuple(
         Issue(code=item.payload.issue, affects=("policy-evidence",), material=False)

@@ -63,7 +63,7 @@ from .rules import (
     RuleProposal,
     UnitLimit,
 )
-from .values import Targets
+from .values import Targets, expense_targets
 
 TaskType = Literal["reconcile_claim", "assess_policy", "clarify_assessment"]
 Status = Literal[
@@ -549,7 +549,16 @@ def _check_findings(findings, targets, catalog, subjects=None):
         _check_refs(catalog, (*item.evidence, *item.conflicting_evidence))
 
 
-def _check_applicability(item, scopes, claim, calendar, targets, catalog, *, path):
+def _covers_expenses(required, stated, calculator_version: int) -> bool:
+    required = set(required)
+    if calculator_version == 1:
+        return required <= set(stated)
+    return required <= expense_targets(stated, required)
+
+
+def _check_applicability(
+    item, scopes, claim, calendar, targets, catalog, *, path, calculator_version
+):
     if (
         set(item.targets) - targets
         or item.scope
@@ -577,11 +586,16 @@ def _check_applicability(item, scopes, claim, calendar, targets, catalog, *, pat
         raise ValueError(
             "A contractual trigger must have evidence in its elected scope."
         )
+    service_targets = set(item.targets)
+    if calculator_version == 2:
+        service_targets = expense_targets(
+            item.targets, {entry.id for entry in claim.expenses}
+        )
     triggers = {
         "ADMISSION": {claim.episode.admission},
         "DISCHARGE": {claim.episode.discharge},
         "SERVICE": {
-            entry.service_date for entry in claim.expenses if entry.id in item.targets
+            entry.service_date for entry in claim.expenses if entry.id in service_targets
         },
     }
     if triggers[item.trigger] != {item.day} or not any(
@@ -698,8 +712,11 @@ def validate_response(
     registered_currency_codes: frozenset[str] = frozenset(),
     require_accounting_cutoff: bool = False,
     validate_new_financial_findings: bool = False,
+    calculator_version: int = 1,
 ) -> Response:
     """Validate response binding and mechanics against trusted inputs and evidence."""
+    if calculator_version not in (1, 2):
+        raise ValueError("Unsupported calculator version.")
     validate_frozen_evidence(inputs)
     if (
         claim.input_digest != inputs.digest
@@ -857,6 +874,7 @@ def validate_response(
             targets,
             catalog,
             path=f"applicability[{index}]",
+            calculator_version=calculator_version,
         )
     for index, item in enumerate(response.material):
         if set(item.targets) - targets:
@@ -896,7 +914,7 @@ def validate_response(
             scope.manifest_id
             for finding in response.applicability
             if finding.status == "ESTABLISHED"
-            and set(item.targets) <= set(finding.targets)
+            and _covers_expenses(item.targets, finding.targets, calculator_version)
             for scope in (finding.scope, *finding.predecessors)
         }
         if supported_scopes and any(
@@ -1050,7 +1068,10 @@ def assess_policy(
     submitted: object = None,
     policy_evidence: tuple[PublishedEvidence, ...] = (),
     registered_currency_codes: frozenset[str] = frozenset(),
+    calculator_version: int = 1,
 ) -> PolicyAssessmentV1:
+    if calculator_version not in (1, 2):
+        raise ValueError("Unsupported calculator version.")
     if claim.input_digest != inputs.digest:
         raise ValueError("Policy assessment inputs and reconciled claim do not match.")
     scopes, issues = elected_scopes(inputs, request.selected_scopes if request else ())
@@ -1070,6 +1091,7 @@ def assess_policy(
             submitted,
             policy_evidence=policy_evidence,
             registered_currency_codes=registered_currency_codes,
+            calculator_version=calculator_version,
         )
         if not isinstance(response, PolicyResponse):
             raise ValueError("Policy assessment requires the assess_policy response.")
@@ -1159,14 +1181,16 @@ def assess_policy(
                     Issue(code="RULE_REQUIREMENT_UNRESOLVED", affects=item.targets)
                 )
             if not any(
-                row.status == "ESTABLISHED" and set(item.targets) <= set(row.targets)
+                row.status == "ESTABLISHED"
+                and _covers_expenses(item.targets, row.targets, calculator_version)
                 for row in response.applicability
             ):
                 issues.append(
                     Issue(code="RULE_APPLICABILITY_UNRESOLVED", affects=item.targets)
                 )
             if not any(
-                row.state == "SATISFIED" and set(item.targets) <= set(row.targets)
+                row.state == "SATISFIED"
+                and _covers_expenses(item.targets, row.targets, calculator_version)
                 for row in response.material
             ):
                 issues.append(

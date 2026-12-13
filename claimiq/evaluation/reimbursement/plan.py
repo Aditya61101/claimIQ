@@ -1,7 +1,6 @@
 """Compile accepted Phase 6B findings into a bounded, auditable execution plan."""
 
 from collections import defaultdict
-from collections.abc import Iterable
 from itertools import combinations
 
 from .assessment import PolicyAssessmentV1, PolicyResponse
@@ -34,6 +33,7 @@ from .plan_validation import (
     validate_plan,
 )
 from .rules import AvailableCoverageCap, Exclude
+from .values import expense_targets
 
 _IGNORED_ISSUES = {"RULE_ORDER_UNRESOLVED"}  # Recomputed after deduplication.
 _SCENARIO_POLICY_GAPS = {
@@ -530,7 +530,7 @@ def _compile(inputs, claim, policy, scenario):
                 raise InvalidFinancialPlan(
                     "An established financial finding requires policy evidence."
                 )
-            supported |= _statement_targets(finding.targets, all_expenses)
+            supported |= expense_targets(finding.targets, all_expenses)
         return supported
 
     eligible = established({"HOSPITALIZATION", "TREATMENT"}, True)
@@ -678,11 +678,6 @@ def _compile(inputs, claim, policy, scenario):
     )
 
 
-def _statement_targets(targets: Iterable[str], expenses: set[str]) -> set[str]:
-    keys = set(targets)
-    return expenses if keys & {"claim", "episode", "expenses"} else keys & expenses
-
-
 def _finding_issues(policy):
     """Keep material typed findings visible even in detached assessment inputs."""
     for item in policy.interpretations:
@@ -717,7 +712,7 @@ def _support_material(policy, catalog, expenses):
             raise InvalidFinancialPlan(
                 "Contractual material evidence is outside the plan scope."
             )
-        covered |= _statement_targets(item.targets, expenses)
+        covered |= expense_targets(item.targets, expenses)
     return covered
 
 

@@ -12,7 +12,7 @@ from claimiq.core.config import Settings
 from claimiq.core.exceptions import ErrorCode
 from claimiq.core.migrations import MigrationManager
 from claimiq.evaluation.contracts import digest
-from claimiq.evaluation.reimbursement import progression, workflow
+from claimiq.evaluation.reimbursement import durable_contracts, progression, workflow
 from claimiq.evaluation.reimbursement.artifacts import PROOF_LIMIT, ResultProofs
 from claimiq.evaluation.reimbursement.durable_contracts import (
     AUDIT_LIMIT,
@@ -143,6 +143,48 @@ def test_accounting_preview_and_actual_submission(app, tmp_path, complete):
     assert service.get_result(run.id).policy.accounting.id == observation["id"]
     with pytest.raises(DomainError):
         preview(service, run, query)
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_claim_wide_support_uses_frozen_calculator_version(
+    app, tmp_path, monkeypatch, version
+):
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", version)
+    service, run, task, refs, query = managed(app, tmp_path)
+    checked = preview(service, run, query)
+    payload = assessment(
+        task,
+        checked["observation"]["id"],
+        claim_ref=refs["STRUCTURED"],
+        policy_ref=refs["POLICY"],
+        scope=query["scope"],
+        accounting=checked["selection"],
+    )
+    data = payload["response"]["data"]
+    data["applicability"][0]["targets"] = ["claim"]
+    data["material"][0]["targets"] = ["episode"]
+
+    with app.database.session() as session:
+        stored = session.get(EvaluationSnapshot, run.id)
+        assert stored.payload["calculator_version"] == version
+
+    assert submit(service, run, task, payload).status == EvaluationStatus.COMPLETED
+    audit = service.get_result(run.id)
+    issues = {item.code for item in audit.policy.issues}
+    mismatches = {"RULE_APPLICABILITY_UNRESOLVED", "RULE_MATERIAL_UNRESOLVED"}
+    if version == 1:
+        assert mismatches <= issues
+        assert audit.assessment.outcome == "UNDETERMINED"
+        assert not audit.calculations[0].trace.steps
+    else:
+        assert not mismatches & issues
+        assert audit.assessment.outcome == "DETERMINATE"
+        assert audit.assessment.established_amount == money(10_000)
+
+    # Reopen with the current default and an empty result proof cache.
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 2)
+    with create_application(Settings(data_dir=tmp_path / "refinement")) as reopened:
+        assert reopened.services.evaluations.get_result(run.id) == audit
 
 
 def test_cache_is_bounded_and_evicts_least_recently_used():

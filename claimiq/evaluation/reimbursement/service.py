@@ -84,6 +84,7 @@ class ReimbursementService:
         submitted: object,
         *,
         records: tuple[PolicyEvidence, ...] = (),
+        calculator_version: int = 1,
     ) -> Response:
         from .assessment import validate_response
 
@@ -97,6 +98,7 @@ class ReimbursementService:
             submitted,
             policy_evidence=evidence,
             registered_currency_codes=self._currency_codes(),
+            calculator_version=calculator_version,
         )
 
     def assess_policy(
@@ -107,6 +109,7 @@ class ReimbursementService:
         request: TaskRequest | None = None,
         submitted: object = None,
         records: tuple[PolicyEvidence, ...] = (),
+        calculator_version: int = 1,
     ) -> PolicyAssessmentV1:
         from .assessment import assess_policy
 
@@ -120,4 +123,5 @@ class ReimbursementService:
             submitted=submitted,
             policy_evidence=evidence,
             registered_currency_codes=self._currency_codes(),
+            calculator_version=calculator_version,
         )

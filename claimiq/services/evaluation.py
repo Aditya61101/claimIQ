@@ -269,6 +269,7 @@ class EvaluationService:
         )
         from claimiq.evaluation.reimbursement.budgets import snapshot_limit
         from claimiq.evaluation.reimbursement.durable_contracts import (
+            CURRENT_CALCULATOR_VERSION,
             WORKFLOW,
             ReimbursementStart,
             Snapshot,
@@ -322,6 +323,7 @@ class EvaluationService:
                 inputs = assembly(session, request.request)
                 validate_frozen_evidence(inputs)
                 snapshot = Snapshot(
+                    calculator_version=CURRENT_CALCULATOR_VERSION,
                     inputs=inputs,
                     operation_key=request.operation_key,
                     start_sha256=request_digest,
