@@ -43,6 +43,7 @@ from claimiq.evaluation.reimbursement.contracts import (
     UserEvidence,
     checksum,
 )
+from claimiq.evaluation.reimbursement.diagnostics import RuleViolation
 from claimiq.evaluation.reimbursement.facts import reconcile_claim
 from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit, StartExtraction
 from claimiq.extraction.structured import (
@@ -472,7 +473,7 @@ def test_reasoning_unknown_unsupported_and_authentic_numeric_claims():
         validate_response(frozen, claim, request, {**response, "proposals": [invalid]})
     with pytest.raises(ValueError, match="exact task"):
         validate_response(frozen, claim, request, {**response, "task_id": uuid4()})
-    with pytest.raises(ValueError, match="Evidence is not permitted"):
+    with pytest.raises(RuleViolation) as exc:
         copay = {key: value for key, value in proposal.items() if key != "amount"}
         copay.update(
             kind="COPAY",
@@ -480,6 +481,8 @@ def test_reasoning_unknown_unsupported_and_authentic_numeric_claims():
             policy_evidence=[E[0]],
         )
         validate_response(frozen, claim, request, {**response, "proposals": [copay]})
+    assert exc.value.category == "policy_evidence_required"
+    assert exc.value.path == "proposals[0].policy_evidence[0]"
     with pytest.raises(ValueError, match="Rates"):
         copay.update(patient_share={"numerator": 8, "denominator": 1})
         validate_response(frozen, claim, request, {**response, "proposals": [copay]})
