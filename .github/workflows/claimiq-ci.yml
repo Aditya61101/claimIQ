@@ -53,8 +53,6 @@ jobs:
   installed-package:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/claimiq-installed
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +60,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Set isolated package environment
+        shell: bash
+        run: echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TEMP/claimiq-installed" >> "$GITHUB_ENV"
       - name: Install locked dependencies outside the checkout
         run: |
           uv python install 3.13
