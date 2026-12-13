@@ -89,7 +89,7 @@ async def main() -> None:
 
             status = await call("initialize_workspace")
             assert status["schema_status"] == "current"
-            assert status["current_revision"] == "0009_evaluation_evidence"
+            assert status["current_revision"] == "0010_coverage_history"
             assert (await call("get_currency", code="INR"))["minor_unit"] == 2
             staging = await call("prepare_document_inbox")
             inbox = Path(staging["inbox_path"])

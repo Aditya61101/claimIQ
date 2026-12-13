@@ -2,6 +2,8 @@
 
 from claimiq.models.claim import Claim, ClaimSettlement
 from claimiq.models.coverage import (
+    CoverageHistoryAttestation,
+    CoverageHistoryRevision,
     CoveragePool,
     CoveragePoolVersion,
     CoverageTransaction,
@@ -45,6 +47,8 @@ __all__ = [
     "Claim",
     "ClaimDocument",
     "ClaimSettlement",
+    "CoverageHistoryAttestation",
+    "CoverageHistoryRevision",
     "CoveragePool",
     "CoveragePoolVersion",
     "CoverageTransaction",

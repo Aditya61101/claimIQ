@@ -161,7 +161,7 @@ def main():
             assert len(catalogue["tools"]) == 48
             assert size(catalogue) <= 134891
             assert wire.call("initialize_workspace")["current_revision"] == (
-                "0009_evaluation_evidence"
+                "0010_coverage_history"
             )
             demo(wire)
             schema = wire.call("get_pending_task", section="start_schema", limit=1)

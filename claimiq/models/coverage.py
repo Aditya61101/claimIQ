@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
+    CHAR,
     BigInteger,
     CheckConstraint,
     ForeignKey,
@@ -205,3 +206,51 @@ class CoverageTransaction(UUIDPrimaryKey, CreatedAt, Base):
         ],
         viewonly=True,
     )
+
+
+class CoverageHistoryAttestation(UUIDPrimaryKey, CreatedAt, Base):
+    """Immutable receipt for an explicitly reviewed completeness assertion."""
+
+    __tablename__ = "coverage_history_attestations"
+    __table_args__ = (
+        UniqueConstraint("coverage_pool_id", "id"),
+        CheckConstraint(
+            "length(review_digest) = 64 "
+            "AND review_digest NOT GLOB '*[^0-9a-f]*' "
+            "AND instr(review_digest, char(0)) = 0",
+            name="review_digest_format",
+        ),
+        text_length("basis", 1000, nonblank=True),
+    )
+
+    coverage_pool_id: Mapped[UUID] = mapped_column(
+        ForeignKey("coverage_pools.id", ondelete="RESTRICT")
+    )
+    currency_code: Mapped[str] = mapped_column(
+        CHAR(3), ForeignKey("currencies.code", ondelete="RESTRICT")
+    )
+    cutoff: Mapped[date]
+    review_digest: Mapped[str] = mapped_column(CHAR(64))
+    basis: Mapped[str] = mapped_column(String(1000))
+
+
+class CoverageHistoryRevision(Base):
+    """Mutable per-pool review generation and current receipt pointer."""
+
+    __tablename__ = "coverage_history_revisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["coverage_pool_id", "active_attestation_id"],
+            [
+                "coverage_history_attestations.coverage_pool_id",
+                "coverage_history_attestations.id",
+            ],
+            ondelete="RESTRICT",
+        ),
+    )
+
+    coverage_pool_id: Mapped[UUID] = mapped_column(
+        ForeignKey("coverage_pools.id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision_id: Mapped[UUID]
+    active_attestation_id: Mapped[UUID | None]

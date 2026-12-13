@@ -26,6 +26,7 @@ from claimiq.migrations.versions import r0008_clause_anchors as anchor_schema
 from claimiq.migrations.versions import (
     r0009_evaluation_evidence as reimbursement_schema,
 )
+from claimiq.migrations.versions import r0010_coverage_history as history_schema
 from claimiq.migrations.versions.r0001_initial_schema import TABLES, schema_statements
 
 _UPGRADABLE_TABLES = frozenset(TABLES)
@@ -149,6 +150,7 @@ class MigrationManager:
             context_schema.revision,
             anchor_schema.revision,
             reimbursement_schema.revision,
+            history_schema.revision,
         }:
             expected_tables = expected_tables.union(evaluation_schema.TABLES)
             expected_definitions += evaluation_schema.schema_statements()
@@ -161,6 +163,7 @@ class MigrationManager:
             context_schema.revision,
             anchor_schema.revision,
             reimbursement_schema.revision,
+            history_schema.revision,
         }:
             expected_tables = expected_tables.union(extraction_schema.TABLES)
             expected_definitions += extraction_schema.schema_statements()
@@ -170,6 +173,7 @@ class MigrationManager:
             context_schema.revision,
             anchor_schema.revision,
             reimbursement_schema.revision,
+            history_schema.revision,
         }:
             expected_tables = expected_tables.union(chunk_schema.TABLES)
             expected_definitions += chunk_schema.schema_statements()
@@ -179,13 +183,21 @@ class MigrationManager:
             context_schema.revision,
             anchor_schema.revision,
             reimbursement_schema.revision,
+            history_schema.revision,
         }:
             expected_tables = expected_tables.union(context_schema.TABLES)
             expected_definitions += context_schema.schema_statements()
-        if revision == reimbursement_schema.revision:
+        if revision in {reimbursement_schema.revision, history_schema.revision}:
             expected_tables = expected_tables.union(reimbursement_schema.TABLES)
             expected_definitions += reimbursement_schema.schema_statements()
-        if revision in {anchor_schema.revision, reimbursement_schema.revision}:
+        if revision == history_schema.revision:
+            expected_tables = expected_tables.union(history_schema.TABLES)
+            expected_definitions += history_schema.schema_statements()
+        if revision in {
+            anchor_schema.revision,
+            reimbursement_schema.revision,
+            history_schema.revision,
+        }:
             expected_tables = expected_tables.union(anchor_schema.TABLES)
             expected_definitions += anchor_schema.schema_statements()
         if revision in {
@@ -193,6 +205,7 @@ class MigrationManager:
             context_schema.revision,
             anchor_schema.revision,
             reimbursement_schema.revision,
+            history_schema.revision,
         }:
             expected_tables = expected_tables.union(retrieval_schema.TABLES)
             stage_definitions = retrieval_schema.schema_statements()
@@ -291,6 +304,7 @@ class MigrationManager:
                     context_schema.revision,
                     anchor_schema.revision,
                     reimbursement_schema.revision,
+            history_schema.revision,
                 }:
                     require_fts5()
                 with closing(Database(self.settings)) as database:

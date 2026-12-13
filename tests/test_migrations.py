@@ -57,7 +57,7 @@ PHASE_THREE = "0003_evaluation_schema"
 PHASE_FOUR = "0004_document_extractions"
 PHASE_FIVE_B = "0005_policy_chunks"
 PHASE_FIVE_C = "0006_policy_retrieval"
-HEAD = "0009_evaluation_evidence"
+HEAD = "0010_coverage_history"
 
 
 @pytest.fixture
@@ -287,6 +287,25 @@ def test_upgrade_preserves_managed_revisions_evaluation_and_extraction_history(
             assert status.extraction.id == extraction.id
             (unit,) = app.services.extractions.get_content(extraction.id).units
             assert unit.segments[0].text == "Preserved Phase 4 source"
+
+
+def test_coverage_history_upgrade_is_additive(settings, manager):
+    predecessor = "0009_evaluation_evidence"
+    run_dev_revision(settings, command.upgrade, predecessor)
+    assert manager.inspect().status is SchemaStatus.OUTDATED
+    with create_application(settings) as app:
+        previous_schema = schema_objects(app.database)
+    assert manager.upgrade_to_head().current_revision == HEAD
+    with create_application(settings) as app:
+        assert set(schema_objects(app.database)).issuperset(previous_schema)
+        with app.database.engine.connect() as connection:
+            for name in (
+                "coverage_history_attestations",
+                "coverage_history_revisions",
+            ):
+                statement = f"SELECT count(*) FROM {name}"
+                count = connection.exec_driver_sql(statement).scalar_one()
+                assert count == 0
 
 
 def test_phase_four_table_drift_blocks_existing_workspace(settings, manager):

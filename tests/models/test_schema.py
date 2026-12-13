@@ -51,6 +51,8 @@ TABLES = {
     "policies",
     "policy_periods",
     "policy_versions",
+    "coverage_history_attestations",
+    "coverage_history_revisions",
     "coverage_pools",
     "coverage_pool_versions",
     "policy_members",

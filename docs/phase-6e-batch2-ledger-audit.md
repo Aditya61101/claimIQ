@@ -106,3 +106,28 @@ accepts them in this commit.
 This step intentionally leaves the current `set_history`, balance and
 evaluation snapshot semantics unchanged. It is a prerequisite, not a
 completed attestation system.
+
+## Third step: additive attestation persistence
+
+Revision `0010_coverage_history` introduces two tables without modifying
+legacy rows or existing evaluation snapshots:
+
+- `coverage_history_attestations` stores an immutable service receipt: a
+  caller-stable UUID (the future operation identity), pool, currency,
+  cutoff, review digest, explicit user-reported basis and creation time.
+  The basis is a bounded nonblank statement, not an authenticated identity
+  or independently verified insurer document.
+- `coverage_history_revisions` stores a per-pool generation UUID and an
+  optional active receipt pointer. A composite foreign key prevents a pool
+  from pointing to another pool's receipt. Generation changes will prevent
+  stale and ABA review reuse; the receipt remains available after
+  invalidation.
+
+No existing completeness assertion is converted into a reviewed receipt.
+An empty revision table therefore means there is no reviewed attestation.
+This is an additive, forward-only migration. The migration inspector
+recognizes the new head and still recognizes the preceding schema as
+outdated and upgradable. The next service change must bind reviews to the
+generation, enforce exact retry and user approval, and rotate the generation
+on relevant writes. The receipt table has no public write API yet; immutability
+is a service contract, not protection against arbitrary SQL writers.
