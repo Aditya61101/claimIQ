@@ -552,8 +552,8 @@ def test_concurrent_history_attestation_retries_are_exact(app):
 
 def test_attestation_operation_identity_cannot_cross_pools(app):
     svc = app.services
-    _, reg, pool = published_policy(svc)
-    other = svc.coverage.create_pool(reg.period.id, "Other pool")
+    person, reg, pool = published_policy(svc)
+    other = svc.coverage.create_pool(reg.period.id, "Other pool", person_id=person.id)
     review = svc.coverage.review_history(pool.id, MID)
     data = history_input(review)
     receipt = svc.coverage.attest_history(pool.id, data)
