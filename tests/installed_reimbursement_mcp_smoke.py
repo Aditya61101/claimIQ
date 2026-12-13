@@ -149,7 +149,7 @@ def main():
     assert not installed.is_relative_to(source)
     assert not Path.cwd().is_relative_to(source)
     sys.path.append(str(Path(__file__).resolve().parent))
-    from test_reimbursement import _bill, _policy_entities
+    from test_reimbursement import _attest_history, _bill, _policy_entities
     from test_reimbursement_workflow import assessment, quick, scenario_answer
 
     measurements = defaultdict(list)
@@ -187,7 +187,6 @@ def main():
                 app, scratch, complete=True
             )
             _, _, raw = _bill(app, scratch, claim, complete=True)
-            svc.coverage.set_history(pool.id, "COMPLETE", as_of=date(2026, 12, 31))
             svc.coverage.record(
                 pool.id,
                 MovementInput(
@@ -197,6 +196,7 @@ def main():
                     source_type="USER_REPORTED",
                 ),
             )
+            _attest_history(svc, pool.id, date(2026, 12, 31))
         with server(settings.data_dir, measurements) as wire:
             run = wire.call("resume_evaluation", evaluation_id=quick_id)
             assert run["evaluation"]["status"] == "AWAITING_REASONING"

@@ -743,9 +743,24 @@ def _bill(app, tmp_path, claim, *, complete=False):
     return bill, extraction, raw
 
 
+def _attest_history(services, pool_id, cutoff):
+    review = services.coverage.review_history(pool_id, cutoff)
+    return services.coverage.attest_history(
+        pool_id,
+        HistoryAttestationInput(
+            operation_id=uuid4(),
+            currency_code=review.currency_code,
+            cutoff=review.cutoff,
+            review_digest=review.review_digest,
+            basis="Synthetic fixture history reviewed through the cutoff.",
+            confirmed=True,
+        ),
+    )
+
+
 def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     svc = app.services
-    _, claim, _, pool, _, _, _ = _policy_entities(app, tmp_path)
+    _, claim, policy, pool, _, _, _ = _policy_entities(app, tmp_path)
     request = ManagedInput(claim_id=claim.id)
     cutoff = date(2026, 12, 31)
     svc.coverage.set_history(pool.id, CoverageHistoryStatus.COMPLETE, as_of=cutoff)
@@ -758,6 +773,19 @@ def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     historical["pools"][0].pop("history_provenance")
     restored = ReimbursementInputsV1.model_validate(historical)
     assert restored.model_dump(mode="json") == historical
+    selection = AccountingSelection(
+        cutoff=date(2026, 7, 1),
+        version_id=policy.version.id,
+        evidence=("cutoff",),
+    )
+    legacy_account = accounting(legacy, selection, evidence_ids=("cutoff",))
+    assert legacy_account.recorded_balance == money(100_000)
+    assert legacy_account.available is None
+    codes = {item.code for item in legacy_account.issues}
+    assert codes == {"COVERAGE_HISTORY_UNVERIFIED"}
+    assert accounting(restored, selection, evidence_ids=("cutoff",)).available == money(
+        100_000
+    )
 
     review = svc.coverage.review_history(pool.id, cutoff)
     receipt = svc.coverage.attest_history(
@@ -778,6 +806,14 @@ def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     assert frozen_receipt.model_dump(mode="json") == receipt.model_dump(mode="json")
     payload = frozen.model_dump(mode="json")
     assert ReimbursementInputsV1.model_validate(payload).digest == frozen.digest
+    assert accounting(frozen, selection, evidence_ids=("cutoff",)).available == money(
+        100_000
+    )
+    invalid_payload = frozen.model_dump(mode="json")
+    invalid_receipt = invalid_payload["pools"][0]["history_provenance"]["receipt"]
+    invalid_receipt["currency_code"] = "JPY"
+    with pytest.raises(ValueError, match="receipt does not match"):
+        ReimbursementInputsV1.model_validate(invalid_payload)
 
     svc.coverage.record(
         pool.id,
@@ -792,6 +828,7 @@ def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     (updated_pool,) = updated.pools
     assert updated_pool.history_provenance.kind == "UNATTESTED"
     assert updated_pool.history is CoverageHistoryStatus.UNKNOWN
+    assert accounting(updated, selection, evidence_ids=("cutoff",)).available is None
     assert frozen.model_dump(mode="json") == payload
 
 
@@ -799,9 +836,7 @@ def test_real_claim_extraction_manifest_and_replay(app, tmp_path):
     svc = app.services
     person, claim, policy, pool, pinned, gap, manifest = _policy_entities(app, tmp_path)
     bill, extraction, raw = _bill(app, tmp_path, claim)
-    svc.coverage.set_history(
-        pool.id, CoverageHistoryStatus.COMPLETE, as_of=date(2026, 12, 31)
-    )
+    _attest_history(svc, pool.id, date(2026, 12, 31))
     frozen = svc.reimbursement.assemble_managed(
         ManagedInput(claim_id=claim.id, raw_locations=(raw,))
     )
@@ -921,6 +956,11 @@ def test_real_claim_extraction_manifest_and_replay(app, tmp_path):
     )
     reread = svc.reimbursement.assemble_managed(ManagedInput(claim_id=claim.id))
     assert reconcile_claim(reread).episode.admission == date(2026, 5, 1)
+    invalidated = accounting(reread, cutoff, evidence_ids=(catalog[0].id,))
+    assert invalidated.recorded_balance == money(0)
+    assert invalidated.available is None
+    _attest_history(svc, pool.id, date(2026, 12, 31))
+    reread = svc.reimbursement.assemble_managed(ManagedInput(claim_id=claim.id))
     assert accounting(reread, cutoff, evidence_ids=(catalog[0].id,)).available == money(
         0
     )
@@ -1030,9 +1070,9 @@ def test_frozen_accounting_matrix(
 ):
     svc = app.services
     _, claim, policy, pool, _, _, _ = _policy_entities(app, tmp_path)
-    if history != "UNKNOWN":
+    if history == "PARTIAL":
         svc.coverage.set_history(
-            pool.id, CoverageHistoryStatus(history), as_of=date(2026, 7, 2)
+            pool.id, CoverageHistoryStatus.PARTIAL, as_of=date(2026, 7, 2)
         )
     svc.coverage.record(
         pool.id,
@@ -1043,6 +1083,8 @@ def test_frozen_accounting_matrix(
             source_type="USER_REPORTED",
         ),
     )
+    if history == "COMPLETE":
+        _attest_history(svc, pool.id, date(2026, 7, 2))
     frozen = svc.reimbursement.assemble_managed(
         ManagedInput(
             claim_id=claim.id,
@@ -1076,9 +1118,6 @@ def test_same_claim_posting_and_reversal_remain_visible(app, tmp_path):
     svc = app.services
     _, claim, policy, pool, _, _, _ = _policy_entities(app, tmp_path)
     bill, _, _ = _bill(app, tmp_path, claim)
-    svc.coverage.set_history(
-        pool.id, CoverageHistoryStatus.COMPLETE, as_of=date(2026, 7, 2)
-    )
     move = svc.coverage.record(
         pool.id,
         MovementInput(
@@ -1092,6 +1131,7 @@ def test_same_claim_posting_and_reversal_remain_visible(app, tmp_path):
     reversal = svc.coverage.reverse(
         move.id, effective_date=date(2026, 7, 2), source_type="USER_REPORTED"
     )
+    _attest_history(svc, pool.id, date(2026, 7, 2))
     frozen = svc.reimbursement.assemble_managed(
         ManagedInput(
             claim_id=claim.id,

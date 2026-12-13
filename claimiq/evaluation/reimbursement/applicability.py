@@ -359,6 +359,11 @@ def accounting(
         or pool.history_as_of < selection.cutoff
     ):
         issues.append(issue("COVERAGE_HISTORY_INCOMPLETE"))
+    elif (
+        pool.history_provenance is not None
+        and pool.history_provenance.kind != "USER_ATTESTED"
+    ):
+        issues.append(issue("COVERAGE_HISTORY_UNVERIFIED"))
     if linked and selection.same_claim_basis != "AS_RECORDED":
         issues.append(issue("SAME_CLAIM_POSTING_UNRESOLVED"))
     if not issues:

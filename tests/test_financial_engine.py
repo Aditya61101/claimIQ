@@ -1390,7 +1390,7 @@ def test_persisted_managed_claim_to_determinate_result(tmp_path):
         PolicyInput,
     )
 
-    from test_reimbursement import _raw, _raw_anchor
+    from test_reimbursement import _attest_history, _raw, _raw_anchor
 
     settings = Settings(data_dir=tmp_path / "synthetic-6c")
     MigrationManager(settings).upgrade_to_head()
@@ -1415,7 +1415,7 @@ def test_persisted_managed_claim_to_determinate_result(tmp_path):
         svc.policies.set_member(
             version_id, MemberInput(person_id=member.id, coverage_pool_id=pool.id)
         )
-        svc.coverage.set_history(pool.id, "COMPLETE", as_of=DAY_2)
+        _attest_history(svc, pool.id, DAY_2)
         claim_row = svc.claims.create(
             ClaimInput(person_id=member.id, admission_date=DAY_1, discharge_date=DAY_2)
         )

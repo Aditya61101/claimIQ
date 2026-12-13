@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from claimiq.domain.enums import DocumentType, PolicyVersionType
 from claimiq.domain.money import Money
@@ -24,6 +24,7 @@ from claimiq.policy_intelligence.retrieval_contracts import (
 from claimiq.services.contracts import (
     ClaimInput,
     DocumentInput,
+    HistoryAttestationInput,
     MemberInput,
     MovementInput,
     PeriodInput,
@@ -194,6 +195,21 @@ def scope(services, version, *pins):
     }
 
 
+def attest_history(services, pool_id, cutoff):
+    review = services.coverage.review_history(pool_id, cutoff)
+    services.coverage.attest_history(
+        pool_id,
+        HistoryAttestationInput(
+            operation_id=uuid4(),
+            currency_code=review.currency_code,
+            cutoff=review.cutoff,
+            review_digest=review.review_digest,
+            basis="Synthetic acceptance fixture history reviewed.",
+            confirmed=True,
+        ),
+    )
+
+
 def setup_managed(app, directory: Path, case, *, chunks=1):
     s = app.services
     directory.mkdir(parents=True, exist_ok=True)
@@ -223,7 +239,9 @@ def setup_managed(app, directory: Path, case, *, chunks=1):
         first.version.id, MemberInput(person_id=person.id, coverage_pool_id=pool.id)
     )
     history_day = date(2026, 7, 7) if transition == "renewal" else date(2026, 12, 31)
-    s.coverage.set_history(pool.id, case.get("history", "COMPLETE"), as_of=history_day)
+    history = case.get("history", "COMPLETE")
+    if history != "COMPLETE":
+        s.coverage.set_history(pool.id, history, as_of=history_day)
     claim = s.claims.create(
         ClaimInput(
             person_id=person.id,
@@ -278,6 +296,8 @@ def setup_managed(app, directory: Path, case, *, chunks=1):
                 source_revision_id=revisions[0] if case.get("same_claim") else None,
             ),
         )
+    if history == "COMPLETE":
+        attest_history(s, pool.id, history_day)
     documents = len(revisions) + len(pins)
     if transition:
         if transition == "endorsement":
@@ -309,7 +329,7 @@ def setup_managed(app, directory: Path, case, *, chunks=1):
             s.policies.set_member(
                 version, MemberInput(person_id=person.id, coverage_pool_id=new_pool.id)
             )
-            s.coverage.set_history(new_pool.id, "COMPLETE", as_of=date(2026, 12, 31))
+            attest_history(s, new_pool.id, date(2026, 12, 31))
             next_pins = []
             role = DocumentType.POLICY_WORDING
             text = (

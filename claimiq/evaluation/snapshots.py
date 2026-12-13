@@ -172,6 +172,7 @@ def _applicability(
                     pool.history_status == "COMPLETE"
                     and pool.history_as_of_date is not None
                     and pool.history_as_of_date >= day
+                    and provenance[pool.id].kind == "USER_ATTESTED"
                 )
                 coverage = CoverageFacts(
                     pool_id=pool.id,

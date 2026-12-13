@@ -489,6 +489,7 @@ def _compile(inputs, claim, policy, scenario):
             if supplied_coverage and issue.code in {
                 "ACCOUNTING_CUTOFF_UNRESOLVED",
                 "COVERAGE_HISTORY_INCOMPLETE",
+                "COVERAGE_HISTORY_UNVERIFIED",
                 "BASE_ENTITLEMENT_UNKNOWN",
             }:
                 continue

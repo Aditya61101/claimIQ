@@ -27,7 +27,7 @@ from claimiq.models.evaluation import EvaluationEvidenceBatch, ReasoningTask
 from claimiq.services.common import DomainError
 from sqlalchemy import select
 
-from test_reimbursement import _bill, _policy_entities
+from test_reimbursement import _attest_history, _bill, _policy_entities
 from test_reimbursement_workflow import (
     assessment,
     money,
@@ -52,7 +52,7 @@ def managed(app, tmp_path, complete=True, *, wording_text=None):
     )
     _, _, raw = _bill(app, tmp_path, claim, complete=True)
     if complete:
-        app.services.coverage.set_history(pool.id, "COMPLETE", as_of=date(2026, 12, 31))
+        _attest_history(app.services, pool.id, date(2026, 12, 31))
     service = app.services.evaluations
     run = service.start(
         {

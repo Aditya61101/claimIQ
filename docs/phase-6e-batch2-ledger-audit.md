@@ -190,3 +190,23 @@ This step does not change accounting availability or legacy calculator
 behavior. The next step is to apply a conservative reviewed-history policy
 for newly assembled managed evaluations while preserving replay semantics
 for historical inputs. No host write tools or migrations are introduced.
+
+## Sixth step: enforce reviewed completeness in new evaluations
+
+New managed reimbursement inputs with LEGACY_UNVERIFIED provenance can
+still expose their recorded balance, but cannot establish availability.
+The accounting blocker is COVERAGE_HISTORY_UNVERIFIED. Incomplete or
+expired history retains its existing blocker. Explicit authorized supplied
+coverage scenarios can still proceed under their existing rules, without
+converting the legacy assertion into established coverage. New
+demonstration snapshots likewise require reviewed provenance for their
+complete-through-business-date flag.
+
+Absence of provenance in an old snapshot keeps historical accounting
+semantics and exact replay. Present provenance is validated against the
+frozen pool, currency, status and cutoff. No historical result is rewritten.
+Synthetic fixtures that require established availability now attest after
+posting their intended movements. The regression matrix retains a
+legacy-unverified case and exercises old-format accounting and re-review
+after invalidation. Direct legacy balance/setter compatibility remains
+unchanged; the reviewed requirement applies to newly frozen evaluations.

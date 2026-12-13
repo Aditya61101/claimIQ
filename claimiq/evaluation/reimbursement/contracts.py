@@ -476,6 +476,25 @@ class FrozenPool(Contract):
         default=None, exclude_if=lambda value: value is None
     )
 
+    @model_validator(mode="after")
+    def history_binding(self) -> Self:
+        provenance = self.history_provenance
+        if provenance is None:
+            return self
+        receipt = provenance.receipt
+        if receipt is not None and (
+            receipt.coverage_pool_id != self.id
+            or receipt.currency_code != self.currency_code
+            or receipt.cutoff != self.history_as_of
+            or self.history is not CoverageHistoryStatus.COMPLETE
+        ):
+            raise ValueError("Frozen history receipt does not match its pool.")
+        if (provenance.kind == "UNATTESTED") == (
+            self.history is CoverageHistoryStatus.COMPLETE
+        ):
+            raise ValueError("Frozen history status conflicts with its provenance.")
+        return self
+
 
 class Entitlement(Contract):
     id: UUID
