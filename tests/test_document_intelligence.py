@@ -34,6 +34,7 @@ from claimiq.extraction.types import (
 from claimiq.extraction.validation import matching_number
 from claimiq.models import (
     DocumentExtraction,
+    ExtractedPage,
     ExtractedSegment,
     ExtractionEvidence,
     StructuredExtraction,
@@ -812,6 +813,50 @@ def test_structured_reads_and_retries_reject_changed_evidence(app, tmp_path, dam
     with pytest.raises(DomainError) as retry_error:
         svc.submit_structured_with_receipt(key, data)
     assert retry_error.value.code == ErrorCode.DOMAIN_CONFLICT
+
+
+@pytest.mark.parametrize("damage", ["text", "origin", "size", "order", "missing"])
+def test_raw_reads_retries_and_retained_versions_verify_source_units(
+    app, tmp_path, damage
+):
+    doc = policy_document(app, source_text(tmp_path))
+    svc = app.services.extractions
+    key = svc.start(doc.revision.id).extraction.id
+    batch = text_batch("Synthetic wording.")
+    receipt = svc.submit_raw_with_receipt(key, batch)
+    assert svc.finalize(key).coverage.indexing_ready
+    (unit,) = receipt.submitted
+    assert svc.submit_raw_with_receipt(key, batch).submitted == receipt.submitted
+    assert svc.get_content(key, position=1, segment_position=1).units
+    with app.database.transaction() as session:
+        page = session.get(ExtractedPage, unit.unit_id)
+        segment = session.get(ExtractedSegment, unit.segment_ids[0])
+        if damage == "text":
+            segment.text = "Changed wording."
+        elif damage == "origin":
+            page.origin = Origin.MANUAL
+        elif damage == "size":
+            page.payload_bytes += 1
+        elif damage == "order":
+            segment.position = 2
+        else:
+            session.delete(segment)
+    operations = (
+        lambda: svc.get_content(key),
+        lambda: svc.get_content(key, position=1, segment_position=1),
+        lambda: svc.submit_raw_with_receipt(key, batch),
+        lambda: svc.finalize(key),
+        lambda: svc.new_version(key, retain_raw=True),
+    )
+    for operation in operations:
+        with pytest.raises(DomainError) as error:
+            operation()
+        assert error.value.code == ErrorCode.DOMAIN_CONFLICT
+    assert len(svc.list(doc.revision.id)) == 1
+    # Reprocessing without copying damaged raw units remains possible.
+    successor = svc.new_version(key)
+    assert successor.extraction.previous_extraction_id == key
+    assert svc.get_content(successor.extraction.id).units == ()
 
 
 def test_start_retry_reuses_coverage_without_running_parser(app, tmp_path, monkeypatch):

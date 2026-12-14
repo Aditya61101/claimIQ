@@ -34,3 +34,33 @@ boundaries, index/query quality, and host-facing evidence handling remain
 separate audit steps.
 
 CI is required before accepting this first correction.
+
+## Second correction: raw source integrity and retained versions
+
+The first structured-extraction correction passed CI on 85039aa
+(run 49315933905).
+
+Accepted raw units store a canonical payload digest and byte count.
+Previously full and targeted content reads reconstructed the unit without
+checking either value; exact raw retries compared only the incoming
+digest to the stored receipt, and successor versions copied the receipt
+even if its source had changed.
+
+Reconstruct the complete unit with the original submission schema before
+returning a full or targeted view, acknowledging a retry, finalizing
+content or copying retained units. Verify segment order, ownership,
+payload length and digest. Targeted views are filtered after verification,
+and keep their existing identifiers and pagination behavior. Policy
+generation source loading already uses the full-unit read boundary.
+Successors may still reprocess from the original managed file without
+retaining a damaged unit.
+
+Five failure-injection cases cover changed text, origin, byte count,
+segment order and missing segment. Each checks the failed operations
+leave the original version unchanged and that a clean successor can
+still be opened. No new schema or digest format is introduced.
+
+This is a bounded source-unit check, not a full workspace integrity scan.
+Direct evaluation raw locators and historical policy evidence reads use
+specialized paths and require separate review. CI remains the acceptance
+gate.

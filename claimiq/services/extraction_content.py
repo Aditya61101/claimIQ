@@ -97,6 +97,11 @@ def accept_units(
         elif existing.payload_sha256 != digest:
             raise conflict("This position already has different accepted content.")
 
+    verify_units(
+        repo,
+        row.id,
+        [by_position[unit.position] for unit in units if unit.position in by_position],
+    )
     changed = bool(pending) or (known_count, claimed_count) != (
         row.known_units,
         row.claimed_units,
@@ -195,6 +200,43 @@ def _to_unit(row: ExtractedPage, segments: list[ExtractedSegment]) -> StoredUnit
     )
 
 
+def verify_units(
+    repo: ExtractionRepository, extraction_id: UUID, pages: list[ExtractedPage]
+) -> tuple[StoredUnit, ...]:
+    """Reconstruct full units before trusting their accepted payload receipts."""
+    groups = repo.segments(extraction_id, [page.id for page in pages])
+    result = []
+    for page in pages:
+        segments = groups[page.id]
+        if page.extraction_id != extraction_id or any(
+            segment.position != position
+            for position, segment in enumerate(segments, 1)
+        ):
+            raise conflict("The persisted source unit ownership or order differs.")
+        try:
+            view = _to_unit(page, segments)
+            source = SourceUnit.model_validate(
+                view.model_dump(exclude={"id", "origin", "provider", "segments"})
+                | {
+                    "segments": [
+                        segment.model_dump(exclude={"id", "position"})
+                        for segment in view.segments
+                    ]
+                }
+            )
+            payload = unit_bytes(source, view.origin, view.provider)
+        except (ValueError, TypeError) as exc:
+            raise conflict("The persisted source unit is invalid.") from exc
+        if (
+            len(payload) > MAX_UNIT_BYTES
+            or len(payload) != page.payload_bytes
+            or sha256(payload).hexdigest() != page.payload_sha256
+        ):
+            raise conflict("The persisted source unit failed its digest check.")
+        result.append(view)
+    return tuple(result)
+
+
 def load_units(
     repo: ExtractionRepository,
     extraction_id: UUID,
@@ -207,12 +249,19 @@ def load_units(
     units = repo.units(extraction_id, offset=offset, limit=limit + 1, position=position)
     next_offset = offset + limit if len(units) > limit else None
     units = units[:limit]
-    segments = repo.segments(
-        extraction_id, [unit.id for unit in units], position=segment_position
-    )
+    views = verify_units(repo, extraction_id, units)
     if segment_position is not None:
-        units = [unit for unit in units if segments[unit.id]]
-    return tuple(_to_unit(unit, segments[unit.id]) for unit in units), next_offset
+        selected = []
+        for unit in views:
+            matches = tuple(
+                segment
+                for segment in unit.segments
+                if segment.position == segment_position
+            )
+            if matches:
+                selected.append(unit.model_copy(update={"segments": matches}))
+        views = tuple(selected)
+    return views, next_offset
 
 
 def copy_units(
@@ -223,12 +272,12 @@ def copy_units(
 ) -> bool:
     repo = ExtractionRepository(session)
     pages = [unit for unit in repo.units(parent.id) if unit.position not in excluded]
-    segments = repo.segments(parent.id, [unit.id for unit in pages])
-    for page in pages:
+    views = verify_units(repo, parent.id, pages)
+    for page, view in zip(pages, views, strict=True):
         _insert_unit(
             session,
             child.id,
-            _to_unit(page, segments[page.id]),
+            view,
             page.origin,
             page.provider,
             page.payload_bytes,

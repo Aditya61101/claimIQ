@@ -60,6 +60,7 @@ from claimiq.services.extraction_content import (
     copy_units,
     describe_coverage,
     load_units,
+    verify_units,
 )
 from claimiq.services.extraction_facts import (
     UNANCHORED_REVIEW,
@@ -663,6 +664,8 @@ class ExtractionService:
             row, revision = self._get(session, extraction_id)
             self._require_open(row)
             self._recheck(revision, checked)
+            repo = ExtractionRepository(session)
+            verify_units(repo, row.id, repo.units(row.id))
             status = _status(session, row, revision)
             if row.state is ExtractionState.FINALIZED:
                 return status
