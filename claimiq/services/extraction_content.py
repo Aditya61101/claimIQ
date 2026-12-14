@@ -209,8 +209,7 @@ def verify_units(
     for page in pages:
         segments = groups[page.id]
         if page.extraction_id != extraction_id or any(
-            segment.position != position
-            for position, segment in enumerate(segments, 1)
+            segment.position != position for position, segment in enumerate(segments, 1)
         ):
             raise conflict("The persisted source unit ownership or order differs.")
         try:
