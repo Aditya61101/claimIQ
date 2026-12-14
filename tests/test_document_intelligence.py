@@ -32,7 +32,12 @@ from claimiq.extraction.types import (
     Verification,
 )
 from claimiq.extraction.validation import matching_number
-from claimiq.models import DocumentExtraction, ExtractionEvidence
+from claimiq.models import (
+    DocumentExtraction,
+    ExtractedSegment,
+    ExtractionEvidence,
+    StructuredExtraction,
+)
 from claimiq.services import extraction
 from claimiq.services.common import DomainError
 from claimiq.services.contracts import (
@@ -759,6 +764,54 @@ def test_structured_receipt_matches_legacy_result_without_returning_payload(
     assert svc.status(key) == receipt.status
     assert "facts" not in receipt.model_dump()
     assert "evidence" not in receipt.model_dump()
+
+
+@pytest.mark.parametrize(
+    "damage", ["facts", "quote", "confirmation", "verification", "source", "position"]
+)
+def test_structured_reads_and_retries_reject_changed_evidence(app, tmp_path, damage):
+    doc = claim_document(app, source_text(tmp_path), DocumentType.HOSPITAL_BILL)
+    svc = app.services.extractions
+    key = svc.start(
+        doc.revision.id, StartExtraction(mode=ContentMode.EVIDENCE_ONLY)
+    ).extraction.id
+    svc.submit_raw(key, text_batch("Gross KWD 1,000.250."))
+    location = anchor(svc, key)
+    data = StructuredSubmission(
+        facts=bill(),
+        evidence=(
+            EvidenceInput(
+                field_path="/reported_gross_minor",
+                quote="KWD 1,000.250",
+                anchor=location,
+            ),
+        ),
+    )
+    result = svc.submit_structured(key, data)
+    assert svc.finalize(key).extraction.state is ExtractionState.FINALIZED
+    assert svc.get_structured(key) == result
+    assert svc.submit_structured_with_receipt(key, data).id == result.id
+    with app.database.transaction() as session:
+        row = session.get(StructuredExtraction, result.id)
+        cite = session.get(ExtractionEvidence, result.evidence[0].id)
+        if damage == "facts":
+            row.payload = row.payload | {"reported_gross_minor": 1}
+        elif damage == "quote":
+            cite.quote = "KWD 1"
+        elif damage == "confirmation":
+            cite.user_confirmed = True
+        elif damage == "verification":
+            cite.verification = Verification.MATCHED_LOCAL_TEXT
+        elif damage == "source":
+            session.get(ExtractedSegment, location.segment_id).text = "Changed"
+        else:
+            cite.position = 2
+    with pytest.raises(DomainError) as read_error:
+        svc.get_structured(key)
+    assert read_error.value.code == ErrorCode.DOMAIN_CONFLICT
+    with pytest.raises(DomainError) as retry_error:
+        svc.submit_structured_with_receipt(key, data)
+    assert retry_error.value.code == ErrorCode.DOMAIN_CONFLICT
 
 
 def test_start_retry_reuses_coverage_without_running_parser(app, tmp_path, monkeypatch):

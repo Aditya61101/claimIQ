@@ -311,3 +311,8 @@ remove either existing uniqueness index in isolation.
 This extension is a separate architecture milestone, not a claim that
 Batch 2 already supports multiple independent shared pools. No host
 coverage mutation or new schema is introduced by the acceptance gate.
+
+The acceptance gate passed on abb9e7c (CI run 49129889185).
+Batch 2 is closed against the existing controlled regression baseline;
+the known semantic and reconciliation limitations remain open for final
+Phase 6E acceptance.

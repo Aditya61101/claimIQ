@@ -116,6 +116,7 @@ def accept_facts(
     existing = repo.structured(extraction.id)
     if existing is not None:
         if existing.payload_sha256 == digest:
+            _verified_submission(repo, extraction, existing)
             return existing, False
         raise conflict(
             "Corrections to accepted facts require a new extraction version."
@@ -199,12 +200,36 @@ def accept_facts(
     return row, True
 
 
-def facts_result(
+def _verified_submission(
     repo: ExtractionRepository,
     extraction: DocumentExtraction,
     row: StructuredExtraction,
-) -> StructuredResult:
+):
+    """Reconstruct the accepted submission and check its cited source anchors."""
+    try:
+        return _reconstruct_submission(repo, extraction, row)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise conflict("The persisted structured submission is invalid.") from exc
+
+
+def _reconstruct_submission(
+    repo: ExtractionRepository,
+    extraction: DocumentExtraction,
+    row: StructuredExtraction,
+):
+    if (
+        row.extraction_id != extraction.id
+        or row.document_type != extraction.classification
+        or (row.document_type, row.schema_version) not in CONTRACTS
+    ):
+        raise conflict("The persisted structured contract is inconsistent.")
     facts = CONTRACTS[row.document_type, row.schema_version].model_validate(row.payload)
+    stored = repo.evidence(extraction.id)
+    if any(
+        item.structured_id != row.id or item.position != position
+        for position, item in enumerate(stored, 1)
+    ):
+        raise conflict("The persisted evidence journal is inconsistent.")
     evidence = tuple(
         EvidenceRecord(
             id=item.id,
@@ -219,8 +244,80 @@ def facts_result(
             verification=item.verification,
             user_confirmed=item.user_confirmed,
         )
-        for item in repo.evidence(extraction.id)
+        for item in stored
     )
+    submission = StructuredSubmission.model_validate(
+        {
+            "facts": facts,
+            "evidence": tuple(
+                item.model_dump(exclude={"id", "verification"}) for item in evidence
+            ),
+        }
+    )
+    payload = facts.model_dump(mode="json")
+    encoded = canonical_bytes(submission.model_dump(mode="json"))
+    if (
+        payload != row.payload
+        or len(encoded) > MAX_STRUCTURED_BYTES
+        or sha256(encoded).hexdigest() != row.payload_sha256
+    ):
+        raise conflict("The persisted structured submission failed its digest check.")
+
+    anchored = tuple(item for item in evidence if item.anchor is not None)
+    if anchored:
+        session = repo.session
+        unit_ids = {item.anchor.unit_id for item in anchored}
+        segment_ids = {item.anchor.segment_id for item in anchored}
+        units = {
+            unit.id: unit
+            for unit in session.scalars(
+                select(ExtractedPage).where(
+                    ExtractedPage.extraction_id == extraction.id,
+                    ExtractedPage.id.in_(unit_ids),
+                )
+            )
+        }
+        segments = {
+            segment.id: segment
+            for segment in session.scalars(
+                select(ExtractedSegment).where(
+                    ExtractedSegment.extraction_id == extraction.id,
+                    ExtractedSegment.id.in_(segment_ids),
+                )
+            )
+        }
+        spec = (
+            currency(session, code, active=False)
+            if (code := payload.get("currency_code"))
+            else None
+        )
+        codes = set(session.scalars(select(Currency.code))) if spec else set()
+        for index, cite in enumerate(anchored):
+            try:
+                value = at_path(payload, cite.field_path)
+                verification = _verify_evidence(
+                    cite, value, units, segments, spec, codes, index
+                )
+            except (InvalidEvidence, ValueError, AssertionError) as exc:
+                raise conflict(
+                    "A persisted evidence anchor no longer matches."
+                ) from exc
+            if verification is not cite.verification:
+                raise conflict("The persisted evidence verification is inconsistent.")
+    if any(
+        item.anchor is None and item.verification is not Verification.HOST_REPORTED
+        for item in evidence
+    ):
+        raise conflict("The persisted evidence verification is inconsistent.")
+    return facts, evidence
+
+
+def facts_result(
+    repo: ExtractionRepository,
+    extraction: DocumentExtraction,
+    row: StructuredExtraction,
+) -> StructuredResult:
+    facts, evidence = _verified_submission(repo, extraction, row)
     issues = [Issue.model_validate(issue) for issue in row.issues]
     if (
         evidence
