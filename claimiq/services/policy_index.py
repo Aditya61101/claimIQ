@@ -51,6 +51,59 @@ def _text(value: str) -> str:
     return " ".join(normalize("NFC", value).replace("\0", " ").split())
 
 
+def projection_fields(pieces, metadata, enriched: bool) -> tuple[str, str, str]:
+    body = _text("\n".join(piece.text for piece in pieces))
+    labels = metadata.source_labels()
+    headings = _text(" ".join(dict.fromkeys(label.label for label in labels if label)))
+    annotations = metadata.annotations
+    host = (
+        _text(
+            " ".join(
+                dict.fromkeys(
+                    (
+                        *annotations.search_terms,
+                        *annotations.topics,
+                        annotations.inferred_section or "",
+                        annotations.inferred_clause or "",
+                    )
+                )
+            )
+        )
+        if enriched
+        else ""
+    )
+    return body, headings, host
+
+
+def verify_ranked_projection(session: Session, batch, chunks) -> None:
+    """Check returned FTS candidates against their exact canonical projection."""
+    if not chunks:
+        return
+    placeholders = ", ".join("?" for _ in chunks)
+    statement = f"""
+        SELECT f.rowid, f.body, f.source_labels, f.host_terms, i.projection_version
+        FROM policy_fts AS f
+        JOIN policy_chunks AS c ON c.row_key=f.rowid
+        JOIN policy_chunk_index_state AS i ON i.generation_id=c.generation_id
+        WHERE f.rowid IN ({placeholders})
+    """
+    actual = {
+        row[0]: tuple(row[1:])
+        for row in session.connection().exec_driver_sql(statement, tuple(chunks))
+    }
+    for key, chunk in chunks.items():
+        stored = actual.get(key)
+        if stored is None:
+            raise conflict("A ranked policy index row is missing.")
+        expected = projection_fields(
+            batch.canonical(chunk),
+            batch.metadata[key],
+            stored[3] == ENRICHED_PROJECTION_VERSION,
+        )
+        if stored[:3] != expected:
+            raise conflict("A ranked policy index row differs from its source.")
+
+
 def project(
     session: Session, generation: PolicyChunkGeneration, enriched: bool = False
 ) -> tuple[ProjectionRow, ...]:
@@ -64,27 +117,8 @@ def project(
     rows = []
     size = 0
     for row, chunk in items:
-        body = _text("\n".join(source.piece(span).text for span in chunk.spans))
-        labels = chunk.metadata.source_labels()
-        headings = _text(
-            " ".join(dict.fromkeys(label.label for label in labels if label))
-        )
-        annotations = chunk.metadata.annotations
-        host = (
-            _text(
-                " ".join(
-                    dict.fromkeys(
-                        (
-                            *annotations.search_terms,
-                            *annotations.topics,
-                            annotations.inferred_section or "",
-                            annotations.inferred_clause or "",
-                        )
-                    )
-                )
-            )
-            if enriched
-            else ""
+        body, headings, host = projection_fields(
+            (source.piece(span) for span in chunk.spans), chunk.metadata, enriched
         )
         size += sum(len(field.encode("utf-8")) for field in (body, headings, host))
         if size > MAX_PROJECTION_BYTES:

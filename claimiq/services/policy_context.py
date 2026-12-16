@@ -126,9 +126,12 @@ def _candidates(
         own_headings = case(
             (
                 keys.c.ordinal > 0,
-                func.json_extract(
-                    PolicyChunk.metadata_payload,
-                    func.printf("%s.section_path", clause_path),
+                func.nullif(
+                    func.json_extract(
+                        PolicyChunk.metadata_payload,
+                        func.printf("%s.section_path", clause_path),
+                    ),
+                    "[]",
                 ),
             )
         )
@@ -467,6 +470,10 @@ class PolicyContext:
                 section=relation.section_hint if relation else None,
             )
             rows = tuple(row for row, _ in matches)
+            if rows:
+                candidates = EvidenceBatch(session, rows)
+                for row in rows:
+                    candidates.canonical(row)
             yield (
                 ReferenceResolution(
                     seed_chunk_id=seed.id,

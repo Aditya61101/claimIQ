@@ -570,6 +570,55 @@ def test_repeated_label_occurrences_and_exact_anchor_validation(app, tmp_path):
     assert left.label.span.start == 0 < right.label.span.start
 
 
+def test_printed_clause_inherits_heading_for_section_lookup(app, tmp_path):
+    extraction = _ready_text(app, tmp_path, "SECTION ALPHA\n1.1 Room rent.")
+    prep = app.services.policy_intelligence
+    host = prep.start(
+        extraction, StartGeneration(operation_key="heading", origin=ChunkOrigin.HOST)
+    )
+    blocks = _blocks(prep, host.id)
+    proposal = _proposal(
+        blocks,
+        1,
+        len(blocks),
+        heading_path=(PrintedLabel(label="SECTION ALPHA", anchor=blocks[0].ref),),
+        printed_clauses=(PrintedClause(label="1.1", anchor=blocks[1].ref),),
+    )
+    receipt = prep.submit(
+        host.id,
+        HostBatch(batch_key="heading", expected_edit_revision=0, chunks=(proposal,)),
+    )
+    final = prep.finalize(
+        host.id, FinalizeGeneration(expected_edit_revision=receipt.edit_revision)
+    )
+    result = app.services.policy_retrieval.lookup_clause(
+        ClauseLookup(
+            scope=document_scope(final), clause="1.1", section_hint="SECTION ALPHA"
+        )
+    )
+    assert result.status == "RESOLVED"
+
+
+def test_context_checks_reference_even_when_target_is_deferred(app, tmp_path):
+    _, gen = source(
+        app, tmp_path, "reference", "1.1 Rooms\nSee clause 2.1.\n2.1 Limits\nDaily cap."
+    )
+    svc = app.services.policy_retrieval
+    scope = document_scope(gen)
+    seed = svc.lookup_clause(ClauseLookup(scope=scope, clause="1.1")).candidates[0]
+    target = svc.lookup_clause(ClauseLookup(scope=scope, clause="2.1")).candidates[0]
+    assert seed.chunk_id != target.chunk_id
+    expansion = ContextExpansion(scope=scope, chunk_ids=(seed.chunk_id,), limit=1)
+    assert any(ref.status == "RESOLVED" for ref in svc.expand(expansion).references)
+    with app.database.engine.begin() as db:
+        db.exec_driver_sql(
+            "UPDATE policy_chunks SET digest=? WHERE id=?",
+            ("0" * 64, target.chunk_id.hex),
+        )
+    with pytest.raises(DomainError):
+        svc.expand(expansion)
+
+
 def test_short_previews_and_classified_locator_failures(app, tmp_path):
     wording = "1.1 Benefit terms\n" + "a short condition " * 10 + "rarekeyword."
     _, gen = source(app, tmp_path, "preview", wording)

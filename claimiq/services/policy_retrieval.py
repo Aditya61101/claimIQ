@@ -58,7 +58,7 @@ from claimiq.policy_intelligence.retrieval_types import (
 from claimiq.services.common import DomainError, ServiceContext, conflict, invalid
 from claimiq.services.contracts import DEFAULT_PAGE, Page
 from claimiq.services.policy_context import PolicyContext
-from claimiq.services.policy_index import PolicyIndex
+from claimiq.services.policy_index import PolicyIndex, verify_ranked_projection
 from claimiq.services.policy_scopes import catalog, read_manifest, resolve, seal
 
 
@@ -312,6 +312,7 @@ class PolicyRetrievalService:
             )
         }
         batch = EvidenceBatch(session, tuple(rows.values()))
+        verify_ranked_projection(session, batch, rows)
         hits: list[PolicyEvidence] = []
         budget = (
             MAX_RESPONSE_BYTES - len(response.model_dump_json().encode("utf-8")) - 1024

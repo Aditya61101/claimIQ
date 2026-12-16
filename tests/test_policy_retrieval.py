@@ -381,6 +381,23 @@ def test_index_build_rejects_damaged_source_catalog(app, tmp_path):
     assert svc.index_status(gen.id).state is not IndexState.READY
 
 
+def test_search_rejects_false_match_from_corrupt_projection(app, tmp_path):
+    _, gen = source(app, tmp_path, "projection", "1.1 Room rent. Daily cap applies.")
+    svc = app.services.policy_retrieval
+    svc.build_index(gen.id)
+    scope = document_scope(gen)
+    (hit,) = svc.search(request(scope, "room rent")).hits
+    with app.database.engine.begin() as db:
+        db.exec_driver_sql("UPDATE policy_fts SET body='fabricated benefit'")
+    with pytest.raises(DomainError) as error:
+        svc.search(request(scope, "fabricated benefit"))
+    assert error.value.code is ErrorCode.DOMAIN_CONFLICT
+    replay = EvidenceRequest(scope=scope, evidence_ref=hit.evidence_ref)
+    assert svc.replay(replay).excerpt == hit.excerpt
+    assert svc.rebuild_index(gen.id).state is IndexState.READY
+    assert svc.search(request(scope, "room rent")).hits
+
+
 def test_projection_audit_rebuild_and_exact_replay_without_index(app, tmp_path):
     _, gen = source(
         app, tmp_path, "source", "4.2(a) Co-payment\r\nCafé 🩺 ₹5,000.50 at 20%."

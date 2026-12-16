@@ -152,3 +152,26 @@ pin inventory. A correctly rehashed but incomplete manifest cannot be
 returned as valid. No locator digest or manifest format changes are made.
 Regression tests cover populated unresolved amounts, coverage, invoice
 identity and patient name, and a rehashed missing pin.
+
+## Sixth correction: ranked projections and contextual clause candidates
+
+CI on 33d6613 (run 49723460808) passed both OS suites, installed-package
+checks and the controlled reference gate.
+
+Use the same projection builder for index construction and for validating
+ranked candidates before returning evidence. A returned FTS row whose body,
+source labels or host terms no longer agree with canonical evidence fails
+closed. This bounded candidate check does not certify that the index has
+no missing matches, nor that corpus-wide ranking is unaffected by unrelated
+corruption. The separate verify/rebuild operation remains necessary.
+
+Exact clause lookup now uses inherited chunk headings when a printed
+clause has no explicit section path, consistent with the returned heading
+metadata. Context expansion verifies all bounded reference candidates,
+including ambiguous candidates and targets deferred by the output limit.
+Neither semantic interpretation nor a broader completeness guarantee is
+inferred from matching labels.
+
+Regression cases cover false FTS matches, inherited section lookup and
+corrupt deferred reference targets. Existing locator formats and financial
+contracts are unchanged. Final CI and reference acceptance remain pending.
