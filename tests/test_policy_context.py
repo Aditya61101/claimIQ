@@ -12,7 +12,6 @@ from claimiq.domain.enums import DocumentType
 from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit
 from claimiq.extraction.types import UnitState
 from claimiq.models import ExtractedPage
-from claimiq.models.policy_intelligence import PolicyChunkGeneration
 from claimiq.policy_intelligence.context_contracts import (
     ChunkRead,
     ChunkReads,
@@ -127,8 +126,11 @@ def test_refinement_rejects_damaged_parent_identity(app, tmp_path):
     replacement = _proposal(blocks, first.first_block, first.last_block)
     prep.submit_refinement(child.id, _refinement("replace", 0, 1, 1, replacement))
     before = prep.status(child.id)
-    with app.database.transaction() as session:
-        session.get(PolicyChunkGeneration, parent.id).generation_digest = "0" * 64
+    with app.database.engine.begin() as db:
+        db.exec_driver_sql(
+            "UPDATE policy_chunk_generations SET generation_digest=? WHERE id=?",
+            ("0" * 64, parent.id.hex),
+        )
     with pytest.raises(DomainError):
         prep.finalize(child.id, FinalizeGeneration(expected_edit_revision=1))
     assert prep.status(child.id) == before

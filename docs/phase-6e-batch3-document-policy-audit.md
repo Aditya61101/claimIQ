@@ -117,3 +117,13 @@ No schema or financial rule changes are included. The unresolved fact
 projection semantics still require separate review. FTS ranking and
 manifest boundaries require further audit; a valid partition is not a
 semantic review of coverage or an authenticated document signature.
+
+### Fourth correction follow-up
+
+CI on 8b50834 passed formatting and the installed-package checks, but
+both OS test suites reported the same two failed fixtures (551 passed).
+The fault-injection ORM updates automatically advanced updated_at on
+finalized generations, conflicting with their closed_at lifecycle check.
+The fixtures now use targeted SQL updates to corrupt only the intended
+digest, retaining valid lifecycle timestamps and every database constraint.
+The original rejection assertions and production validation are unchanged.
