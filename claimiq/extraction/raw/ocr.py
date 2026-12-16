@@ -15,6 +15,7 @@ from claimiq.core.exceptions import (
 from claimiq.extraction.raw.image_preprocessing import (
     preprocess_image_for_ocr,
 )
+from claimiq.extraction.types import MAX_UNIT_BYTES
 
 
 class TesseractOCR:
@@ -88,7 +89,8 @@ class TesseractOCR:
             result = subprocess.run(
                 command,
                 input=encoded.tobytes(),
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
                 timeout=self.settings.ocr_timeout_seconds,
                 check=False,
                 shell=False,
@@ -108,7 +110,9 @@ class TesseractOCR:
         if result.returncode != 0:
             raise OCRError(f"Tesseract failed with exit code {result.returncode}")
 
-        return result.stdout.decode(
-            "utf-8",
-            errors="strict",
-        ).strip()
+        if len(result.stdout) > MAX_UNIT_BYTES:
+            raise OCRError("OCR output exceeds the source unit limit")
+        try:
+            return result.stdout.decode("utf-8", errors="strict").strip()
+        except UnicodeError as exc:
+            raise OCRError("OCR output is not valid Unicode") from exc

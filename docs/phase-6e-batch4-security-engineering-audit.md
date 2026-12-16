@@ -35,3 +35,29 @@ and replacement by identical bytes during verification.
 
 CI is pending. Resource budgets, MCP input handling, concurrency and
 performance, maintainability and packaging remain separate checkpoints.
+
+## Second correction: bounded tool arguments and extraction admission
+
+The filesystem correction passed on f727886 (CI run 49846358256).
+All MCP tools now have an encoded argument ceiling, with the existing
+per-tool limits unchanged and a 2 MiB default for legacy tools. Bound
+JSON nesting and scalar sizes before encoding, then enforce the actual
+encoded byte count while encoding. Preserve compact/ASCII wire behavior
+and reimbursement-specific budget diagnostics. Reject non-finite numbers,
+invalid Unicode and unsupported values without exposing caller content.
+Output serialization failures are translated into safe public errors.
+
+Managed parsing admits at most two concurrent local worker processes per
+application process, including source snapshots. A busy result contains
+no accepted units and is retryable. Reject redirected temporary storage
+before snapshot creation. The worker checks its serialized output budget
+before publishing; the parent retains its existing output validation.
+OCR stderr is discarded, and invalid Unicode or oversized OCR text is
+rejected rather than propagated as private diagnostic content.
+
+The process limit is local to one Python process, not a machine-wide
+scheduler. These changes do not impose an OS memory sandbox, do not cap
+an already-buffered transport frame, and do not cap native subprocess
+output while it is being captured. Those limitations remain open. Tests
+cover byte boundaries, nesting, invalid scalars, worker saturation,
+oversized worker results and OCR output rejection. CI remains pending.

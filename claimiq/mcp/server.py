@@ -28,6 +28,7 @@ from claimiq.mcp.errors import (
 from claimiq.mcp.extraction_tools import register_extraction_tools
 from claimiq.mcp.policy_tools import register_policy_tools
 from claimiq.mcp.tools import register_tools
+from claimiq.mcp.wire import DEFAULT_ARGUMENT_BYTES, WireLimit, encode_arguments
 from claimiq.mcp.workspace import Workspace, designate_demo, isolated_workspace
 from mcp import types
 from mcp.server import Server, ServerRequestContext
@@ -50,35 +51,26 @@ class Tool:
                 workspace.require_sharing()
             except ClaimIQError as exc:
                 return tool_error(exc)
-        if self.output_limit is not None:
-            encoded = json.dumps(arguments, ensure_ascii=False, separators=(",", ":"))
-            try:
-                size = len(encoded.encode("utf-8"))
-            except UnicodeEncodeError:
-                return failure(
-                    {"code": "domain_invalid", "message": "Use valid Unicode."}
-                )
-        else:
-            encoded = (
-                json.dumps(arguments, separators=(",", ":"))
-                if self.input_limit is not None
-                else json.dumps(arguments)
+        limit = self.input_limit or DEFAULT_ARGUMENT_BYTES
+        try:
+            encoded = encode_arguments(
+                arguments,
+                limit,
+                ascii_only=self.output_limit is None,
+                compact=self.input_limit is not None or self.output_limit is not None,
             )
-            size = len(encoded)
-        if self.input_limit is not None and size > self.input_limit:
+        except WireLimit:
             if (
                 self.metadata.name == "start_evaluation"
                 and arguments.get("workflow") == WORKFLOW_NAME
             ):
-                return tool_error(
-                    ArtifactLimit("start_request", limit_bytes=self.input_limit)
-                )
+                return tool_error(ArtifactLimit("start_request", limit_bytes=limit))
             if (
                 self.metadata.name == "submit_task_response"
                 and "reimbursement_response" in arguments
             ):
                 return tool_error(
-                    ArtifactLimit("reasoning_response", limit_bytes=self.input_limit)
+                    ArtifactLimit("reasoning_response", limit_bytes=limit)
                 )
             return failure(
                 {
@@ -86,6 +78,10 @@ class Tool:
                     "message": "Arguments exceed the tool's encoded size limit.",
                     "action": "Use smaller batches or omit duplicate citations.",
                 }
+            )
+        except (ValueError, TypeError, RecursionError):
+            return failure(
+                {"code": "domain_invalid", "message": "Use valid bounded JSON."}
             )
         try:
             data = self.arguments.validate_json(encoded, strict=True)
@@ -103,17 +99,21 @@ class Tool:
         except Exception:
             logging.getLogger(__name__).warning("ClaimIQ MCP tool failed unexpectedly.")
             return tool_error(ClaimIQError())
-        text = (
-            json.dumps(
-                payload, ensure_ascii=self.output_limit is None, separators=(",", ":")
+        try:
+            text = (
+                json.dumps(
+                    payload,
+                    ensure_ascii=self.output_limit is None,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                )
+                if self.input_limit is not None
+                else json.dumps(payload, allow_nan=False)
             )
-            if self.input_limit is not None
-            else json.dumps(payload)
-        )
-        if (
-            self.output_limit is not None
-            and len(text.encode("utf-8")) > self.output_limit
-        ):
+            size = len(text.encode("utf-8"))
+        except (ValueError, TypeError, RecursionError):
+            return tool_error(ClaimIQError())
+        if self.output_limit is not None and size > self.output_limit:
             if (
                 isinstance(payload, dict)
                 and payload.get("purpose") == "reimbursement_assessment"

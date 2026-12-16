@@ -19,6 +19,7 @@ from claimiq.extraction.ingestion import Segment, SourceUnit
 from claimiq.extraction.local import (
     LOCAL_PROVIDER,
     MAX_IMAGE_PIXELS,
+    MAX_LOCAL_OUTPUT_BYTES,
     LocalResult,
     canonical_bytes,
     layout_for,
@@ -229,6 +230,14 @@ def _single_unit(path: Path, layout: SourceLayout, settings: Settings) -> LocalR
     return LocalResult(unit_count=1, units=(unit,))
 
 
+def _encode_result(result: LocalResult) -> bytes:
+    encoded = canonical_bytes(result.model_dump(mode="json"))
+    if len(encoded) > MAX_LOCAL_OUTPUT_BYTES:
+        result = LocalResult(warnings=("LOCAL_PROCESS_FAILED",))
+        return canonical_bytes(result.model_dump(mode="json"))
+    return encoded
+
+
 def main() -> None:
     request = json.load(sys.stdin.buffer)
     path = Path(request["path"])
@@ -248,7 +257,7 @@ def main() -> None:
         )
     except Exception:
         result = LocalResult(warnings=("LOCAL_PDF_READ_FAILED",))
-    sys.stdout.buffer.write(canonical_bytes(result.model_dump(mode="json")))
+    sys.stdout.buffer.write(_encode_result(result))
 
 
 if __name__ == "__main__":

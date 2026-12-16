@@ -4,11 +4,13 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import BoundedSemaphore
 
 from pydantic import Field, ValidationError
 
 from claimiq.core.config import Settings
 from claimiq.core.exceptions import ErrorCode, StorageError
+from claimiq.core.filesystem import check_directory
 from claimiq.core.serialization import canonical_bytes as canonical_bytes
 from claimiq.extraction.ingestion import Position, SourceUnit
 from claimiq.extraction.types import MAX_CONTENT_BYTES, MAX_UNITS, Origin, SourceLayout
@@ -21,7 +23,8 @@ LOCAL_TIMEOUT_SECONDS = 45
 PROBE_TIMEOUT_SECONDS = 10
 MAX_IMAGE_PIXELS = 16_000_000
 LOCAL_PROVIDER = "claimiq"
-_LOCAL_BATCH_OVERHEAD = 256 * 1024
+MAX_LOCAL_OUTPUT_BYTES = MAX_CONTENT_BYTES + 256 * 1024
+_LOCAL_PROCESS_SLOTS = BoundedSemaphore(2)
 
 
 def unit_bytes(unit: SourceUnit, origin: Origin, provider: str | None) -> bytes:
@@ -66,6 +69,22 @@ def read_local(
     if revision.file_size_bytes > LOCAL_FILE_BYTES:
         return LocalResult(warnings=("LOCAL_FILE_LIMIT",))
 
+    if not _LOCAL_PROCESS_SLOTS.acquire(blocking=False):
+        return LocalResult(warnings=("LOCAL_PROCESS_BUSY",))
+    try:
+        return _read_snapshot(storage, revision, path, probe=probe)
+    finally:
+        _LOCAL_PROCESS_SLOTS.release()
+
+
+def _read_snapshot(
+    storage: LocalStorage, revision: DocumentRevision, path: Path, *, probe: bool
+) -> LocalResult:
+    try:
+        check_directory(storage.settings.temp_dir)
+    except OSError as exc:
+        raise StorageError(ErrorCode.INVALID_STORAGE_REFERENCE) from exc
+
     # Parse a private copy of the exact verified bytes. The workspace original
     # is checked again by the caller immediately before the result is committed.
     with TemporaryDirectory(dir=storage.settings.temp_dir) as directory:
@@ -106,7 +125,7 @@ def read_local(
             return LocalResult(warnings=("LOCAL_PROCESS_UNAVAILABLE",))
         if (
             process.returncode
-            or len(process.stdout) > MAX_CONTENT_BYTES + _LOCAL_BATCH_OVERHEAD
+            or len(process.stdout) > MAX_LOCAL_OUTPUT_BYTES
         ):
             return LocalResult(warnings=("LOCAL_PROCESS_FAILED",))
         try:

@@ -138,3 +138,13 @@ def test_ocr_failure(
 
     with pytest.raises(OCRError):
         ocr.extract_text(image)
+
+
+@pytest.mark.parametrize("output", [b"x" * (128 * 1024 + 1), b"\xff"])
+def test_ocr_rejects_oversized_or_invalid_output(ocr, image, monkeypatch, output):
+    monkeypatch.setattr("shutil.which", lambda _: "tesseract")
+    runner = Mock(return_value=subprocess.CompletedProcess([], 0, stdout=output))
+    monkeypatch.setattr("subprocess.run", runner)
+    with pytest.raises(OCRError):
+        ocr.extract_text(image)
+    assert runner.call_args.kwargs["stderr"] == subprocess.DEVNULL
