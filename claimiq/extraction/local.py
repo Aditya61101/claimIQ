@@ -123,10 +123,7 @@ def _read_snapshot(
             return LocalResult(warnings=("LOCAL_PROCESS_TIMEOUT",))
         except OSError:
             return LocalResult(warnings=("LOCAL_PROCESS_UNAVAILABLE",))
-        if (
-            process.returncode
-            or len(process.stdout) > MAX_LOCAL_OUTPUT_BYTES
-        ):
+        if process.returncode or len(process.stdout) > MAX_LOCAL_OUTPUT_BYTES:
             return LocalResult(warnings=("LOCAL_PROCESS_FAILED",))
         try:
             return LocalResult.model_validate_json(process.stdout)
