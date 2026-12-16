@@ -238,10 +238,16 @@ def read_manifest(session: Session, manifest_id: UUID) -> RetrievalManifest:
     )
     entries = tuple(ManifestEntry.model_validate(entry) for entry in items)
     if (
-        len(entries) > MAX_PINS
+        row.contract_version != 1
+        or len(entries) > MAX_PINS
         or _manifest_digest(row.policy_version_id, entries) != row.digest
     ):
         raise conflict("The persisted manifest fails integrity validation.")
+    pins = _pins(session, row.policy_version_id, PolicyVersionStatus.PUBLISHED)
+    if tuple(
+        (e.document_id, e.document_revision_id, e.revision_sha256) for e in entries
+    ) != tuple((doc.id, rev.id, rev.sha256) for doc, rev in pins):
+        raise conflict("The published inventory differs from its sealed manifest.")
     return RetrievalManifest.model_validate(row).model_copy(update={"entries": entries})
 
 

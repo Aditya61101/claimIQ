@@ -127,3 +127,28 @@ finalized generations, conflicting with their closed_at lifecycle check.
 The fixtures now use targeted SQL updates to corrupt only the intended
 digest, retaining valid lifecycle timestamps and every database constraint.
 The original rejection assertions and production validation are unchanged.
+
+## Fifth correction: unresolved facts and manifest inventory
+
+The corrected fault-injection fixtures passed on f39a3fb (CI run
+49719032003). Both operating systems and the installed reference gate
+are green.
+
+Managed assembly previously retained populated fields even when the
+accepted structured submission explicitly marked them unresolved. Skip
+such identity and date observations, exclude unresolved dates from
+period discovery and unresolved currencies from currency inference.
+A populated unresolved invoice identity, financial amount, line or
+adjustment, or line coverage/basis now withholds that invoice's financial
+projection with BILL_FACT_UNRESOLVED. Other known invoices can contribute
+a subtotal but not a final reconciled total. Raw source and structured
+assertions are retained in the frozen document inventory; no accepted
+extraction is modified. This conservative rule does not infer alternative
+amounts or automatically resolve ambiguous facts. Existing frozen inputs
+are not rewritten; only new assemblies emit the new issue.
+
+Direct manifest reads now also compare entries against the exact published
+pin inventory. A correctly rehashed but incomplete manifest cannot be
+returned as valid. No locator digest or manifest format changes are made.
+Regression tests cover populated unresolved amounts, coverage, invoice
+identity and patient name, and a rehashed missing pin.

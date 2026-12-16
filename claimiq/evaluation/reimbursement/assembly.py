@@ -112,6 +112,10 @@ def _user_facts(facts):
     return _ordered(facts)
 
 
+def _unresolved(facts, name):
+    return any(item.field_path == "/" + name for item in facts.unresolved)
+
+
 def _raw(session, location, verified_units=None):
     segment = require(session, ExtractedSegment, location.segment_id)
     unit = require(session, ExtractedPage, location.unit_id)
@@ -393,6 +397,8 @@ class ClaimSources:
         subject = stable_id("invoice", str(record.id))
         data = facts.model_dump(mode="json")
         for name, field in attributes.items():
+            if _unresolved(facts, name):
+                continue
             if (value := data.get(name)) is not None:
                 refs = self.field(doc, "/" + name, value)
                 issuer = None
@@ -400,11 +406,17 @@ class ClaimSources:
                 if field == "PATIENT_ID":
                     # A facility-issued identifier belongs to that issuer. It
                     # cannot be compared to the workspace's internal person UUID.
-                    issuer = stable_id(
-                        "issuer",
-                        getattr(facts, "hospital_identifier", None)
-                        or facts.hospital_name,
-                    )
+                    facility = None
+                    if not _unresolved(facts, "hospital_identifier"):
+                        facility = getattr(facts, "hospital_identifier", None)
+                    if not facility and not _unresolved(facts, "hospital_name"):
+                        facility = facts.hospital_name
+                    if not facility and (
+                        _unresolved(facts, "hospital_identifier")
+                        or _unresolved(facts, "hospital_name")
+                    ):
+                        continue
+                    issuer = stable_id("issuer", facility)
                     target = issuer
                 if field == "HOSPITAL_ID":
                     # Phase 4 does not retain a registered identifier namespace.
@@ -438,7 +450,11 @@ class ClaimSources:
             )
         if not isinstance(facts, HospitalBill):
             return
-        if not code or facts.currency_code != code:
+        if (
+            not code
+            or facts.currency_code != code
+            or _unresolved(facts, "currency_code")
+        ):
             self.issues.append(
                 Issue(
                     code="BILL_CURRENCY_UNRESOLVED",
@@ -446,6 +462,31 @@ class ClaimSources:
                 )
             )
             return
+        financial_fields = {
+            "invoice_number",
+            "hospital_identifier",
+            "patient_identifier",
+            "line_items",
+            "line_item_coverage",
+            "line_sum_basis",
+            "adjustments",
+            "reported_gross_minor",
+            "reported_net_minor",
+            "reported_billed_minor",
+            "reported_payable_minor",
+            "reported_paid_minor",
+        }
+        for item in facts.unresolved:
+            root = item.field_path.split("/")[1]
+            if root in financial_fields and at_path(data, item.field_path) is not None:
+                self.issues.append(
+                    Issue(
+                        code="BILL_FACT_UNRESOLVED",
+                        affects=(subject, "expenses"),
+                        detail=item.field_path,
+                    )
+                )
+                return
         amounts, total_refs = {}, []
         for kind in ("gross", "net", "billed", "payable", "paid"):
             name = f"reported_{kind}_minor"
@@ -583,11 +624,9 @@ def _periods(session, claim, request, facts, documents):
         for doc in documents
         if doc.structured
         and isinstance(doc.structured.facts, HospitalBill | DischargeSummary)
-        for day in (
-            doc.structured.facts.admission_date,
-            doc.structured.facts.discharge_date,
-        )
-        if day is not None
+        for name in ("admission_date", "discharge_date")
+        if not _unresolved(doc.structured.facts, name)
+        if (day := getattr(doc.structured.facts, name)) is not None
     )
     ids = set(request.period_ids)
     if len(ids) != len(request.period_ids):
@@ -857,6 +896,7 @@ def freeze_managed(session: Session, request: ManagedInput) -> ReimbursementInpu
         if doc.structured
         and isinstance(doc.structured.facts, HospitalBill)
         and doc.structured.facts.currency_code
+        and not _unresolved(doc.structured.facts, "currency_code")
     }
     if not declared_codes:
         declared_codes = {period.currency_code for period in periods}

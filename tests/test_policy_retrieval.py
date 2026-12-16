@@ -42,6 +42,7 @@ from claimiq.services.contracts import (
     PersonInput,
     PolicyInput,
 )
+from claimiq.services.policy_scopes import _manifest_digest
 from claimiq.storage.local import DocumentCategory
 
 _PATCHED = (
@@ -342,6 +343,29 @@ def test_draft_stale_selections_empty_scopes_and_epoch_invalidates_cursor(
         ).scope_status.index_coverage
         == "EMPTY"
     )
+
+
+def test_manifest_read_rejects_rehashed_missing_pin(app, tmp_path):
+    doc, gen = source(app, tmp_path, "manifest", "1.1 Room rent. Daily cap applies.")
+    svc = app.services
+    policy = register(app, "Manifest inventory")
+    svc.documents.associate(doc.revision.id, DocumentCategory.POLICY, policy.version.id)
+    svc.policies.publish(policy.version.id)
+    sealed = manifest(svc.policy_retrieval, policy.version.id, selection(gen))
+    assert svc.policy_retrieval.get_manifest(sealed.id) == sealed
+    checksum = _manifest_digest(policy.version.id, ())
+    with app.database.engine.begin() as db:
+        db.exec_driver_sql(
+            "DELETE FROM policy_retrieval_manifest_entries WHERE manifest_id=?",
+            (sealed.id.hex,),
+        )
+        db.exec_driver_sql(
+            "UPDATE policy_retrieval_manifests SET digest=? WHERE id=?",
+            (checksum, sealed.id.hex),
+        )
+    with pytest.raises(DomainError) as error:
+        svc.policy_retrieval.get_manifest(sealed.id)
+    assert error.value.code is ErrorCode.DOMAIN_CONFLICT
 
 
 def test_index_build_rejects_damaged_source_catalog(app, tmp_path):

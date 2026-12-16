@@ -902,6 +902,7 @@ def reconcile_claim(
                 "EXTRACTION_SELECTION_MISSING",
                 "STRUCTURED_FACTS_MISSING",
                 "BILL_CURRENCY_UNRESOLVED",
+                "BILL_FACT_UNRESOLVED",
                 "NEGATIVE_BILL_LINE",
                 "NEGATIVE_INVOICE_TOTAL",
             }

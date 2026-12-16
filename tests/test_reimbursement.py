@@ -52,6 +52,7 @@ from claimiq.extraction.structured import (
     EvidenceInput,
     HospitalBill,
     StructuredSubmission,
+    UnresolvedFact,
 )
 from claimiq.extraction.types import UnitState
 from claimiq.models import EvaluationRun, ExtractedPage
@@ -670,7 +671,7 @@ def _policy_entities(app, tmp_path, *, complete=False, wording_text=None):
     return person, claim, policy, pool, pinned, gap, manifest
 
 
-def _bill(app, tmp_path, claim, *, complete=False):
+def _bill(app, tmp_path, claim, *, complete=False, unresolved=()):
     svc = app.services
     text = (
         "Synthetic member at Synthetic hospital. Bill currency INR. "
@@ -708,6 +709,7 @@ def _bill(app, tmp_path, claim, *, complete=False):
         extraction,
         StructuredSubmission(
             facts=HospitalBill(
+                unresolved=unresolved,
                 currency_code="INR",
                 invoice_number="INV-1",
                 hospital_identifier="H1",
@@ -830,6 +832,44 @@ def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     assert updated_pool.history is CoverageHistoryStatus.UNKNOWN
     assert accounting(updated, selection, evidence_ids=("cutoff",)).available is None
     assert frozen.model_dump(mode="json") == payload
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/reported_gross_minor",
+        "/line_items/0/reported_amount_minor",
+        "/line_item_coverage",
+        "/invoice_number",
+    ],
+)
+def test_managed_populated_unresolved_bill_is_not_reconciled(app, tmp_path, path):
+    svc = app.services
+    _, claim, _, _, _, _, _ = _policy_entities(app, tmp_path)
+    _bill(
+        app,
+        tmp_path,
+        claim,
+        unresolved=(UnresolvedFact(field_path=path, reason="AMBIGUOUS"),),
+    )
+    frozen = svc.reimbursement.assemble_managed(ManagedInput(claim_id=claim.id))
+    assert not frozen.invoices and not frozen.charges
+    assert any(issue.code == "BILL_FACT_UNRESOLVED" for issue in frozen.issues)
+    assert reconcile_claim(frozen).reconciled_total is None
+
+
+def test_managed_unresolved_identity_is_not_an_observation(app, tmp_path):
+    svc = app.services
+    _, claim, _, _, _, _, _ = _policy_entities(app, tmp_path)
+    _bill(
+        app,
+        tmp_path,
+        claim,
+        unresolved=(UnresolvedFact(field_path="/patient_name", reason="AMBIGUOUS"),),
+    )
+    frozen = svc.reimbursement.assemble_managed(ManagedInput(claim_id=claim.id))
+    assert not any(item.field == "PATIENT_NAME" for item in frozen.facts)
+    assert frozen.documents[0].structured.facts.patient_name == "Synthetic member"
 
 
 def test_managed_raw_locator_requires_verified_unit(app, tmp_path):
