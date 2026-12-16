@@ -359,3 +359,53 @@ def test_redirect_metadata_rejects_managed_ancestor(tmp_path, monkeypatch, link_
         LocalStorage(settings).initialize()
     assert error.value.code is ErrorCode.INVALID_STORAGE_REFERENCE
     assert not settings.data_dir.exists()
+
+
+def test_non_document_directory_redirect_is_rejected(tmp_path):
+    settings = Settings(data_dir=tmp_path / "workspace")
+    settings.data_dir.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    make_symlink(settings.temp_dir, outside, directory=True)
+    with pytest.raises(StorageError) as error:
+        LocalStorage(settings).initialize()
+    assert error.value.code is ErrorCode.INVALID_STORAGE_REFERENCE
+    assert not list(outside.iterdir())
+
+
+def test_managed_hardlink_is_rejected(storage, tmp_path):
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"private")
+    path = storage.settings.claim_documents_dir / f"{UUID(int=7).hex}.txt"
+    try:
+        os.link(outside, path)
+    except OSError as exc:
+        pytest.skip(f"Hard links unavailable: {exc}")
+    with pytest.raises(StorageError) as error:
+        storage.lookup(CLAIM, path.name)
+    assert error.value.code is ErrorCode.INVALID_STORAGE_REFERENCE
+    assert outside.read_bytes() == b"private"
+
+
+def test_verify_rejects_replaced_file_with_identical_bytes(
+    storage, tmp_path, monkeypatch
+):
+    source = tmp_path / "document.txt"
+    source.write_bytes(b"synthetic")
+    managed = storage.import_file(source, CLAIM)
+    path = storage.lookup(CLAIM, managed.storage_id)
+    replacement = tmp_path / "replacement.txt"
+    replacement.write_bytes(source.read_bytes())
+    original_open = Path.open
+
+    def replace_then_open(candidate, *args, **kwargs):
+        if candidate == path:
+            replacement.replace(path)
+        return original_open(candidate, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", replace_then_open)
+    with pytest.raises(StorageError) as error:
+        storage.verify(
+            CLAIM, managed.storage_id, size=managed.size_bytes, checksum=managed.sha256
+        )
+    assert error.value.code is ErrorCode.MANAGED_FILE_CHANGED

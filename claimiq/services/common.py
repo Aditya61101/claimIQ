@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from claimiq.core.database import Base, Database
 from claimiq.core.exceptions import ClaimIQError, ErrorCode
+from claimiq.core.filesystem import check_sqlite_paths
 from claimiq.core.migrations import MigrationManager
 from claimiq.models import Currency
 
@@ -97,6 +98,10 @@ class ServiceContext:
     def _transaction(self, *, write: bool, include_fts: bool) -> Iterator[Session]:
         resources = ExitStack()
         try:
+            try:
+                check_sqlite_paths(self.database.settings.database_path)
+            except OSError as exc:
+                raise DomainError(ErrorCode.PERSISTENCE_ERROR) from exc
             session = resources.enter_context(self.database.session())
             connection = session.connection()
             connection.exec_driver_sql("BEGIN IMMEDIATE" if write else "BEGIN")

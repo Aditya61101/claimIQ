@@ -1,8 +1,10 @@
 import logging
 from enum import StrEnum
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from claimiq.core.config import Settings
+from claimiq.core.filesystem import check_directory, check_private_file
 
 
 class ApplicationEvent(StrEnum):
@@ -12,7 +14,18 @@ class ApplicationEvent(StrEnum):
     STOPPED = "application_stopped"
 
 
+def _check_log_paths(path: Path, backups: int) -> None:
+    check_directory(path.parent)
+    check_private_file(path)
+    for index in range(1, backups + 1):
+        check_private_file(path.with_name(f"{path.name}.{index}"))
+
+
 class _ApplicationFileHandler(RotatingFileHandler):
+    def doRollover(self) -> None:
+        _check_log_paths(Path(self.baseFilename), self.backupCount)
+        super().doRollover()
+
     def handleError(self, record: logging.LogRecord) -> None:
         """Drop failed writes without printing diagnostics to the host streams."""
 
@@ -33,8 +46,7 @@ class ApplicationLogging:
             return
 
         path = self._settings.logs_dir / "claimiq.log"
-        if path.is_symlink() or path.resolve() != path:
-            raise OSError("The application log path is redirected.")
+        _check_log_paths(path, 3)
 
         handler = _ApplicationFileHandler(
             path,

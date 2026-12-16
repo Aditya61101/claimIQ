@@ -5,6 +5,7 @@ from sqlalchemy import URL, Engine, MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from claimiq.core.config import Settings, get_settings
+from claimiq.core.filesystem import check_sqlite_paths
 
 
 class Base(DeclarativeBase):
@@ -64,6 +65,10 @@ class Database:
     def _configure_sqlite(self) -> None:
         """Configure every newly created SQLite connection."""
 
+        @event.listens_for(self.engine, "do_connect")
+        def check_connection(dialect, connection_record, cargs, cparams):
+            check_sqlite_paths(self.settings.database_path)
+
         @event.listens_for(self.engine, "connect")
         def configure_connection(
             dbapi_connection,
@@ -81,6 +86,7 @@ class Database:
     def initialize(self) -> None:
         """Initialize the database and its persistent settings."""
 
+        check_sqlite_paths(self.settings.database_path)
         self.settings.database_dir.mkdir(
             parents=True,
             exist_ok=True,

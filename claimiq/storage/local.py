@@ -3,13 +3,14 @@ import re
 import stat
 from dataclasses import dataclass
 from enum import StrEnum
-from hashlib import file_digest, sha256
+from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from claimiq.core.config import Settings, get_settings
 from claimiq.core.exceptions import ErrorCode, StorageError
+from claimiq.core.filesystem import check_private_file
 
 _CHUNK_SIZE = 1024 * 1024
 _MAX_ID_ATTEMPTS = 8
@@ -34,6 +35,13 @@ def initialize_storage(settings: Settings | None = None) -> None:
         settings.temp_dir,
     )
 
+    for directory in directories:
+        if (
+            directory.is_symlink()
+            or directory.is_junction()
+            or directory.resolve() != directory
+        ):
+            raise StorageError(ErrorCode.INVALID_STORAGE_REFERENCE)
     for directory in directories:
         directory.mkdir(
             parents=True,
@@ -225,8 +233,12 @@ class LocalStorage:
         """Locate an existing regular file by category and generated identifier."""
         try:
             path = self._managed_path(category, storage_id)
-            if not stat.S_ISREG(path.lstat().st_mode):
-                raise StorageError(ErrorCode.INVALID_STORAGE_REFERENCE)
+            try:
+                info = check_private_file(path)
+            except OSError as exc:
+                raise StorageError(ErrorCode.INVALID_STORAGE_REFERENCE) from exc
+            if info is None:
+                raise StorageError(ErrorCode.MANAGED_FILE_NOT_FOUND)
         except FileNotFoundError as exc:
             raise StorageError(ErrorCode.MANAGED_FILE_NOT_FOUND) from exc
         except OSError as exc:
@@ -246,11 +258,34 @@ class LocalStorage:
         self, category: DocumentCategory, storage_id: str, *, size: int, checksum: str
     ) -> Path:
         path = self.lookup(category, storage_id)
+        if size < 0:
+            raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
         try:
+            before = check_private_file(path)
+            if before is None:
+                raise StorageError(ErrorCode.MANAGED_FILE_NOT_FOUND)
             with path.open("rb") as stream:
+                opened = os.fstat(stream.fileno())
+                if not os.path.samestat(before, opened) or opened.st_size != size:
+                    raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+                digest = sha256()
+                remaining = size
+                while remaining:
+                    chunk = stream.read(min(remaining, _CHUNK_SIZE))
+                    if not chunk:
+                        raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
+                    digest.update(chunk)
+                    remaining -= len(chunk)
+                after = os.fstat(stream.fileno())
+                current = check_private_file(path)
                 if (
-                    os.fstat(stream.fileno()).st_size != size
-                    or file_digest(stream, "sha256").hexdigest() != checksum
+                    stream.read(1)
+                    or current is None
+                    or not os.path.samestat(before, current)
+                    or after.st_size != size
+                    or after.st_mtime_ns != before.st_mtime_ns
+                    or current.st_mtime_ns != before.st_mtime_ns
+                    or digest.hexdigest() != checksum
                 ):
                     raise StorageError(ErrorCode.MANAGED_FILE_CHANGED)
         except FileNotFoundError as exc:

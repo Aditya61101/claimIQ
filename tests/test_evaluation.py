@@ -20,7 +20,11 @@ from claimiq.domain.enums import (
     SourceType,
 )
 from claimiq.domain.money import Money
-from claimiq.evaluation.checkpoints import Execution, checkpoint_execution
+from claimiq.evaluation.checkpoints import (
+    Execution,
+    checkpoint_execution,
+    execution_lock,
+)
 from claimiq.evaluation.contracts import (
     SNAPSHOT,
     Evidence,
@@ -866,3 +870,20 @@ def test_evaluation_executes_without_socket_or_tracing(app, monkeypatch):
         task = service.get_pending_task(run.id)
         service.submit_response(run.id, task.task_id, unknown(kind))
     assert service.get_status(run.id).status is EvaluationStatus.COMPLETED
+
+
+def test_evaluation_lock_rejects_hardlinked_leaf(settings, tmp_path):
+    directory = settings.database_dir / "evaluation-locks"
+    directory.mkdir(parents=True, exist_ok=True)
+    evaluation_id = uuid4()
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"private")
+    try:
+        os.link(outside, directory / f"{evaluation_id}.lock")
+    except OSError as exc:
+        pytest.skip(f"Hard links unavailable: {exc}")
+    with pytest.raises(DomainError) as error:
+        with execution_lock(settings, evaluation_id):
+            pytest.fail("Unsafe lock acquired.")
+    assert error.value.code is ErrorCode.EVALUATION_EXECUTION_ERROR
+    assert outside.read_bytes() == b"private"

@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from claimiq.core.config import Settings, get_settings
 from claimiq.core.database import Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
+from claimiq.core.filesystem import check_sqlite_paths
 from claimiq.core.fts import require_fts5
 from claimiq.migrations.versions import r0003_evaluation_schema as evaluation_schema
 from claimiq.migrations.versions import r0004_document_extractions as extraction_schema
@@ -210,6 +211,7 @@ class MigrationManager:
         )
 
     def _inspect_readonly(self, head: str, known: set[str]) -> SchemaState:
+        check_sqlite_paths(self.settings.database_path)
         try:
             self.settings.database_path.stat()
         except FileNotFoundError:

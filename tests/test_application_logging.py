@@ -1,4 +1,5 @@
 import logging
+import os
 
 import pytest
 from claimiq.core.config import Settings
@@ -107,3 +108,22 @@ def test_logging_rollover_failure_keeps_private_diagnostics_off_host_streams(
     assert rollover_attempts == [True]
     assert capsys.readouterr() == ("", "")
     assert not caplog.records
+
+
+@pytest.mark.parametrize("name", ["claimiq.log", "claimiq.log.2"])
+def test_logging_rejects_hardlinked_paths(tmp_path, name):
+    settings = Settings(data_dir=tmp_path / "workspace")
+    settings.logs_dir.mkdir(parents=True)
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"private")
+    try:
+        os.link(outside, settings.logs_dir / name)
+    except OSError as exc:
+        pytest.skip(f"Hard links unavailable: {exc}")
+    app_logging = ApplicationLogging(settings)
+    try:
+        with pytest.raises(OSError):
+            app_logging.initialize()
+    finally:
+        app_logging.close()
+    assert outside.read_bytes() == b"private"

@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from claimiq.core.config import Settings
 from claimiq.core.database import Database
@@ -260,3 +262,23 @@ def test_database_persistence_after_reopening(tmp_path):
 
     finally:
         second.close()
+
+
+@pytest.mark.parametrize("suffix", ["", "-wal", "-shm", "-journal"])
+def test_database_rejects_hardlinked_file_or_sidecar(tmp_path, suffix):
+    settings = Settings(data_dir=tmp_path / "workspace")
+    settings.database_dir.mkdir(parents=True)
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"private")
+    path = settings.database_path.with_name(settings.database_path.name + suffix)
+    try:
+        os.link(outside, path)
+    except OSError as exc:
+        pytest.skip(f"Hard links unavailable: {exc}")
+    db = Database(settings)
+    try:
+        with pytest.raises(OSError):
+            db.initialize()
+    finally:
+        db.close()
+    assert outside.read_bytes() == b"private"
