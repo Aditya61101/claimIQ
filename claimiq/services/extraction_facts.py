@@ -268,10 +268,9 @@ def _reconstruct_submission(
     issues, derived = check_facts(
         facts, payload, {item.field_path for item in evidence}
     )
-    if (
-        [issue.model_dump(mode="json") for issue in issues] != row.issues
-        or derived != row.derived_line_sum_minor
-    ):
+    if [
+        issue.model_dump(mode="json") for issue in issues
+    ] != row.issues or derived != row.derived_line_sum_minor:
         raise conflict("The persisted structured derivation is inconsistent.")
 
     anchored = tuple(item for item in evidence if item.anchor is not None)
