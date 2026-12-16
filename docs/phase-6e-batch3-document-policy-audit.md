@@ -175,3 +175,29 @@ inferred from matching labels.
 Regression cases cover false FTS matches, inherited section lookup and
 corrupt deferred reference targets. Existing locator formats and financial
 contracts are unchanged. Final CI and reference acceptance remain pending.
+
+## Batch 3 acceptance checkpoint
+
+Implementation accepted at 84a0989, GitHub Actions run 49725322290.
+Both Windows and Ubuntu reported 562 passing tests. Ruff lint and format,
+installed wheel and MCP smoke tests, and the independent 32-case
+controlled reference regression gate all passed. The reference report
+was uploaded as artifact 16966266382. The gate checks per-case check
+coverage, new failures and unchanged domain state against the existing
+Batch 2 baseline. The observed discrepancies remain Q19 and M11
+(reconciled_net); 30 cases passed their complete reference checks.
+Neither owner expectations nor the regression baseline were modified.
+
+All nine implementation audit areas and the final regression checkpoint
+are closed for Batch 3. Existing schema and accepted digest formats
+remain unchanged. This acceptance does not certify host semantic
+interpretation (including the known M10 counterfactual), full-corpus
+retrieval completeness, or independent cryptographic authenticity
+against coordinated workspace modification. FTS verification/rebuild
+remains a separate operational check. The Q19/M11 discrepancies and
+multi-pool extension remain open for Phase 6E final acceptance.
+
+Local execution was unavailable during these corrections; the recorded
+CI run is the runtime acceptance evidence. The subsequent documentation
+closure changes no production code or test expectations. Batch 4 security
+and engineering quality work is not started by this checkpoint.
