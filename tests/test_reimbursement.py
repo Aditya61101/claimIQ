@@ -54,7 +54,7 @@ from claimiq.extraction.structured import (
     StructuredSubmission,
 )
 from claimiq.extraction.types import UnitState
-from claimiq.models import EvaluationRun
+from claimiq.models import EvaluationRun, ExtractedPage
 from claimiq.policy_intelligence.contracts import StartGeneration
 from claimiq.policy_intelligence.retrieval_contracts import (
     LexicalQuery,
@@ -830,6 +830,37 @@ def test_managed_inputs_freeze_attestation_provenance(app, tmp_path):
     assert updated_pool.history is CoverageHistoryStatus.UNKNOWN
     assert accounting(updated, selection, evidence_ids=("cutoff",)).available is None
     assert frozen.model_dump(mode="json") == payload
+
+
+def test_managed_raw_locator_requires_verified_unit(app, tmp_path):
+    svc = app.services
+    _, claim, _, _, _, _, _ = _policy_entities(app, tmp_path)
+    path = tmp_path / "additional.txt"
+    text = "Synthetic supporting evidence."
+    path.write_text(text)
+    document = svc.documents.import_claim(
+        claim.id,
+        path,
+        DocumentInput(display_name="Additional", document_type=DocumentType.OTHER),
+    )
+    extraction = _raw(app, document.revision.id, text)
+    svc.extractions.finalize(extraction)
+    anchor = _raw_anchor(app, extraction)
+    location = TextLocation(
+        revision_id=document.revision.id,
+        extraction_id=extraction,
+        unit_id=anchor.unit_id,
+        segment_id=anchor.segment_id,
+        start=0,
+        end=len(text),
+    )
+    request = ManagedInput(claim_id=claim.id, raw_locations=(location,))
+    frozen = svc.reimbursement.assemble_managed(request)
+    assert any(item.kind == "RAW" and item.text == text for item in frozen.evidence)
+    with app.database.transaction() as session:
+        session.get(ExtractedPage, anchor.unit_id).payload_bytes += 1
+    with pytest.raises(DomainError):
+        svc.reimbursement.assemble_managed(request)
 
 
 def test_real_claim_extraction_manifest_and_replay(app, tmp_path):

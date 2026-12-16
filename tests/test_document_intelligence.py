@@ -768,7 +768,8 @@ def test_structured_receipt_matches_legacy_result_without_returning_payload(
 
 
 @pytest.mark.parametrize(
-    "damage", ["facts", "quote", "confirmation", "verification", "source", "position"]
+    "damage",
+    ["facts", "quote", "confirmation", "verification", "source", "position", "size"],
 )
 def test_structured_reads_and_retries_reject_changed_evidence(app, tmp_path, damage):
     doc = claim_document(app, source_text(tmp_path), DocumentType.HOSPITAL_BILL)
@@ -805,6 +806,8 @@ def test_structured_reads_and_retries_reject_changed_evidence(app, tmp_path, dam
             cite.verification = Verification.MATCHED_LOCAL_TEXT
         elif damage == "source":
             session.get(ExtractedSegment, location.segment_id).text = "Changed"
+        elif damage == "size":
+            session.get(ExtractedPage, location.unit_id).payload_bytes += 1
         else:
             cite.position = 2
     with pytest.raises(DomainError) as read_error:

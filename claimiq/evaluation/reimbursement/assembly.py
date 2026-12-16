@@ -32,6 +32,7 @@ from claimiq.policy_intelligence.retrieval_contracts import (
 from claimiq.repositories.extraction import ExtractionRepository
 from claimiq.repositories.policy import PolicyRepository
 from claimiq.services.common import ServiceContext, currency, invalid, now, require
+from claimiq.services.extraction_content import verify_units
 from claimiq.services.extraction_facts import facts_result
 from claimiq.services.policy_scopes import catalog, read_manifest, resolve
 
@@ -111,7 +112,7 @@ def _user_facts(facts):
     return _ordered(facts)
 
 
-def _raw(session, location):
+def _raw(session, location, verified_units):
     segment = require(session, ExtractedSegment, location.segment_id)
     unit = require(session, ExtractedPage, location.unit_id)
     extraction = require(session, DocumentExtraction, location.extraction_id)
@@ -123,6 +124,9 @@ def _raw(session, location):
         or extraction.state != ExtractionState.FINALIZED
     ):
         raise invalid("Raw evidence is outside its exact finalized extraction.")
+    if unit.id not in verified_units:
+        verify_units(ExtractionRepository(session), extraction.id, [unit])
+        verified_units.add(unit.id)
     if isinstance(location, CellLocation):
         row, column = location.cell.row - 1, location.cell.column - 1
         try:
@@ -151,6 +155,7 @@ class ClaimSources:
     def __init__(self, session: Session):
         self.session = session
         self.repo = ExtractionRepository(session)
+        self.verified_units = set()
         self.evidence = {}
         self.facts = []
         self.invoices = []
@@ -275,7 +280,7 @@ class ClaimSources:
                 raise invalid(
                     "Raw evidence is outside the authorized claim extraction."
                 )
-            evidence = _raw(self.session, location)
+            evidence = _raw(self.session, location, self.verified_units)
             self.evidence[evidence.id] = evidence
         return tuple(sorted(docs, key=lambda item: item.revision_id))
 
@@ -314,7 +319,7 @@ class ClaimSources:
                         else None
                     )
                 if location is not None:
-                    raw = _raw(self.session, location)
+                    raw = _raw(self.session, location, self.verified_units)
                     self.evidence[raw.id] = raw
                     raw_id = raw.id
             self.evidence[evidence_id] = StructuredEvidence(

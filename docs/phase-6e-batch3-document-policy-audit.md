@@ -64,3 +64,17 @@ This is a bounded source-unit check, not a full workspace integrity scan.
 Direct evaluation raw locators and historical policy evidence reads use
 specialized paths and require separate review. CI remains the acceptance
 gate.
+
+## Third correction: evidence source receipts at evaluation boundaries
+
+Raw extraction verification passed on 2e371cc (CI run 49343143866).
+Structured evidence acceptance and reconstruction now verify the complete
+cited source unit, rather than checking only its quoted segment. Managed
+reimbursement raw locators also verify the unit receipt before projecting
+a slice or cell. A per-assembly cache avoids repeatedly hashing a unit
+when multiple fields refer to it in the same read transaction. Existing
+snapshot replay is unchanged. Added regression coverage for a corrupted
+unit receipt with otherwise unchanged quoted text and for a raw locator
+on a non-structured supporting document. This does not certify the meaning
+of an extraction assertion. Unresolved fact projection and policy evidence
+reconstruction remain subsequent audit steps.

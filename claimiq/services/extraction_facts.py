@@ -32,6 +32,7 @@ from claimiq.models import (
 )
 from claimiq.repositories.extraction import ExtractionRepository
 from claimiq.services.common import DomainError, conflict, currency, insert, invalid
+from claimiq.services.extraction_content import verify_units
 
 _VERIFIED = {
     Origin.HOST: Verification.MATCHED_HOST_CONTENT,
@@ -142,6 +143,7 @@ def accept_facts(
     units = {
         unit.id: unit for unit in repo.units(extraction.id) if unit.id in anchored_units
     }
+    verify_units(repo, extraction.id, list(units.values()))
     segments = {
         segment.id: segment
         for group in repo.segments(extraction.id, list(units)).values()
@@ -277,6 +279,7 @@ def _reconstruct_submission(
                 )
             )
         }
+        verify_units(repo, extraction.id, list(units.values()))
         segments = {
             segment.id: segment
             for segment in session.scalars(
