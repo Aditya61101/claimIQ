@@ -211,6 +211,27 @@ def generation_digest(
     )
 
 
+def verify_finalized_partition(
+    row: PolicyChunkGeneration,
+    catalog: SourceCatalog,
+    chunks: tuple[PreparedChunk, ...],
+) -> None:
+    if (
+        row.state is not ChunkState.FINALIZED
+        or row.extraction_id != catalog.extraction_id
+        or row.document_revision_id != catalog.revision_id
+        or row.addressing_version != ADDRESS_VERSION
+        or row.catalog_digest != catalog.digest
+        or row.block_count != len(catalog.blocks)
+        or row.blocks_covered != row.block_count
+        or row.chunk_count != len(chunks)
+        or generation_digest(row, chunks, row.semantic_review) != row.generation_digest
+    ):
+        raise conflict("The finalized generation does not reconstruct its identity.")
+    if check_partition(catalog, chunks) != row.span_count:
+        raise conflict("The finalized generation has inconsistent span coverage.")
+
+
 def _finished_retry(
     row: PolicyChunkGeneration, request: FinalizeGeneration
 ) -> GenerationRecord:

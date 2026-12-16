@@ -152,7 +152,11 @@ def submit_window(context, generation_id: UUID, batch: RefinementBatch) -> Batch
 def compose(
     repo: PolicyChunkRepository, row: PolicyChunkGeneration, catalog: SourceCatalog
 ) -> tuple[tuple[PreparedChunk, ...], tuple[UUID | None, ...]]:
-    parent = repo.prepared_chunks(row.parent_generation_id)
+    from claimiq.services.policy_intelligence import verify_finalized_partition
+
+    parent_row = require(repo.session, PolicyChunkGeneration, row.parent_generation_id)
+    parent = repo.prepared_chunks(parent_row.id)
+    verify_finalized_partition(parent_row, catalog, parent)
     windows = list(
         repo.session.scalars(
             _windows(row.id).order_by(PolicyRefinementWindow.first_ordinal)

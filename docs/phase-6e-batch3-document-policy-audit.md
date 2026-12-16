@@ -87,3 +87,33 @@ cache is now optional; absence always triggers source verification.
 Both receipt paths supply a fresh cache scoped to their own read
 transaction. No verification is skipped across transactions. Existing
 managed workflow and installed-package tests exercise these paths.
+
+The receipt admission and replay follow-up passed on 30c9205 (CI run
+49714825554), including both OS test suites and installed-package checks.
+
+## Fourth correction: derived facts, policy evidence and finalized partitions
+
+Reconstruct structured review issues and line-sum derivation from the
+accepted submission before returning facts or an exact retry. Derived
+metadata is not part of the original submission digest and must not be
+trusted merely because that digest matches.
+
+Policy evidence batches now verify the complete units that own cited
+segments, including source labels, before producing search previews,
+clause candidates, contextual expansion, full reads or replay. Verification
+is grouped by extraction, and only the selected segments are retained in
+the evidence batch. The original locator and chunk digest formats are
+unchanged. Missing segments and inconsistent ownership fail closed.
+
+Index construction and refinement composition share a finalized partition
+check: exact source catalog, generation digest, block and chunk counts,
+canonical spans and span count. In particular, replacing a damaged parent
+window cannot silently discard the corruption and produce a new finalized
+child. Tests inject inconsistent derived metadata, source-unit byte count,
+parent generation identity and catalog identity. Existing replay and
+index regression cases remain in place.
+
+No schema or financial rule changes are included. The unresolved fact
+projection semantics still require separate review. FTS ranking and
+manifest boundaries require further audit; a valid partition is not a
+semantic review of coverage or an authenticated document signature.

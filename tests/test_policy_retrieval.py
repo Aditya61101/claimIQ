@@ -17,6 +17,7 @@ from claimiq.domain.enums import DocumentType, PolicyVersionType
 from claimiq.domain.money import Money
 from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit
 from claimiq.extraction.types import UnitState
+from claimiq.models.policy_intelligence import PolicyChunkGeneration
 from claimiq.policy_intelligence.contracts import StartGeneration
 from claimiq.policy_intelligence.evidence import Locator, decode, encode
 from claimiq.policy_intelligence.lexical import compile_query
@@ -342,6 +343,16 @@ def test_draft_stale_selections_empty_scopes_and_epoch_invalidates_cursor(
         ).scope_status.index_coverage
         == "EMPTY"
     )
+
+
+def test_index_build_rejects_damaged_source_catalog(app, tmp_path):
+    _, gen = source(app, tmp_path, "catalog", "1.1 Room rent. Daily cap applies.")
+    svc = app.services.policy_retrieval
+    with app.database.transaction() as session:
+        session.get(PolicyChunkGeneration, gen.id).catalog_digest = "0" * 64
+    with pytest.raises(DomainError):
+        svc.build_index(gen.id)
+    assert svc.index_status(gen.id).state is not IndexState.READY
 
 
 def test_projection_audit_rebuild_and_exact_replay_without_index(app, tmp_path):

@@ -14,7 +14,6 @@ from claimiq.extraction.types import ExtractionState
 from claimiq.models import DocumentExtraction
 from claimiq.models.policy_intelligence import PolicyChunkGeneration
 from claimiq.models.policy_retrieval import PolicyChunkIndexState, PolicyIndexCatalog
-from claimiq.policy_intelligence.chunking import chunk_digest
 from claimiq.policy_intelligence.retrieval_contracts import IndexStatus
 from claimiq.policy_intelligence.retrieval_types import (
     ENRICHED_PROJECTION_VERSION,
@@ -22,7 +21,7 @@ from claimiq.policy_intelligence.retrieval_types import (
     IndexIssue,
     IndexState,
 )
-from claimiq.policy_intelligence.source import digest
+from claimiq.policy_intelligence.source import SourceCatalog, digest
 from claimiq.policy_intelligence.types import ChunkState
 from claimiq.repositories.policy_intelligence import PolicyChunkRepository
 from claimiq.services.common import (
@@ -32,7 +31,10 @@ from claimiq.services.common import (
     invalid,
     require,
 )
-from claimiq.services.policy_intelligence import generation_digest, load_chunk_source
+from claimiq.services.policy_intelligence import (
+    load_chunk_source,
+    verify_finalized_partition,
+)
 from claimiq.services.policy_scopes import catalog, index_status
 
 ProjectionRow = tuple[int, str, str, str]
@@ -55,23 +57,13 @@ def project(
     source = load_chunk_source(session, generation.extraction_id)
     items = PolicyChunkRepository(session).generation_chunks(generation.id)
     chunks = tuple(chunk for _, chunk in items)
-    if (
-        not items
-        or len(items) != generation.chunk_count
-        or generation_digest(generation, chunks, generation.semantic_review)
-        != generation.generation_digest
-    ):
-        raise conflict(
-            "The finalized generation does not reconstruct its stored identity."
-        )
+    source_catalog = SourceCatalog(
+        generation.extraction_id, generation.document_revision_id, source
+    )
+    verify_finalized_partition(generation, source_catalog, chunks)
     rows = []
     size = 0
     for row, chunk in items:
-        if (
-            not chunk.spans
-            or chunk_digest(source, chunk.spans, chunk.metadata) != chunk.digest
-        ):
-            raise conflict("A finalized chunk failed reconstruction.")
         body = _text("\n".join(source.piece(span).text for span in chunk.spans))
         labels = chunk.metadata.source_labels()
         headings = _text(

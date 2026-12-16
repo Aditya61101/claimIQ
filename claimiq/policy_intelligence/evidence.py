@@ -27,8 +27,9 @@ from claimiq.policy_intelligence.contracts import (
 from claimiq.policy_intelligence.retrieval_contracts import PolicyEvidence
 from claimiq.policy_intelligence.retrieval_types import RANK_PROFILE
 from claimiq.policy_intelligence.source import StoredSource, canonical_bytes, digest
+from claimiq.repositories.extraction import ExtractionRepository
 from claimiq.services.common import DomainError, conflict, invalid
-from claimiq.services.extraction_content import _to_unit
+from claimiq.services.extraction_content import verify_units
 from claimiq.services.policy_scopes import ResolvedScope
 
 _PREVIEW_CHARACTERS = 480
@@ -175,26 +176,43 @@ class EvidenceBatch:
                     != row.extraction_id
                 ):
                     raise conflict("An evidence label has inconsistent ownership.")
-        by_unit = defaultdict(list)
         source_units = {}
+        found = set()
         # Partition IN lists independently of the SQLite variable limit.
         segment_ids = tuple(owners)
         for start in range(0, len(segment_ids), 500):
-            for unit, segment in session.execute(
-                select(ExtractedPage, ExtractedSegment)
+            for unit, segment_id, extraction_id in session.execute(
+                select(
+                    ExtractedPage, ExtractedSegment.id, ExtractedSegment.extraction_id
+                )
                 .join(
                     ExtractedSegment,
                     ExtractedSegment.unit_id == ExtractedPage.id,
                 )
                 .where(ExtractedSegment.id.in_(segment_ids[start : start + 500]))
             ):
-                if segment.extraction_id != owners[segment.id]:
+                if (
+                    extraction_id != owners[segment_id]
+                    or unit.extraction_id != extraction_id
+                ):
                     raise conflict("An evidence anchor belongs to another extraction.")
                 source_units[unit.id] = unit
-                by_unit[unit.id].append(segment)
-        self.source = StoredSource(
-            tuple(_to_unit(unit, by_unit[key]) for key, unit in source_units.items())
-        )
+                found.add(segment_id)
+        if found != owners.keys():
+            raise conflict("An evidence source segment is missing.")
+
+        by_extraction = defaultdict(list)
+        for unit in source_units.values():
+            by_extraction[unit.extraction_id].append(unit)
+        repo = ExtractionRepository(session)
+        views = []
+        for extraction_id, units in by_extraction.items():
+            for unit in verify_units(repo, extraction_id, units):
+                selected = tuple(
+                    segment for segment in unit.segments if segment.id in owners
+                )
+                views.append(unit.model_copy(update={"segments": selected}))
+        self.source = StoredSource(tuple(views))
 
     def canonical(self, chunk: PolicyChunk) -> tuple[SourcePiece, ...]:
         spans = tuple(self.spans[chunk.row_key])

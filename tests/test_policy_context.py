@@ -11,6 +11,8 @@ from claimiq.core.migrations import MigrationManager, SchemaStatus
 from claimiq.domain.enums import DocumentType
 from claimiq.extraction.ingestion import RawBatch, Segment, SourceUnit
 from claimiq.extraction.types import UnitState
+from claimiq.models import ExtractedPage
+from claimiq.models.policy_intelligence import PolicyChunkGeneration
 from claimiq.policy_intelligence.context_contracts import (
     ChunkRead,
     ChunkReads,
@@ -86,6 +88,50 @@ def _refinement(key, edit, first, last, *proposals):
         last_ordinal=last,
         chunks=proposals,
     )
+
+
+def test_policy_evidence_requires_verified_raw_receipt(app, tmp_path):
+    _, gen = source(app, tmp_path, "wording", "1.1 Room rent\nDaily cap applies.")
+    service = app.services.policy_retrieval
+    scope = document_scope(gen)
+    service.build_index(gen.id)
+    (hit,) = service.search(request(scope, "room rent")).hits
+    read = ChunkRead(scope=scope, chunk_id=hit.chunk_id)
+    lookup = ClauseLookup(scope=scope, clause="1.1")
+    expansion = ContextExpansion(scope=scope, chunk_ids=(hit.chunk_id,))
+    replay = EvidenceRequest(scope=scope, evidence_ref=hit.evidence_ref)
+    assert service.read_chunk(read).evidence.excerpt
+    assert service.lookup_clause(lookup).candidates
+    assert service.expand(expansion).items
+    assert service.replay(replay).excerpt == hit.excerpt
+    with app.database.transaction() as session:
+        session.get(ExtractedPage, hit.excerpt[0].span.unit_id).payload_bytes += 1
+    operations = (
+        lambda: service.search(request(scope, "room rent")),
+        lambda: service.read_chunk(read),
+        lambda: service.lookup_clause(lookup),
+        lambda: service.expand(expansion),
+        lambda: service.replay(replay),
+    )
+    for operation in operations:
+        with pytest.raises(DomainError):
+            operation()
+
+
+def test_refinement_rejects_damaged_parent_identity(app, tmp_path):
+    _, parent = source(app, tmp_path, "parent", "1.1 Room rent\nDaily cap applies.")
+    prep = app.services.policy_intelligence
+    child = _start(app, parent)
+    first = prep.list_chunks(parent.id).items[0]
+    blocks = _blocks(prep, child.id)
+    replacement = _proposal(blocks, first.first_block, first.last_block)
+    prep.submit_refinement(child.id, _refinement("replace", 0, 1, 1, replacement))
+    before = prep.status(child.id)
+    with app.database.transaction() as session:
+        session.get(PolicyChunkGeneration, parent.id).generation_digest = "0" * 64
+    with pytest.raises(DomainError):
+        prep.finalize(child.id, FinalizeGeneration(expected_edit_revision=1))
+    assert prep.status(child.id) == before
 
 
 def test_complete_read_replays_each_exact_page_without_fts(app, tmp_path):
