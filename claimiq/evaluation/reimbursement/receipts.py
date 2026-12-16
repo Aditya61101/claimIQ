@@ -261,8 +261,9 @@ def admit_raw(context, evaluation_id, inputs, key, items) -> None:
         receipts = load_receipts(session, evaluation_id, inputs)
         if any(row.key in {key, _OMISSION_KEY} for row in receipts):
             return
+        verified_units = set()
         for item in items:
-            if _raw(session, item.location) != item:
+            if _raw(session, item.location, verified_units) != item:
                 raise RecoveryIssue("Raw evidence changed before admission.")
     payload = ReceiptPayload(
         request={"action": "raw", "evidence_ids": [item.id for item in items]},
@@ -316,8 +317,9 @@ def verify_sources(context, inputs, receipts, selections) -> str:
                 )
             if receipt.payload.raw:
                 with context.operation(include_fts=False) as session:
+                    verified_units = set()
                     if any(
-                        _raw(session, item.location) != item
+                        _raw(session, item.location, verified_units) != item
                         for item in receipt.payload.raw
                     ):
                         return "UNAVAILABLE_OR_CHANGED"

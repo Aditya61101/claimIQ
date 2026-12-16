@@ -78,3 +78,12 @@ unit receipt with otherwise unchanged quoted text and for a raw locator
 on a non-structured supporting document. This does not certify the meaning
 of an extraction assertion. Unresolved fact projection and policy evidence
 reconstruction remain subsequent audit steps.
+
+### Third correction follow-up
+
+CI on fdf87e9 exposed two missed callers of the raw source helper in
+receipt admission and historical source verification. The verification
+cache is now optional; absence always triggers source verification.
+Both receipt paths supply a fresh cache scoped to their own read
+transaction. No verification is skipped across transactions. Existing
+managed workflow and installed-package tests exercise these paths.

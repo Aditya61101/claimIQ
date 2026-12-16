@@ -112,7 +112,7 @@ def _user_facts(facts):
     return _ordered(facts)
 
 
-def _raw(session, location, verified_units):
+def _raw(session, location, verified_units=None):
     segment = require(session, ExtractedSegment, location.segment_id)
     unit = require(session, ExtractedPage, location.unit_id)
     extraction = require(session, DocumentExtraction, location.extraction_id)
@@ -124,9 +124,10 @@ def _raw(session, location, verified_units):
         or extraction.state != ExtractionState.FINALIZED
     ):
         raise invalid("Raw evidence is outside its exact finalized extraction.")
-    if unit.id not in verified_units:
+    if verified_units is None or unit.id not in verified_units:
         verify_units(ExtractionRepository(session), extraction.id, [unit])
-        verified_units.add(unit.id)
+        if verified_units is not None:
+            verified_units.add(unit.id)
     if isinstance(location, CellLocation):
         row, column = location.cell.row - 1, location.cell.column - 1
         try:
