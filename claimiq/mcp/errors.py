@@ -210,7 +210,7 @@ def tool_error(
             return validation_error(
                 problem.error,
                 problem.schema,
-                prefix=f"{exc.prefix}.{problem.path}",
+                prefix=".".join(part for part in (exc.prefix, problem.path) if part),
                 action=action,
             )
         if isinstance(problem, RuleViolation):

@@ -41,6 +41,7 @@ module-root = ""
 module-name = "claimiq"
 source-include = [
     "docs/**",
+    "skills/**",
     "tests/**",
 ]
 

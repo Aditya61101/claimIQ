@@ -18,7 +18,7 @@ git diff --check
 
 Build output is written to `dist/`. Install the wheel into an active virtual environment with `uv pip install dist/claimiq-0.1.0-py3-none-any.whl`.
 
-Policy indexing requires FTS5 in Python's SQLite runtime. Use a build with the SQLite WAL-reset fix. The recorded Windows baseline used CPython 3.13.15 and SQLite 3.53.1 and passed **403 tests**, with **4 filesystem-permission skips**. [Current audit](docs/phase-6e-batch4-security-engineering-audit.md)
+Policy indexing requires FTS5 in Python's SQLite runtime. Use a build with the SQLite WAL-reset fix. The recorded Windows baseline used CPython 3.13.15 and SQLite 3.53.1 and passed **403 tests**, with **4 filesystem-permission skips**. [Engineering audit](docs/phase-6e-batch4-security-engineering-audit.md) · [MCP and Skill V1 audit](docs/phase-6e-batch5-mcp-skill-audit.md)
 
 For image OCR and scanned PDF pages, install the Tesseract executable and the required language data through your operating system. Verify it with `tesseract --version` and `tesseract --list-langs`. Put the executable on PATH or set `CLAIMIQ_TESSERACT_CMD` to its executable path. The OCR language defaults to `eng` and can be set with `CLAIMIQ_OCR_LANGUAGE`. Native TXT and DOCX extraction can run without Tesseract.
 
@@ -40,6 +40,18 @@ The following command registers the source checkout with Codex. Run it from the 
 $projectPath = (Get-Location).Path
 codex mcp add claimiq --env "CLAIMIQ_DATA_DIR=$env:CLAIMIQ_DATA_DIR" --env 'CLAIMIQ_MCP_DEMO=1' -- uv run --project "$projectPath" python -m claimiq.mcp.server
 ```
+
+### Host reimbursement workflow and Skill V1
+
+The previous QUICK example is a legacy clause demonstration. For persisted reimbursement, explicitly select `hospitalization_reimbursement@1` and use `reimbursement` rather than `request`.
+
+1. Read `get_pending_task` with `section: "reimbursement_start_schema"` and follow `next_offset`.
+2. Call `start_evaluation` with that workflow, the typed QUICK or MANAGED inputs and a stable `operation_key`.
+3. Follow `next_step`. Read `decision_task`, then `decision_schema` for its task type/version. Guard paged reads with the returned `task_id`; use `limit: 100` and follow each continuation. Read additional evidence, economic expense or accounting projections only when needed.
+4. Submit `submit_task_response` with the actual evaluation and task IDs and `compact_response: {"data": {...}, "user_confirmed": false}`. Supply only semantic fields; the server binds the durable task metadata. User-input tasks require the user's genuine answer or authorized skip and explicit `user_confirmed: true`. An optional outer `validate_only: true` checks the answer without accepting it or advancing the run.
+5. Follow the result's next step. Read the completed summary and supporting issues/trace as needed. Identical retries are safe; a stale answer must not be redirected to a new task. The legacy full reimbursement envelope remains supported.
+
+[Skill V1](skills/claimiq/SKILL.md) provides host instructions and progressive references for workspace setup, domain management, extraction, policy evidence, claim assessment, and recovery. Copy the entire `skills/claimiq` directory into your host's configured skill location if needed, and register the MCP server separately. The skill is included in the source archive; the Python wheel does not install host skills. See the [worked examples](skills/claimiq/references/examples.md). This is a synthetic-only local skill, not the deferred Phase 9 distribution.
 
 An existing nonempty workspace needs its original synthetic marker to be accepted. The marker records the operator's designation and cannot classify data or establish medical-data consent. A cloud-backed host can transmit tool inputs and results to its model provider. The local server runs no model and serves stdio only. The current locked dependency audit has unresolved upstream advisories; do not use this build with real patient documents or untrusted inputs. See the [security and engineering audit](docs/phase-6e-batch4-security-engineering-audit.md).
 
@@ -114,5 +126,5 @@ Managed coverage currently models one shared pool per period and one individual 
 ## Roadmap
 
 - **Phase 5 complete.** Policy preparation, lexical retrieval, version-scoped evidence, and historical replay passed functional acceptance. Three retrieval-quality targets remain open. [Document and policy audit](docs/phase-6e-batch3-document-policy-audit.md).
-- **Phase 6 refinement in progress.** Versioned reimbursement workflows, deterministic financial calculations, ledger provenance, document and policy integrity, and engineering audits. [Versioning](docs/phase-6e-refinement-versioning.md) · [Financial audit](docs/phase-6e-batch1-financial-audit.md) · [Engineering audit](docs/phase-6e-batch4-security-engineering-audit.md).
+- **Phase 6 refinement in progress.** Versioned reimbursement workflows, deterministic financial calculations, ledger provenance, document and policy integrity, engineering audits, compact MCP contracts and source Skill V1. [Versioning](docs/phase-6e-refinement-versioning.md) · [Financial audit](docs/phase-6e-batch1-financial-audit.md) · [Engineering audit](docs/phase-6e-batch4-security-engineering-audit.md) · [MCP/Skill V1](docs/phase-6e-batch5-mcp-skill-audit.md).
 - **Deferred.** Production claim evaluation and security controls, semantic vector retrieval, and the Phase 9 distributable agent skill.

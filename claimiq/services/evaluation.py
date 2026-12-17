@@ -186,18 +186,20 @@ class EvaluationService:
             return _load(session, evaluation_id, self._context)
 
     @contextmanager
-    def _execution(self, evaluation_id: UUID):
+    def _execution(self, evaluation_id: UUID, *, mark_recovery: bool = True):
         self.get_status(evaluation_id)
         with execution_lock(self._settings, evaluation_id):
             try:
                 yield
             except (RecoveryIssue, ValueError, KeyError, TypeError) as exc:
-                self._mark_recovery(evaluation_id)
+                if mark_recovery:
+                    self._mark_recovery(evaluation_id)
                 raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED) from exc
             except sqlite3.Error as exc:
                 code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
                 if code in {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB}:
-                    self._mark_recovery(evaluation_id)
+                    if mark_recovery:
+                        self._mark_recovery(evaluation_id)
                     raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED) from exc
                 if code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
                     raise DomainError(ErrorCode.DATABASE_BUSY) from exc
@@ -403,10 +405,23 @@ class EvaluationService:
             return [EvaluationRecord.model_validate(row) for row in rows]
 
     def get_pending_task(self, evaluation_id: UUID) -> PendingTask | None:
+        return self.read_pending(evaluation_id)[1]
+
+    def read_pending(self, evaluation_id: UUID, *, projection=None, task_id=None):
+        """Return status and pending task from one read transaction and replay."""
         with self._context.operation(include_fts=False) as session:
-            run = require(session, EvaluationRun, evaluation_id)
+            run = session.get(
+                EvaluationRun,
+                evaluation_id,
+                options=(defer(EvaluationRun.result_payload),),
+            )
+            if run is None:
+                raise DomainError(ErrorCode.NOT_FOUND)
+            record = EvaluationRecord.model_validate(run)
             if run.status not in _AWAITING:
-                return None
+                if task_id is not None:
+                    raise conflict("The addressed task is no longer pending.")
+                return record, None
             try:
                 evidence = _load(session, evaluation_id, self._context)
             except (RecoveryIssue, ValueError) as exc:
@@ -415,12 +430,18 @@ class EvaluationService:
                 not evidence.tasks
                 or evidence.tasks[-1].row.status != TaskStatus.PENDING
             ):
-                return None
+                if task_id is not None:
+                    raise conflict("The addressed task is no longer pending.")
+                return record, None
+            active = evidence.tasks[-1]
+            if task_id is not None and task_id != active.row.id:
+                raise conflict("The addressed task is no longer pending.")
             if run.workflow_type == "hospitalization_reimbursement":
                 from claimiq.evaluation.reimbursement.progression import replay
+                from claimiq.evaluation.reimbursement.projections import project_pending
 
                 try:
-                    replay(
+                    state = replay(
                         evidence.context.identity,
                         evidence.context.snapshot,
                         evidence.tasks,
@@ -428,9 +449,13 @@ class EvaluationService:
                     )
                 except (RecoveryIssue, ValueError) as exc:
                     raise DomainError(ErrorCode.EVALUATION_RECOVERY_REQUIRED) from exc
-                return evidence.tasks[-1].envelope
-            request = evidence.tasks[-1].request
-            return PendingTask(
+                if projection is not None:
+                    return record, project_pending(
+                        evidence, state, active.envelope, *projection
+                    )
+                return record, active.envelope
+            request = active.request
+            return record, PendingTask(
                 **request.model_dump(),
                 response_schema=TASKS[
                     request.task_type, request.task_version
@@ -774,9 +799,22 @@ class EvaluationService:
         evaluation_id: UUID,
         task_id: UUID,
         response: object,
+        *,
+        validate_only: bool = False,
     ) -> EvaluationRecord:
-        with self._execution(evaluation_id):
+        from claimiq.evaluation.reimbursement.host import (
+            CompactResponse,
+            bind_response,
+            compact_problem,
+        )
+
+        compact = isinstance(response, CompactResponse)
+        with self._execution(evaluation_id, mark_recovery=not validate_only):
             evidence = self._load(evaluation_id)
+            if (compact or validate_only) and (
+                evidence.run.workflow_type != "hospitalization_reimbursement"
+            ):
+                raise invalid("Compact responses and preflight require reimbursement.")
             task = next(
                 (item for item in evidence.tasks if item.row.id == task_id), None
             )
@@ -809,7 +847,9 @@ class EvaluationService:
                     validated = validate_submission(
                         state,
                         task.envelope,
-                        Submission.model_validate(response),
+                        bind_response(task.envelope, response)
+                        if compact
+                        else Submission.model_validate(response),
                         context.receipts,
                         require_accounting_cutoff=task.row.status == TaskStatus.PENDING,
                         validate_new_financial_findings=(
@@ -821,7 +861,10 @@ class EvaluationService:
             except (TypeError, ValueError) as exc:
                 if evidence.run.workflow_type == "hospitalization_reimbursement":
                     raise ReimbursementValidationError(
-                        exc, prefix="reimbursement_response"
+                        compact_problem(exc) if compact else exc,
+                        prefix="compact_response"
+                        if compact
+                        else "reimbursement_response",
                     ) from exc
                 raise invalid(
                     "Invalid response for the registered reasoning task."
@@ -831,7 +874,7 @@ class EvaluationService:
             if task.row.status in {TaskStatus.APPLIED, TaskStatus.RESPONSE_ACCEPTED}:
                 if checksum != task.row.response_sha256:
                     raise conflict("An accepted response cannot be replaced.")
-                if task.row.status == TaskStatus.APPLIED:
+                if task.row.status == TaskStatus.APPLIED or validate_only:
                     return EvaluationRecord.model_validate(evidence.run)
                 return self._drive(evaluation_id)
             if (
@@ -854,6 +897,8 @@ class EvaluationService:
                     accepted_follow_up(validated),
                 )
             self._pending_observation(evidence)
+            if validate_only:
+                return EvaluationRecord.model_validate(evidence.run)
             with self._context.operation(write=True, include_fts=False) as session:
                 row = require(session, ReasoningTask, task_id)
                 row.response_payload = payload

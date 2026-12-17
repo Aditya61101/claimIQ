@@ -70,9 +70,9 @@ class Tool:
                 and arguments.get("workflow") == WORKFLOW_NAME
             ):
                 return tool_error(ArtifactLimit("start_request", limit_bytes=limit))
-            if (
-                self.metadata.name == "submit_task_response"
-                and "reimbursement_response" in arguments
+            if self.metadata.name == "submit_task_response" and any(
+                key in arguments
+                for key in ("reimbursement_response", "compact_response")
             ):
                 return tool_error(
                     ArtifactLimit("reasoning_response", limit_bytes=limit)

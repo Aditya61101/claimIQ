@@ -16,7 +16,6 @@ from claimiq.evaluation.reimbursement.durable_contracts import (
     Submission,
 )
 from claimiq.evaluation.reimbursement.projections import (
-    pending_read,
     schema_page,
 )
 from claimiq.evaluation.types import EvaluationStatus
@@ -247,7 +246,11 @@ def register_tools(tool):
 
     @tool(input_limit=SNAPSHOT_LIMIT, output_limit=PAGE_LIMIT)
     def start_evaluation(ws: Workspace, args: c.StartEvaluation) -> c.EvaluationView:
-        """Start a demo or explicitly select hospitalization_reimbursement@1."""
+        """Start hospitalization_reimbursement@1 (QUICK/MANAGED) with its inputs.
+        Read reimbursement_start_schema via get_pending_task first. The request field
+        alone selects the legacy demonstration, not a reimbursement assessment.
+        Reuse an operation_key with identical inputs to recover a lost start reply.
+        """
         if args.workflow:
             payload = {"workflow": args.workflow, "request": args.reimbursement}
             if args.operation_key is not None:
@@ -272,48 +275,77 @@ def register_tools(tool):
         """Read a run's persisted status and next step without advancing it."""
         return _view(ws.services.evaluations.get_status(args.evaluation_id))
 
-    @tool(read=True, input_limit=4096, output_limit=PAGE_LIMIT)
+    @tool(
+        read=True,
+        input_limit=4096,
+        output_limit=PAGE_LIMIT,
+        error_actions={
+            ErrorCode.DOMAIN_CONFLICT: "Re-read status and the current task; "
+            "do not reuse stale pages.",
+        },
+    )
     def get_pending_task(ws: Workspace, args: c.PendingRead) -> c.PendingView | dict:
-        """Read pending work or page the start_schema and response_schema contracts."""
-        if args.section == "start_schema":
+        """Read pending work or contracts. For reimbursement use decision_task, then
+        decision_schema (semantic data only); guard pages with task_id and next_offset.
+        reimbursement_start_schema needs no evaluation_id. Use follow_up_schema only
+        for advanced policy retrieval. Legacy task and response_schema remain supported.
+        """
+        if args.section in {"start_schema", "reimbursement_start_schema"}:
             if args.evaluation_id is not None:
                 raise invalid("Read the start schema without an evaluation identifier.")
             return schema_page(args.section, args.offset, args.limit)
         if args.evaluation_id is None:
             raise invalid("Supply the evaluation identifier.")
         service = ws.services.evaluations
-        task = service.get_pending_task(args.evaluation_id)
-        view = _view(service.get_status(args.evaluation_id))
-        if view.next_step != "get_pending_task":
-            task = None
-        elif task is None:
-            task = service.get_pending_task(args.evaluation_id)
-            if task is None:
-                view = view.model_copy(update={"next_step": "resume_evaluation"})
-        if task is not None and view.evaluation.workflow_type == WORKFLOW:
-            task = pending_read(
-                service,
-                args.evaluation_id,
-                task,
-                args.section,
-                args.offset,
-                args.limit,
-                args.accounting_preview,
-            )
-        elif args.section != "task":
+        record, task = service.read_pending(
+            args.evaluation_id,
+            projection=(args.section, args.offset, args.limit, args.accounting_preview),
+            task_id=args.task_id,
+        )
+        view = _view(record)
+        if view.next_step == "get_pending_task" and task is None:
+            view = view.model_copy(update={"next_step": "resume_evaluation"})
+        if args.section != "task" and (
+            task is None or record.workflow_type != WORKFLOW
+        ):
             raise invalid("This projection requires a pending reimbursement task.")
         return c.PendingView(**dict(view), task=task)
 
-    @tool(idempotent=True, input_limit=RECEIPT_LIMIT, output_limit=PAGE_LIMIT)
-    def submit_task_response(ws: Workspace, args: c.SubmitResponse) -> c.EvaluationView:
-        """Submit a bound reasoning or user response. Identical retries are safe."""
+    @tool(
+        idempotent=True,
+        input_limit=RECEIPT_LIMIT,
+        output_limit=PAGE_LIMIT,
+        error_actions={
+            ErrorCode.DOMAIN_CONFLICT: "Inspect status; accepted answers cannot be "
+            "replaced. "
+            "Retry only the identical original answer or read the current task.",
+            ErrorCode.NOT_FOUND: "Read the evaluation and current task; verify IDs.",
+        },
+    )
+    def submit_task_response(ws: Workspace, args: c.SubmitResponse) -> c.SubmitView:
+        """Answer exactly the addressed task; identical accepted retries are safe.
+        For reimbursement prefer compact_response: data, explicit user_confirmed
+        for genuine user input, optional follow_up. The server supplies all bindings.
+        validate_only checks without accepting or advancing; submit again to apply.
+        The original reimbursement_response and demo response remain supported.
+        """
         response = args.response
-        if args.reimbursement_response is not None:
+        if args.compact_response is not None:
+            response = args.compact_response
+        elif args.reimbursement_response is not None:
             response = _strict(Submission, args.reimbursement_response)
-        return _view(
-            ws.services.evaluations.submit_response(
-                args.evaluation_id, args.task_id, response.model_dump(mode="json")
-            )
+        return c.SubmitView(
+            **dict(
+                _view(
+                    ws.services.evaluations.submit_response(
+                        args.evaluation_id,
+                        args.task_id,
+                        response,
+                        validate_only=args.validate_only,
+                    )
+                )
+            ),
+            validation="validated_no_changes" if args.validate_only else None,
         )
 
     @tool()

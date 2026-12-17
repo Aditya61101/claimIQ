@@ -248,7 +248,9 @@ def main():
                     "raw_locations": [raw.model_dump(mode="json")],
                 },
             )["evaluation"]["id"]
-            task = wire.call("get_pending_task", evaluation_id=managed)["task"]
+            task = wire.call(
+                "get_pending_task", evaluation_id=managed, section="decision_task"
+            )["task"]
             assert not any(
                 row["kind"] == "RAW" and row["text"] == "Synthetic member"
                 for row in task["evidence"]
@@ -263,6 +265,7 @@ def main():
             preview = wire.call(
                 "get_pending_task",
                 evaluation_id=managed,
+                task_id=task["request"]["task_id"],
                 section="accounting",
                 accounting_preview={
                     "task_id": task["request"]["task_id"],
@@ -277,8 +280,9 @@ def main():
                 policy_ref=refs["POLICY"],
                 accounting=preview["selection"],
                 scope=scope,
+                compact=True,
             )
-            payload["response"]["data"]["findings"].append(
+            payload["data"]["findings"].append(
                 {
                     "id": "room-type",
                     "subject": "CLASSIFICATION",
@@ -289,7 +293,17 @@ def main():
                     "category": "ROOM_AND_BOARD",
                 }
             )
-            submit(wire, managed, task, payload)
+            parameters = {
+                "evaluation_id": managed,
+                "task_id": task["request"]["task_id"],
+                "compact_response": payload,
+            }
+            checked = wire.call(
+                "submit_task_response", **parameters, validate_only=True
+            )
+            assert checked["validation"] == "validated_no_changes"
+            assert checked["evaluation"]["status"] == "AWAITING_REASONING"
+            wire.call("submit_task_response", **parameters)
             summary = wire.call("get_evaluation_result", evaluation_id=managed)[
                 "result"
             ]

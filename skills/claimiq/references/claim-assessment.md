@@ -1,6 +1,6 @@
 # Hospitalization claim assessment
 
-Use the lifecycle reference to discover the start contract and explicitly select `hospitalization_reimbursement@1`. Use the legacy clause demonstration only when requested as a demonstration.
+Use the lifecycle reference to discover the actual reimbursement start contract and explicitly select `hospitalization_reimbursement@1`. Use the legacy clause demonstration only when requested as a demonstration.
 
 ## Choose inputs
 

@@ -16,6 +16,7 @@ from claimiq.evaluation.contracts import (
     StartQuick,
 )
 from claimiq.evaluation.reimbursement.durable_contracts import AccountingPreview
+from claimiq.evaluation.reimbursement.host import CompactResponse
 from claimiq.evaluation.types import EvaluationStatus
 from claimiq.services.contracts import (
     DEFAULT_PAGE,
@@ -210,13 +211,34 @@ class SubmitResponse(EvaluationId):
     response: (
         Annotated[LimitResponse | SharingResponse, Field(discriminator="task_type")]
         | None
-    ) = None
-    reimbursement_response: dict | None = None
+    ) = Field(default=None, description="Legacy demonstration response only.")
+    reimbursement_response: dict | None = Field(
+        default=None, description="Original fully bound reimbursement envelope."
+    )
+    compact_response: CompactResponse | None = Field(
+        default=None, description="Preferred reimbursement semantic answer."
+    )
+    validate_only: bool = Field(
+        default=False,
+        description="Optional preflight: validate without accepting or advancing.",
+    )
 
     @model_validator(mode="after")
     def response_kind(self) -> Self:
-        if (self.response is None) == (self.reimbursement_response is None):
+        if (
+            sum(
+                item is not None
+                for item in (
+                    self.response,
+                    self.reimbursement_response,
+                    self.compact_response,
+                )
+            )
+            != 1
+        ):
             raise ValueError("Supply exactly one response envelope.")
+        if self.validate_only and self.response is not None:
+            raise ValueError("Preflight is available for reimbursement responses.")
         return self
 
 
@@ -240,6 +262,12 @@ class EvaluationView(Record):
     )
 
 
+class SubmitView(EvaluationView):
+    validation: Literal["validated_no_changes"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
 class PendingView(EvaluationView):
     task: PendingTask | dict | None
 
@@ -259,13 +287,22 @@ class PendingRead(Input):
         "reconciliation",
         "start_schema",
         "response_schema",
+        "reimbursement_start_schema",
+        "decision_schema",
+        "decision_task",
+        "follow_up_schema",
     ] = "task"
     offset: Annotated[int, Field(strict=True, ge=0, le=32768)] = 0
     limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 20
     accounting_preview: AccountingPreview | None = None
+    task_id: UUID | None = Field(
+        default=None, description="Require this exact active task when paging."
+    )
 
     @model_validator(mode="after")
     def preview_section(self) -> Self:
+        if self.task_id is not None and self.evaluation_id is None:
+            raise ValueError("Supply an evaluation ID when guarding the active task.")
         if self.accounting_preview is not None and (
             self.section != "accounting" or self.evaluation_id is None or self.offset
         ):

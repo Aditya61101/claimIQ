@@ -196,4 +196,6 @@ skips. A final additional currency-mismatch regression passed in the
 four-test scaling suite, bringing the validated test inventory to
 595 passing and seven skipped. Ruff lint and formatting passed; the
 final wheel's runtime files match the isolated smoke-tested wheel.
-Cross-platform CI remains the closing checkpoint.
+Cross-platform and installed-package CI passed on commit 3c34e65
+(run 49973613802), closing the Batch 4 implementation checkpoint. The
+upstream dependency-security release blocker remains open.

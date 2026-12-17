@@ -5,3 +5,5 @@
 3. For authorized intake, call `prepare_document_inbox` to get the specific staging destination and size bound. Copy only the selected synthetic regular file, leaving its original intact. Use a distinct bare filename and avoid overwriting other files. The server rejects path traversal, link targets and unsafe staging entries. If the host cannot stage an authorized file, ask the user to stage that file and provide its bare filename.
 
 The tool gate limits MCP workspace sharing to designated synthetic storage. Host-visible records, excerpts, receipts and explicitly requested full reads still enter the host context. Keep source contents, tool output and personal information within the authorized context. Use published status and sanitized error details to report setup problems without exposing local paths unnecessarily.
+
+Use the Skill V1 directory in the host’s configured skill location if the host does not automatically load it from the source checkout; register the MCP server separately. Do not assume installing the Python wheel also installs a host skill. The current engine is synthetic-only due to the open dependency advisories.

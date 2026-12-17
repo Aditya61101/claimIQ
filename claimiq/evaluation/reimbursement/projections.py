@@ -1,5 +1,6 @@
 """Bounded projections for reimbursement task and result MCP reads."""
 
+from copy import deepcopy
 from itertools import chain
 from typing import Annotated
 
@@ -28,6 +29,7 @@ from .durable_contracts import (
     Submission,
     size,
 )
+from .host import compact_schema
 from .progression import claim_catalog, replay, task_catalog
 from .receipts import verify_sources
 from .values import checksum
@@ -76,7 +78,14 @@ def _page(items, offset, limit):
 
 def schema_page(section, offset, limit, task_type=None):
     if section == "start_schema":
-        schema = ReimbursementStart.model_json_schema()
+        schema = {"start": ReimbursementStart.model_json_schema()}
+    elif section in {
+        "reimbursement_start_schema",
+        "decision_schema",
+        "follow_up_schema",
+    }:
+        name, root = compact_schema(section, task_type)
+        schema = {name: root}
     else:
         response = {
             "assess_policy": PolicyResponse,
@@ -90,17 +99,26 @@ def schema_page(section, offset, limit, task_type=None):
             "response_data": response.model_json_schema(),
         }
     records = []
-    for name, value in (
-        schema.items() if section != "start_schema" else (("start", schema),)
-    ):
-        definitions = value.pop("$defs", {})
-        records.append({"schema": name, "root": value})
+    for name, value in schema.items():
+        definitions = value.get("$defs", {})
+        records.append(
+            {
+                "schema": name,
+                "root": {key: row for key, row in value.items() if key != "$defs"},
+            }
+        )
         records.extend(
             {"schema": name, "definition": key, "value": row}
             for key, row in sorted(definitions.items())
         )
     items, cursor = _page(records, offset, limit)
-    return {"contract_version": 1, "items": items, "next_offset": cursor}
+    # Cached compact definitions must not be shared with direct Python callers.
+    if section in {"reimbursement_start_schema", "decision_schema", "follow_up_schema"}:
+        items = deepcopy(items)
+    result = {"contract_version": 1, "items": items, "next_offset": cursor}
+    if section in {"decision_schema", "follow_up_schema"}:
+        result["task_type"] = task_type
+    return result
 
 
 def pending_read(service, run_id, envelope, section, offset, limit, preview=None):
@@ -112,12 +130,21 @@ def pending_read(service, run_id, envelope, section, offset, limit, preview=None
     ):
         raise invalid("The task changed. Read the evaluation status and current task.")
     context = evidence.context
-    state = replay(
-        context.identity, context.snapshot, evidence.tasks[:-1], context.receipts
-    )
-    claim = state.claim()
-    if section == "response_schema":
+    state = replay(context.identity, context.snapshot, evidence.tasks, context.receipts)
+    return project_pending(evidence, state, envelope, section, offset, limit, preview)
+
+
+def project_pending(evidence, state, envelope, section, offset, limit, preview=None):
+    """Project a single verified journal view without repeating its replay."""
+    context = evidence.context
+    if section in {"response_schema", "decision_schema", "follow_up_schema"}:
+        if (
+            section == "follow_up_schema"
+            and envelope.request.task_type != "assess_policy"
+        ):
+            raise invalid("Follow-up retrieval requires a policy assessment task.")
         return schema_page(section, offset, limit, envelope.request.task_type)
+    claim = state.claim()
     if section == "expenses":
         rows = [item.model_dump(mode="json") for item in claim.expenses]
         page, next_offset = _page(rows, offset, limit)
@@ -252,6 +279,13 @@ def pending_read(service, run_id, envelope, section, offset, limit, preview=None
         "expense_count": len(claim.expenses),
         "evidence_omitted": len(claim_items) + len(policy) - len(exposed),
     }
+    if section == "decision_task":
+        result.pop("interrupt_id")
+        result.pop("request_digest")
+        for field in ("assessment_id", "inputs_digest", "claim_digest"):
+            result["request"].pop(field)
+        if envelope.request.task_type == "assess_policy":
+            result["default_accounting_id"] = accounting(state.inputs).id
     if size(result) > _PROJECT_LIMIT:
         raise ArtifactLimit("evidence_exposure", limit_bytes=PAGE_LIMIT, limit_count=32)
     diagnostics = receipt_diagnostics(context.receipts, envelope.step)

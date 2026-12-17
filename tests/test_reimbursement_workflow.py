@@ -112,7 +112,13 @@ def quick(lines=0, **options):
     }
 
 
-def response(task, *, follow_up=(), **data):
+def response(task, *, follow_up=(), compact=False, **data):
+    if compact:
+        return {
+            "user_confirmed": task["kind"] == "USER_INPUT",
+            "data": data,
+            "follow_up": list(follow_up),
+        }
     request = task["request"]
     return {
         "workflow": task["workflow"],
@@ -140,9 +146,10 @@ def response(task, *, follow_up=(), **data):
     }
 
 
-def scenario_answer(task):
+def scenario_answer(task, *, compact=False):
     return response(
         task,
+        compact=compact,
         answers=[
             {
                 "kind": "SCENARIO",
@@ -165,6 +172,7 @@ def assessment(
     many=False,
     duplicate=False,
     targets=None,
+    compact=False,
 ):
     group = [task["request"]["expense_group"]] if targets is None else targets
     common = {
@@ -223,6 +231,7 @@ def assessment(
     )
     return response(
         task,
+        compact=compact,
         accounting=accounting,
         proposals=operations,
         precedence=precedence,
