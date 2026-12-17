@@ -1,5 +1,6 @@
 """Read-only QUICK and MANAGED assembly through existing application transactions."""
 
+from collections import defaultdict
 from datetime import date
 
 from sqlalchemy import func, or_, select
@@ -118,10 +119,25 @@ def _unresolved(facts, name):
     return any(item.field_path == "/" + name for item in facts.unresolved)
 
 
-def _raw(session, location, verified_units=None):
-    segment = require(session, ExtractedSegment, location.segment_id)
-    unit = require(session, ExtractedPage, location.unit_id)
-    extraction = require(session, DocumentExtraction, location.extraction_id)
+def _source_row(session, model, key, rows=None):
+    # Hold strong ORM references only for the current read transaction.
+    # SQLAlchemy's weak identity map otherwise repeatedly loads shared
+    # extraction/segment/page records for citations in the same source.
+    if rows is None:
+        return require(session, model, key)
+    identity = (model, key)
+    if identity not in rows:
+        # Bound retained raw text even for large multi-document workloads.
+        if len(rows) >= 128:
+            rows.pop(next(iter(rows)))
+        rows[identity] = require(session, model, key)
+    return rows[identity]
+
+
+def _raw(session, location, verified_units=None, rows=None):
+    segment = _source_row(session, ExtractedSegment, location.segment_id, rows)
+    unit = _source_row(session, ExtractedPage, location.unit_id, rows)
+    extraction = _source_row(session, DocumentExtraction, location.extraction_id, rows)
     if (
         segment.unit_id != unit.id
         or segment.extraction_id != extraction.id
@@ -163,6 +179,8 @@ class ClaimSources:
         self.session = session
         self.repo = ExtractionRepository(session)
         self.verified_units = set()
+        self._source_rows = {}
+        self._structured_fields = None
         self.evidence = {}
         self.facts = []
         self.invoices = []
@@ -287,16 +305,28 @@ class ClaimSources:
                 raise invalid(
                     "Raw evidence is outside the authorized claim extraction."
                 )
-            evidence = _raw(self.session, location, self.verified_units)
+            evidence = _raw(
+                self.session, location, self.verified_units, self._source_rows
+            )
             self.evidence[evidence.id] = evidence
         return tuple(sorted(docs, key=lambda item: item.revision_id))
 
     def field(self, doc, path, value):
         record = doc.structured
-        if at_path(record.facts.model_dump(mode="json"), path) != value:
+        if self._structured_fields is None or self._structured_fields[0] is not record:
+            anchors = defaultdict(list)
+            for anchor in record.evidence:
+                anchors[anchor.field_path].append(anchor)
+            self._structured_fields = (
+                record,
+                record.facts.model_dump(mode="json"),
+                anchors,
+            )
+        _, payload, anchors = self._structured_fields
+        if at_path(payload, path) != value:
             raise invalid("Structured field is inconsistent with its accepted value.")
         refs = []
-        for anchor in (item for item in record.evidence if item.field_path == path):
+        for anchor in anchors.get(path, ()):
             evidence_id = stable_id("structured", str(record.id), path, str(anchor.id))
             raw_id = None
             if anchor.anchor:
@@ -309,8 +339,11 @@ class ClaimSources:
                 if anchor.cell:
                     location = CellLocation(**keys, cell=anchor.cell)
                 else:
-                    segment = require(
-                        self.session, ExtractedSegment, anchor.anchor.segment_id
+                    segment = _source_row(
+                        self.session,
+                        ExtractedSegment,
+                        anchor.anchor.segment_id,
+                        self._source_rows,
                     )
                     text = segment.text or ""
                     start = text.find(anchor.quote)
@@ -326,7 +359,9 @@ class ClaimSources:
                         else None
                     )
                 if location is not None:
-                    raw = _raw(self.session, location, self.verified_units)
+                    raw = _raw(
+                        self.session, location, self.verified_units, self._source_rows
+                    )
                     self.evidence[raw.id] = raw
                     raw_id = raw.id
             self.evidence[evidence_id] = StructuredEvidence(

@@ -1,12 +1,13 @@
 """Project reimbursement tasks from frozen inputs and accepted responses."""
 
 from dataclasses import dataclass, field
+from hashlib import sha256
 from uuid import UUID, uuid5
 
 from pydantic import ValidationError
 
 from claimiq.core.serialization import canonical_bytes
-from claimiq.evaluation.contracts import digest
+from claimiq.evaluation.contracts import artifact_bytes, digest
 from claimiq.evaluation.types import TaskKind, TaskStatus
 from claimiq.evaluation.workflow import RecoveryIssue
 from claimiq.models.evaluation import ReasoningTask
@@ -30,8 +31,8 @@ from .assessment import (
     resolve_expense_group,
     validate_response,
 )
-from .calculator import calculate, verify_trace
-from .contracts import ReimbursementInputsV1
+from .calculator import _execute_validated, _verify_validated_trace
+from .contracts import ReconciledClaimV1, ReimbursementInputsV1
 from .diagnostics import NestedValidation, RuleViolation
 from .durable_contracts import (
     AUDIT_LIMIT,
@@ -53,7 +54,7 @@ from .durable_contracts import (
 from .facts import reconcile_claim
 from .financial import FinancialExecutionError, InvalidFinancialPlan, ScenarioSelection
 from .plan import compile_plan, validate_financial_structure
-from .result import build_result, verify_result
+from .result import _project_result
 from .values import Issue, checksum, stable_id
 
 _GLOBAL_TARGETS = (
@@ -134,15 +135,43 @@ class Projection:
     bounded_issues: set[str] = field(default_factory=set)
     calculator_version: int = 1
 
+    _claim_sources: tuple | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
+    _claim_version: int | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
+    _claim_cache: ReconciledClaimV1 | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
+
     def claim(self):
-        return reconcile_claim(
+        # Projection lives only within journal replay. Its input, observations
+        # and reconciliation are immutable contracts replaced (not edited)
+        # when applying a task. Reuse only the exact same source objects.
+        sources = (self.inputs, self.observations, self.reconciliation)
+        if (
+            self._claim_sources is not None
+            and self._claim_version == self.calculator_version
+            and all(
+                old is new
+                for old, new in zip(self._claim_sources, sources, strict=True)
+            )
+        ):
+            return self._claim_cache
+        claim = reconcile_claim(
             self.inputs,
             clarifications=self.observations,
             relationships=self.reconciliation.relationships
             if self.reconciliation
             else (),
             decisions=self.reconciliation.decisions if self.reconciliation else (),
+            calculator_version=self.calculator_version,
         )
+        self._claim_sources = sources
+        self._claim_version = self.calculator_version
+        self._claim_cache = claim
+        return claim
 
 
 @dataclass(frozen=True)
@@ -646,8 +675,22 @@ def replay(identity, snapshot, tasks, receipts, *, verify_pending=True):
     return state
 
 
+@dataclass
+class AuditEncoding:
+    """The one bounded canonical audit rendering from this replay."""
+
+    payload: dict | None = None
+    checksum: str | None = None
+
+
 def final_audit(
-    identity: Identity, snapshot: Snapshot, tasks, receipts, state: Projection
+    identity: Identity,
+    snapshot: Snapshot,
+    tasks,
+    receipts,
+    state: Projection,
+    *,
+    encoding: AuditEncoding | None = None,
 ) -> Audit:
     claim = state.claim()
     policy = assess_policy(
@@ -692,20 +735,27 @@ def final_audit(
             ),
         )
     try:
-        assessment = build_result(
-            state.inputs,
-            claim,
-            policy,
-            evaluation_id=identity.evaluation_id,
-            scenarios=scenarios,
-        )
-        verify_result(state.inputs, claim, policy, assessment, scenarios=scenarios)
         calculations = []
         for selection in (None, *scenarios):
             plan = compile_plan(state.inputs, claim, policy, scenario=selection)
-            trace = calculate(plan)
-            verify_trace(plan, trace)
+            # compile_plan returns a fully revalidated immutable plan.
+            # Independently execute it twice without reparsing its model.
+            trace = _execute_validated(plan)
+            _verify_validated_trace(plan, trace)
             calculations.append(FinancialAudit(plan=plan, trace=trace))
+        base = calculations[0]
+        assessment = _project_result(
+            state.inputs,
+            claim,
+            policy,
+            base.plan,
+            base.trace,
+            tuple(
+                (selection, artifact.plan, artifact.trace)
+                for selection, artifact in zip(scenarios, calculations[1:], strict=True)
+            ),
+            evaluation_id=identity.evaluation_id,
+        )
     except (InvalidFinancialPlan, FinancialExecutionError) as exc:
         from claimiq.core.exceptions import ErrorCode
         from claimiq.services.common import DomainError
@@ -763,8 +813,12 @@ def final_audit(
             for item in receipts
         ),
     )
-    if size(audit.model_dump(mode="json")) > AUDIT_LIMIT:
+    payload = audit.model_dump(mode="json")
+    encoded = artifact_bytes(payload)
+    if len(encoded) > AUDIT_LIMIT:
         from .budgets import ArtifactLimit
 
         raise ArtifactLimit("final_audit", limit_bytes=AUDIT_LIMIT)
+    if encoding is not None:
+        encoding.payload, encoding.checksum = payload, sha256(encoded).hexdigest()
     return audit

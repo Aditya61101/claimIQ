@@ -134,6 +134,22 @@ def build_result(
         )
     plan = compile_plan(inputs, claim, policy)
     trace = calculate(plan)
+    alternatives = []
+    for selection in sorted(scenarios, key=lambda item: item.id):
+        alternative = compile_plan(inputs, claim, policy, scenario=selection)
+        alternatives.append((selection, alternative, calculate(alternative)))
+    return _project_result(
+        inputs, claim, policy, plan, trace, alternatives, evaluation_id=evaluation_id
+    )
+
+
+def _project_result(inputs, claim, policy, plan, trace, alternatives, *, evaluation_id):
+    """Project from calculations owned and verified by the internal caller.
+
+    The durable workflow builds and independently verifies each trace before
+    this projection, so its summary and audit refer to the *same* artifacts.
+    The public build_result/verify_result APIs still compile and replay.
+    """
     common = dict(
         evaluation_id=evaluation_id,
         claim_id=inputs.claim_id,
@@ -158,9 +174,7 @@ def build_result(
     )
     authorized_scenarios = []
     incomplete_scenarios = []
-    for selection in sorted(scenarios, key=lambda item: item.id):
-        alternative = compile_plan(inputs, claim, policy, scenario=selection)
-        computed = calculate(alternative)
+    for selection, alternative, computed in alternatives:
         if computed.mathematical_total is not None:
             authorized_scenarios.append(
                 ScenarioResult(

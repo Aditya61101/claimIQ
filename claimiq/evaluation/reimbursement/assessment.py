@@ -587,7 +587,7 @@ def _check_applicability(
             "A contractual trigger must have evidence in its elected scope."
         )
     service_targets = set(item.targets)
-    if calculator_version == 2:
+    if calculator_version in (2, 3):
         service_targets = expense_targets(
             item.targets, {entry.id for entry in claim.expenses}
         )
@@ -717,7 +717,7 @@ def validate_response(
     calculator_version: int = 1,
 ) -> Response:
     """Validate response binding and mechanics against trusted inputs and evidence."""
-    if calculator_version not in (1, 2):
+    if calculator_version not in (1, 2, 3):
         raise ValueError("Unsupported calculator version.")
     validate_frozen_evidence(inputs)
     if (
@@ -1072,7 +1072,7 @@ def assess_policy(
     registered_currency_codes: frozenset[str] = frozenset(),
     calculator_version: int = 1,
 ) -> PolicyAssessmentV1:
-    if calculator_version not in (1, 2):
+    if calculator_version not in (1, 2, 3):
         raise ValueError("Unsupported calculator version.")
     if claim.input_digest != inputs.digest:
         raise ValueError("Policy assessment inputs and reconciled claim do not match.")

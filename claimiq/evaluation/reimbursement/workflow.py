@@ -16,7 +16,14 @@ from claimiq.services.common import DomainError, ServiceContext
 
 from .artifacts import journal_identity
 from .durable_contracts import Audit, Consumption, Identity, RequestEnvelope, Snapshot
-from .progression import final_audit, make_request, next_step, receipt_key, replay
+from .progression import (
+    AuditEncoding,
+    final_audit,
+    make_request,
+    next_step,
+    receipt_key,
+    replay,
+)
 from .receipts import Receipt, admit, admit_raw, load_receipts
 
 
@@ -32,6 +39,16 @@ class TerminalAudit:
     identity: tuple | None = None
     audit: Audit | None = None
     marker: dict | None = None
+    payload: dict | None = None
+
+
+@dataclass
+class ReplayProjection:
+    # Single-entry, operation-local projection of a freshly verified journal.
+    key: tuple | None = None
+    state: object = None
+    planned: object = None
+    prepared: tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +60,7 @@ class Context:
     receipts: tuple[Receipt, ...]
     accepted: tuple | None = None
     terminal: TerminalAudit | None = None
+    replay_projection: ReplayProjection | None = None
 
 
 @dataclass(frozen=True)
@@ -52,14 +70,30 @@ class Progress:
     pending_resume: bool = False
     request: RequestEnvelope | None = None
     error_code: ErrorCode | None = None
+    stored_result: dict | None = None
 
     @property
     def failed(self) -> bool:
         return self.error_code is not None
 
 
-def _state(context, count, receipts):
-    return replay(context.identity, context.snapshot, context.tasks[:count], receipts)
+def _plan(context, count, receipts):
+    # All Context instances used by the drive originate from _load, or
+    # from freshly admitted and reloaded receipts. Hash the actual request
+    # payloads, accepted response identities, snapshot and receipt digests.
+    # Only the consumed prefix is an input to this projection. The remaining
+    # task/response and its checkpoint are checked independently in verify.
+    # Accepting the next response does not mutate that already checked prefix.
+    slot = context.replay_projection
+    journal = replace(context, tasks=context.tasks[:count], receipts=receipts)
+    key = (count, journal_identity(journal))
+    if slot is not None and slot.key == key:
+        return slot.state, slot.planned
+    state = replay(context.identity, context.snapshot, context.tasks[:count], receipts)
+    planned = next_step(context.snapshot, state, context.tasks[:count])
+    if slot is not None:
+        slot.key, slot.state, slot.planned, slot.prepared = key, state, planned, None
+    return state, planned
 
 
 def _receipts(context):
@@ -70,16 +104,21 @@ def _receipts(context):
 
 
 def _prepared(context: Context, count: int, receipts):
-    state = _state(context, count, receipts)
-    planned = next_step(context.snapshot, state, context.tasks[:count])
+    state, planned = _plan(context, count, receipts)
     if planned is None:
         return None, state, receipts
     needed = {receipt_key(count + 1, action) for action in planned.actions}
     have = {item.key for item in receipts}
     if needed - have and "retrieval-budget" not in have:
         raise RecoveryIssue("An interrupt lacks its committed retrieval receipts.")
+    slot = context.replay_projection
+    if slot is not None and slot.prepared is not None:
+        return slot.prepared, state, receipts
     request = make_request(context.identity, state, count + 1, planned, receipts)
-    return (request, planned.kind), state, receipts
+    prepared = (request, planned.kind)
+    if slot is not None:
+        slot.prepared = prepared
+    return prepared, state, receipts
 
 
 def _audit(context, count, receipts, state):
@@ -87,6 +126,7 @@ def _audit(context, count, receipts, state):
     slot = context.terminal
     if slot is not None and slot.identity == identity:
         return slot.audit, slot.marker
+    encoding = AuditEncoding()
     try:
         audit = final_audit(
             context.identity,
@@ -94,6 +134,7 @@ def _audit(context, count, receipts, state):
             context.tasks[:count],
             receipts,
             state,
+            encoding=encoding,
         )
     except DomainError as exc:
         if exc.code not in {
@@ -102,9 +143,17 @@ def _audit(context, count, receipts, state):
         }:
             raise
         return None, {"error": exc.code.value}
-    marker = {"digest": digest(audit.model_dump(mode="json"))}
+    if encoding.payload is None or encoding.checksum is None:
+        raise RecoveryIssue("Final audit encoding was not produced.")
+    payload = encoding.payload
+    marker = {"digest": encoding.checksum}
     if slot is not None:
-        slot.identity, slot.audit, slot.marker = identity, audit, marker
+        slot.identity, slot.audit, slot.marker, slot.payload = (
+            identity,
+            audit,
+            marker,
+            payload,
+        )
     return audit, marker
 
 
@@ -125,11 +174,13 @@ def _descriptor(request, kind, count):
 
 def before_prepare(context: Context, count: int):
     """Keep live reads and receipt transactions outside checkpoint execution."""
+    changed = False
     if count == 0:
         raw = tuple(
             item for item in context.snapshot.inputs.evidence if item.kind == "RAW"
         )
         for offset in range(0, len(raw), 64):
+            changed = True
             admit_raw(
                 context.services,
                 context.identity.evaluation_id,
@@ -137,10 +188,10 @@ def before_prepare(context: Context, count: int):
                 f"claim-raw:{offset // 64}",
                 raw[offset : offset + 64],
             )
-    state = _state(context, count, context.receipts)
-    planned = next_step(context.snapshot, state, context.tasks[:count])
+    state, planned = _plan(context, count, context.receipts)
     if planned:
         for action in planned.actions:
+            changed = True
             admit(
                 context.services,
                 context.identity.evaluation_id,
@@ -149,7 +200,7 @@ def before_prepare(context: Context, count: int):
                 action,
                 state.selections,
             )
-    return replace(context, receipts=_receipts(context))
+    return replace(context, receipts=_receipts(context)) if changed else context
 
 
 def prepare(state: State, runtime: Runtime[Context]):
@@ -321,8 +372,18 @@ class Workflow:
             raise RecoveryIssue(
                 "Final graph marker does not match the calculated audit."
             )
+        # Reuse the exact serialized value whose digest was just checked
+        # against the terminal checkpoint. It is private to this drive
+        # and was bounded and verified during final_audit.
+        slot = context.terminal
+        stored_result = (
+            {"audit": slot.payload, "sha256": terminal["digest"]}
+            if audit is not None and slot is not None and slot.audit is audit
+            else None
+        )
         return Progress(
             markers,
             result=audit,
             error_code=ErrorCode(terminal["error"]) if audit is None else None,
+            stored_result=stored_result,
         )

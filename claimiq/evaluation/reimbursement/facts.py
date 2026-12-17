@@ -565,14 +565,35 @@ def reconcile_claim(
     clarifications: tuple[FactObservation, ...] = (),
     clarification_evidence: tuple[UserEvidence, ...] = (),
     decisions: tuple[ReconciliationDecision, ...] = (),
+    calculator_version: int = 1,
 ) -> ReconciledClaimV1:
     """Reconcile a frozen input envelope and already validated run-local decisions."""
+    if calculator_version not in (1, 2, 3):
+        raise ValueError("Unsupported calculator version.")
     inapplicable = {
         item.target: item for item in decisions if isinstance(item, InapplicableFact)
     }
     observations, facts, episode, issues = _fact_findings(
         inputs, clarifications, inapplicable
     )
+    # A conflict in episode admission/discharge does not by itself
+    # invalidate a fully reconciled invoice ledger. Keep the original
+    # material issue and unresolved date for policy/financial planning.
+    # Only exempt the exact issues generated here, not arbitrary input issues.
+    date_conflicts = {
+        fact.id
+        for fact in facts
+        if fact.subject == EPISODE
+        and fact.field in {"ADMISSION", "DISCHARGE"}
+        and fact.state == "CONFLICTED"
+    }
+    economic_exemptions = {
+        id(issue)
+        for issue in issues
+        if calculator_version >= 3
+        and issue.code == "FACT_CONFLICT"
+        and issue.affects[0] in date_conflicts
+    }
     issues = [*inputs.issues, *issues]
     invoices = dict(sorted(unique(inputs.invoices, lambda item: item.id).items()))
     charges = dict(sorted(unique(inputs.charges, lambda item: item.id).items()))
@@ -894,7 +915,8 @@ def reconcile_claim(
         except OverflowError:
             issues.append(Issue(code="CLAIM_AMOUNT_OUT_OF_RANGE", affects=("claim",)))
         if not any(item.state == "WITHHELD" for item in clusters) and not any(
-            issue.code
+            id(issue) not in economic_exemptions
+            and issue.code
             in {
                 "FACT_CONFLICT",
                 "UNLINKED_CREDIT_NOTE",

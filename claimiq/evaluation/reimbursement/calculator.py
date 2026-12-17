@@ -308,11 +308,10 @@ def _calculate(plan):
     )
 
 
-def calculate(plan: FinancialPlanV1 | dict) -> CalculationTraceV1:
-    """Execute a finite, mode-independent plan with exact integer/rational math."""
-    validated = validate_plan(plan)
+def _execute_validated(plan: FinancialPlanV1) -> CalculationTraceV1:
+    """Execute a plan just validated by the compiler or public entry point."""
     try:
-        return _calculate(validated)
+        return _calculate(plan)
     except OverflowError as exc:
         raise FinancialExecutionError(
             "Financial amount exceeds signed 64-bit minor units.",
@@ -320,13 +319,24 @@ def calculate(plan: FinancialPlanV1 | dict) -> CalculationTraceV1:
         ) from exc
 
 
-def verify_trace(
-    plan: FinancialPlanV1 | dict, trace: CalculationTraceV1
+def calculate(plan: FinancialPlanV1 | dict) -> CalculationTraceV1:
+    """Execute a finite, mode-independent plan with exact integer/rational math."""
+    return _execute_validated(validate_plan(plan))
+
+
+def _verify_validated_trace(
+    plan: FinancialPlanV1, trace: CalculationTraceV1
 ) -> CalculationTraceV1:
-    expected = calculate(plan)
+    expected = _execute_validated(plan)
     if expected != trace or expected.digest != trace.digest:
         raise FinancialExecutionError(
             "Calculation trace differs from deterministic replay.",
             code="TRACE_MISMATCH",
         )
     return expected
+
+
+def verify_trace(
+    plan: FinancialPlanV1 | dict, trace: CalculationTraceV1
+) -> CalculationTraceV1:
+    return _verify_validated_trace(validate_plan(plan), trace)

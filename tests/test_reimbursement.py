@@ -1334,3 +1334,37 @@ def test_daily_rule_needs_evidenced_service_attribution():
         validate_response(
             frozen, claim, request, response_for(request, proposals=[proposal])
         )
+
+
+@pytest.mark.parametrize(
+    ("field", "values", "issuer"),
+    [
+        ("PATIENT_ID", ("one", "two"), "registry"),
+        ("HOSPITAL_ID", ("one", "two"), "registry"),
+        ("PATIENT_NAME", ("one", "two"), None),
+    ],
+)
+def test_v3_does_not_exempt_identity_conflicts(field, values, issuer):
+    frozen = inputs(
+        invoices=(invoice("bill", aggregate_basis="GROSS"),),
+        facts=tuple(
+            fact(f"f{i}", field, value, issuer) for i, value in enumerate(values)
+        ),
+    )
+    result = reconcile_claim(frozen, calculator_version=3)
+    assert result.reconciled_total is None
+    assert any(issue.code == "FACT_CONFLICT" for issue in result.issues)
+
+
+def test_v3_date_conflict_does_not_exempt_unreconciled_bill():
+    frozen = inputs(
+        invoices=(invoice("bill", line_coverage="COMPLETE", line_basis="GROSS"),),
+        charges=(line("line", "bill", 100),),
+        facts=(
+            fact("a", "ADMISSION", "2026-06-29"),
+            fact("b", "ADMISSION", "2026-06-30"),
+        ),
+    )
+    result = reconcile_claim(frozen, calculator_version=3)
+    assert result.reconciled_total is None
+    assert any(issue.code == "FACT_CONFLICT" for issue in result.issues)

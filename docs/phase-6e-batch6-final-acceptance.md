@@ -2,6 +2,11 @@
 
 ## Decision: acceptance remains open
 
+This document records the original Batch 6 baseline; subsequent engineering
+measurements and corrections are in
+[Batch 6 closing engineering refinement](phase-6e-batch6-correctness-performance.md).
+The actual fresh host acceptance remains a separate gate.
+
 This checkpoint provides measured engineering evidence and an executable
 [manual host handoff](phase-6e-batch6-manual-handoff.md). It is **not** a
 completed Phase 6E or a production release. The preceding Batch 5 checkpoint

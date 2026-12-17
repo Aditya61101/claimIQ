@@ -1,0 +1,181 @@
+{
+  "acceptance_failures": [],
+  "corrected_cases": {
+    "M11": {
+      "checks": {
+        "applicability": true,
+        "arithmetic": true,
+        "economic_identity": true,
+        "exact_replay": true,
+        "expense_subtotal": true,
+        "fact_admission": true,
+        "fact_discharge": true,
+        "material_blocker": true,
+        "ordering": true,
+        "outcome": true,
+        "ownership": true,
+        "reconciled_net": true,
+        "required_evidence": true,
+        "targeted_admission": true
+      },
+      "failures": [],
+      "family": "conflicting discharge",
+      "id": "M11",
+      "mode": "MANAGED",
+      "observed": {
+        "admission": "2026-07-06",
+        "audit_bytes": 53160,
+        "charge_ids": [
+          "charge:b917965289d9af0a7c1b470b029184a7bc833559691e861fa09944fd5ce3bfde"
+        ],
+        "charge_line_codes": [
+          "stay"
+        ],
+        "discharge": null,
+        "evidence_items": 1,
+        "expenses_minor": [
+          159500
+        ],
+        "issue_codes": [
+          "APPLICABILITY_UNKNOWN",
+          "FACT_CONFLICT",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "minor": null,
+        "net_minor": 159500,
+        "outcome": "UNDETERMINED",
+        "receipt_scopes": 1,
+        "reconciled_expense_subtotal_minor": 159500,
+        "snapshot_bytes": 17714,
+        "steps": []
+      },
+      "probes": {},
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ]
+    },
+    "Q19": {
+      "checks": {
+        "applicability": true,
+        "arithmetic": true,
+        "economic_identity": true,
+        "exact_replay": true,
+        "expense_subtotal": true,
+        "fact_admission": true,
+        "fact_discharge": true,
+        "material_blocker": true,
+        "ordering": true,
+        "outcome": true,
+        "ownership": true,
+        "reconciled_net": true,
+        "required_evidence": true,
+        "targeted_admission": true
+      },
+      "failures": [],
+      "family": "conflicting admission",
+      "id": "Q19",
+      "mode": "QUICK",
+      "observed": {
+        "admission": null,
+        "audit_bytes": 26575,
+        "charge_ids": [
+          "9b-x"
+        ],
+        "charge_line_codes": [
+          "x"
+        ],
+        "discharge": "2026-07-09",
+        "evidence_items": 0,
+        "expenses_minor": [
+          46800
+        ],
+        "issue_codes": [
+          "ACCOUNTING_CUTOFF_UNRESOLVED",
+          "CONTRACTUAL_TRIGGER_UNRESOLVED",
+          "DEPENDENT_CALCULATION_BLOCKED",
+          "FACT_CONFLICT",
+          "FINANCIAL_RULE_SCOPE_UNRESOLVED",
+          "RULE_APPLICABILITY_UNRESOLVED"
+        ],
+        "minor": null,
+        "net_minor": 46800,
+        "outcome": "UNDETERMINED",
+        "receipt_scopes": 0,
+        "reconciled_expense_subtotal_minor": 46800,
+        "snapshot_bytes": 2338,
+        "steps": []
+      },
+      "probes": {},
+      "tasks": [
+        "clarify_assessment",
+        "assess_policy"
+      ]
+    }
+  },
+  "domain_unchanged": true,
+  "failed_cases": {},
+  "installed": true,
+  "regression_failures": [],
+  "runtime": "3.13.5",
+  "scores": {
+    "applicability": {
+      "passed": 32,
+      "tested": 32
+    },
+    "arithmetic": {
+      "passed": 32,
+      "tested": 32
+    },
+    "economic_identity": {
+      "passed": 32,
+      "tested": 32
+    },
+    "exact_replay": {
+      "passed": 32,
+      "tested": 32
+    },
+    "expense_subtotal": {
+      "passed": 32,
+      "tested": 32
+    },
+    "fact_admission": {
+      "passed": 32,
+      "tested": 32
+    },
+    "fact_discharge": {
+      "passed": 32,
+      "tested": 32
+    },
+    "material_blocker": {
+      "passed": 32,
+      "tested": 32
+    },
+    "ordering": {
+      "passed": 32,
+      "tested": 32
+    },
+    "outcome": {
+      "passed": 32,
+      "tested": 32
+    },
+    "ownership": {
+      "passed": 32,
+      "tested": 32
+    },
+    "reconciled_net": {
+      "passed": 32,
+      "tested": 32
+    },
+    "required_evidence": {
+      "passed": 32,
+      "tested": 32
+    },
+    "targeted_admission": {
+      "passed": 32,
+      "tested": 32
+    }
+  },
+  "sqlite": "3.46.1"
+}

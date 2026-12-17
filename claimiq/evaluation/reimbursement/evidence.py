@@ -1,5 +1,7 @@
 """Bridge frozen reimbursement scopes to existing authenticated policy replay."""
 
+from collections import defaultdict
+
 from claimiq.extraction.validation import at_path
 from claimiq.policy_intelligence.retrieval_contracts import (
     EvidenceRequest,
@@ -24,6 +26,7 @@ def validate_frozen_evidence(inputs: ReimbursementInputsV1) -> None:
     """Check nested source ownership in a de-serialized, trusted snapshot."""
     docs = {item.revision_id: item for item in inputs.documents}
     catalog = {item.id: item for item in inputs.evidence}
+    structured = {}
     for source in inputs.evidence:
         if (
             isinstance(source, RegisteredEvidence)
@@ -44,11 +47,21 @@ def validate_frozen_evidence(inputs: ReimbursementInputsV1) -> None:
                 or row.structured.id != source.structured_id
                 or row.structured.extraction_id != source.extraction_id
                 or row.structured.document_revision_id != source.revision_id
-                or at_path(row.structured.facts.model_dump(mode="json"), source.path)
-                != source.value
-                or source.anchor
+            ):
+                raise ValueError("Invalid accepted structured field or source.")
+            if row.revision_id not in structured:
+                anchors = defaultdict(list)
+                for anchor in row.structured.evidence:
+                    anchors[anchor.id].append(anchor)
+                structured[row.revision_id] = (
+                    row.structured.facts.model_dump(mode="json"),
+                    anchors,
+                )
+            facts, anchors = structured[row.revision_id]
+            if at_path(facts, source.path) != source.value or (
+                source.anchor
                 and (
-                    source.anchor not in row.structured.evidence
+                    source.anchor not in anchors.get(source.anchor.id, ())
                     or source.anchor.field_path != source.path
                 )
             ):

@@ -1,11 +1,14 @@
+import json
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from hashlib import sha256
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 from langgraph.types import Command
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import Text, cast, func, select
 from sqlalchemy.orm import Session, defer
 
 from claimiq import __version__
@@ -24,6 +27,7 @@ from claimiq.evaluation.contracts import (
     PendingTask,
     StartManaged,
     StartQuick,
+    artifact_bytes,
     digest,
 )
 from claimiq.evaluation.reconciliation import (
@@ -67,12 +71,13 @@ _AWAITING = {EvaluationStatus.AWAITING_REASONING, EvaluationStatus.AWAITING_USER
 
 def _serialize_snapshot(snapshot):
     from claimiq.evaluation.reimbursement.budgets import snapshot_limit
-    from claimiq.evaluation.reimbursement.durable_contracts import SNAPSHOT_LIMIT, size
+    from claimiq.evaluation.reimbursement.durable_contracts import SNAPSHOT_LIMIT
 
     payload = snapshot.model_dump(mode="json")
-    if size(payload) > SNAPSHOT_LIMIT:
+    encoded = artifact_bytes(payload)
+    if len(encoded) > SNAPSHOT_LIMIT:
         raise snapshot_limit()
-    return payload, digest(payload)
+    return payload, sha256(encoded).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -109,31 +114,81 @@ def _spec(run: EvaluationRun):
     return spec
 
 
-def _validated_snapshot(stored, contract):
+@dataclass
+class _SnapshotProof:
+    # Scoped to one drive, never carried across tools or workspaces.
+    key: tuple | None = None
+    value: object = None
+    raw_payload: str | None = None
+    receipt_proof: object = None
+
+
+def _validated_snapshot(stored, contract, proof=None):
     if (
         stored is None
         or stored.schema_version != 1
         or digest(stored.payload) != stored.payload_sha256
     ):
         raise RecoveryIssue("Snapshot is missing or its digest does not match.")
+    key = (stored.evaluation_id, contract, stored.schema_version, stored.payload_sha256)
+    # The stored payload is freshly hashed above on *every* read. The
+    # versioned snapshot contract and canonical round trip need only be
+    # evaluated once per exact artifact within this drive.
+    if proof is not None and proof.key == key:
+        return proof.value
     snapshot = contract.validate_python(stored.payload)
     if digest(snapshot.model_dump(mode="json")) != stored.payload_sha256:
         raise RecoveryIssue("The snapshot payload is not in its persisted format.")
+    if proof is not None:
+        proof.key, proof.value = key, snapshot
+        proof.raw_payload = None
     return snapshot
 
 
+def _read_snapshot(session, evaluation_id, contract, proof):
+    if proof is None:
+        row = session.get(EvaluationSnapshot, evaluation_id)
+        return _validated_snapshot(row, contract), row.payload_sha256
+    # Re-read the complete actual stored text every time. Identical bytes
+    # plus identical metadata are the proof of the same verified artifact;
+    # a different byte, checksum or contract requires full revalidation.
+    row = session.execute(
+        select(
+            EvaluationSnapshot.evaluation_id,
+            EvaluationSnapshot.schema_version,
+            EvaluationSnapshot.payload_sha256,
+            cast(EvaluationSnapshot.payload, Text).label("raw_payload"),
+        ).where(EvaluationSnapshot.evaluation_id == evaluation_id)
+    ).one_or_none()
+    if row is None or row.schema_version != 1:
+        raise RecoveryIssue("Snapshot is missing or its version is unsupported.")
+    key = (row.evaluation_id, contract, row.schema_version, row.payload_sha256)
+    if proof.key == key and proof.raw_payload == row.raw_payload:
+        return proof.value, row.payload_sha256
+    stored = SimpleNamespace(
+        evaluation_id=row.evaluation_id,
+        schema_version=row.schema_version,
+        payload_sha256=row.payload_sha256,
+        payload=json.loads(row.raw_payload),
+    )
+    snapshot = _validated_snapshot(stored, contract, proof)
+    proof.raw_payload = row.raw_payload
+    return snapshot, row.payload_sha256
+
+
 def _load(
-    session: Session, evaluation_id: UUID, services: ServiceContext
+    session: Session, evaluation_id: UUID, services: ServiceContext, snapshot_proof=None
 ) -> RunEvidence:
     run = require(session, EvaluationRun, evaluation_id)
     spec = _spec(run)
-    stored = session.get(EvaluationSnapshot, evaluation_id)
-    snapshot = _validated_snapshot(stored, spec.snapshot_contract)
+    snapshot, snapshot_sha256 = _read_snapshot(
+        session, evaluation_id, spec.snapshot_contract, snapshot_proof
+    )
     if run.workflow_type == "hospitalization_reimbursement":
         from claimiq.evaluation.reimbursement.progression import (
             load_task as load_reimbursement_task,
         )
-        from claimiq.evaluation.reimbursement.receipts import load_receipts
+        from claimiq.evaluation.reimbursement.receipts import ReadProof, load_receipts
         from claimiq.evaluation.reimbursement.workflow import Context
 
         if snapshot.inputs.mode != run.mode or snapshot.inputs.claim_id != run.claim_id:
@@ -147,9 +202,14 @@ def _load(
             raise RecoveryIssue("Reimbursement task journal exceeds its frozen budget.")
         tasks = tuple(load_reimbursement_task(row, run.id) for row in rows)
         identity = spec.identity_contract(
-            evaluation_id=run.id, snapshot_sha256=stored.payload_sha256
+            evaluation_id=run.id, snapshot_sha256=snapshot_sha256
         )
-        receipts = load_receipts(session, run.id, snapshot.inputs)
+        receipt_proof = None
+        if snapshot_proof is not None:
+            if snapshot_proof.receipt_proof is None:
+                snapshot_proof.receipt_proof = ReadProof()
+            receipt_proof = snapshot_proof.receipt_proof
+        receipts = load_receipts(session, run.id, snapshot.inputs, proof=receipt_proof)
         return RunEvidence(
             run, spec, Context(identity, snapshot, services, tasks, receipts), tasks
         )
@@ -159,7 +219,7 @@ def _load(
         raise RecoveryIssue("The nested claim does not match the evaluation.")
     identity = spec.identity_contract(
         evaluation_id=run.id,
-        snapshot_sha256=stored.payload_sha256,
+        snapshot_sha256=snapshot_sha256,
         workflow_type=run.workflow_type,
         workflow_version=run.workflow_version,
     )
@@ -181,9 +241,9 @@ class EvaluationService:
         self._settings = context.database.settings
         self._result_proofs = ResultProofs()
 
-    def _load(self, evaluation_id: UUID) -> RunEvidence:
+    def _load(self, evaluation_id: UUID, snapshot_proof=None) -> RunEvidence:
         with self._context.operation(include_fts=False) as session:
-            return _load(session, evaluation_id, self._context)
+            return _load(session, evaluation_id, self._context, snapshot_proof)
 
     @contextmanager
     def _execution(self, evaluation_id: UUID, *, mark_recovery: bool = True):
@@ -528,6 +588,7 @@ class EvaluationService:
     def _reimbursement_result(self, evidence):
         from claimiq.evaluation.reimbursement.durable_contracts import Audit
         from claimiq.evaluation.reimbursement.progression import (
+            AuditEncoding,
             final_audit,
             next_step,
             replay,
@@ -535,14 +596,14 @@ class EvaluationService:
 
         run, context = evidence.run, evidence.context
         actual, fingerprint = self._verified_fingerprint(evidence)
-        audit = Audit.model_validate(run.result_payload["audit"])
         if self._result_proofs.matches(run.id, fingerprint):
-            return audit, actual
+            return Audit.model_validate(run.result_payload["audit"]), actual
         state = replay(
             context.identity, context.snapshot, context.tasks, context.receipts
         )
         if next_step(context.snapshot, state, context.tasks) is not None:
             raise RecoveryIssue("The completed assessment would still require work.")
+        encoding = AuditEncoding()
         try:
             computed = final_audit(
                 context.identity,
@@ -550,18 +611,19 @@ class EvaluationService:
                 context.tasks,
                 context.receipts,
                 state,
+                encoding=encoding,
             )
         except DomainError as exc:
             raise RecoveryIssue(
                 "A completed assessment failed financial replay."
             ) from exc
-        if (
-            computed.model_dump(mode="json") != run.result_payload["audit"]
-            or computed != audit
-        ):
+        # The independently replayed, typed audit must match the exact
+        # canonical stored artifact, rather than just Python value equality
+        # (which can equate true/1 and 1/1.0). Only then remember a proof.
+        if encoding.checksum != actual:
             raise RecoveryIssue("Stored assessment differs from deterministic replay.")
         self._result_proofs.remember(run.id, fingerprint)
-        return audit, actual
+        return computed, actual
 
     def cancel(self, evaluation_id: UUID) -> EvaluationRecord:
         self.get_status(evaluation_id)
@@ -612,12 +674,15 @@ class EvaluationService:
                 run.error_code = progress.error_code
                 run.finished_at = now()
             elif progress.result is not None:
-                payload = progress.result.model_dump(mode="json")
-                run.result_payload = (
-                    {"audit": payload, "sha256": digest(payload)}
-                    if durable
-                    else payload
-                )
+                if durable and progress.stored_result is not None:
+                    run.result_payload = progress.stored_result
+                else:
+                    payload = progress.result.model_dump(mode="json")
+                    run.result_payload = (
+                        {"audit": payload, "sha256": digest(payload)}
+                        if durable
+                        else payload
+                    )
                 run.result_schema_version = progress.result.schema_version
                 run.finished_at = now()
                 run.status = EvaluationStatus.COMPLETED
@@ -705,13 +770,20 @@ class EvaluationService:
             return evidence.workflow.verify(observation, evidence.context)
         return verify_observation(observation, evidence.context, evidence.tasks)
 
-    def _drive(self, evaluation_id: UUID) -> EvaluationRecord:
-        evidence = self._load(evaluation_id)
+    def _drive(
+        self, evaluation_id: UUID, snapshot_proof=None, replay_projection=None
+    ) -> EvaluationRecord:
+        snapshot_proof = snapshot_proof or _SnapshotProof()
+        evidence = self._load(evaluation_id, snapshot_proof)
         terminal = None
         if evidence.run.workflow_type == "hospitalization_reimbursement":
-            from claimiq.evaluation.reimbursement.workflow import TerminalAudit
+            from claimiq.evaluation.reimbursement.workflow import (
+                ReplayProjection,
+                TerminalAudit,
+            )
 
             terminal = TerminalAudit()
+            replay_projection = replay_projection or ReplayProjection()
         with checkpoint_execution(
             self._settings.checkpoint_path,
             evidence.workflow,
@@ -724,11 +796,20 @@ class EvaluationService:
                         "A previously started evaluation has no checkpoint."
                     )
                 execution.bootstrap(evidence.context)
-            for _ in range(8):
-                evidence = self._load(evaluation_id)
+            for iteration in range(8):
+                # The initial read already validated the journal immediately
+                # before opening the checkpoint. Bootstrap writes only the
+                # checkpoint. Re-read after every invocation/SQL transition.
+                if iteration:
+                    evidence = self._load(evaluation_id, snapshot_proof)
                 if terminal is not None:
                     evidence = replace(
-                        evidence, context=replace(evidence.context, terminal=terminal)
+                        evidence,
+                        context=replace(
+                            evidence.context,
+                            terminal=terminal,
+                            replay_projection=replay_projection,
+                        ),
                     )
                 observation = execution.observe()
                 if observation is None:
@@ -810,7 +891,9 @@ class EvaluationService:
 
         compact = isinstance(response, CompactResponse)
         with self._execution(evaluation_id, mark_recovery=not validate_only):
-            evidence = self._load(evaluation_id)
+            snapshot_proof = _SnapshotProof()
+            replay_projection = None
+            evidence = self._load(evaluation_id, snapshot_proof)
             if (compact or validate_only) and (
                 evidence.run.workflow_type != "hospitalization_reimbursement"
             ):
@@ -833,17 +916,19 @@ class EvaluationService:
                         Submission,
                     )
                     from claimiq.evaluation.reimbursement.progression import (
-                        replay,
                         validate_submission,
                     )
-
-                    context = evidence.context
-                    state = replay(
-                        context.identity,
-                        context.snapshot,
-                        evidence.tasks[: task.envelope.step - 1],
-                        context.receipts,
+                    from claimiq.evaluation.reimbursement.workflow import (
+                        ReplayProjection,
+                        _plan,
                     )
+
+                    replay_projection = ReplayProjection()
+                    context = replace(
+                        evidence.context, replay_projection=replay_projection
+                    )
+                    evidence = replace(evidence, context=context)
+                    state, _ = _plan(context, task.envelope.step - 1, context.receipts)
                     validated = validate_submission(
                         state,
                         task.envelope,
@@ -876,7 +961,7 @@ class EvaluationService:
                     raise conflict("An accepted response cannot be replaced.")
                 if task.row.status == TaskStatus.APPLIED or validate_only:
                     return EvaluationRecord.model_validate(evidence.run)
-                return self._drive(evaluation_id)
+                return self._drive(evaluation_id, snapshot_proof, replay_projection)
             if (
                 evidence.run.status not in _AWAITING
                 or task.row.status != TaskStatus.PENDING
@@ -905,4 +990,4 @@ class EvaluationService:
                 row.response_sha256 = checksum
                 row.accepted_at = now()
                 row.status = TaskStatus.RESPONSE_ACCEPTED
-            return self._drive(evaluation_id)
+            return self._drive(evaluation_id, snapshot_proof, replay_projection)

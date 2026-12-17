@@ -147,7 +147,7 @@ def test_accounting_preview_and_actual_submission(app, tmp_path, complete):
         preview(service, run, query)
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_claim_wide_support_uses_frozen_calculator_version(
     app, tmp_path, monkeypatch, version
 ):
@@ -185,7 +185,7 @@ def test_claim_wide_support_uses_frozen_calculator_version(
         assert amount.model_dump(mode="json") == money(10_000)
 
     # Reopen with the current default and an empty result proof cache.
-    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 2)
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 3)
     with create_application(Settings(data_dir=tmp_path / "refinement")) as reopened:
         assert reopened.services.evaluations.get_result(run.id) == audit
 
@@ -451,7 +451,9 @@ def test_budget_errors_are_bounded_and_distinct(app, monkeypatch):
 
 
 @pytest.mark.parametrize("field", ["ADMISSION", "DISCHARGE"])
-def test_date_conflict_keeps_the_expense_subtotal(app, field):
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_date_conflict_keeps_the_expense_subtotal(app, field, version, monkeypatch):
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", version)
     service = app.services.evaluations
     request = quick(budgets={"reasoning": 0, "user_input": 0})
     request["request"]["facts"] = [
@@ -472,7 +474,259 @@ def test_date_conflict_keeps_the_expense_subtotal(app, field):
     ]
     run = service.start(request)
     result = service.get_reimbursement_projection(run.id, "summary", None, 20)
-    assert result["reconciled"] is None
+    assert result["reconciled"] == (money(10000) if version == 3 else None)
     assert result["reconciled_expense_subtotal"] == money(10000)
     assert result["outcome"] == "UNDETERMINED"
     assert "established_amount" not in result
+
+
+@pytest.mark.parametrize("field", ["ADMISSION", "DISCHARGE"])
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_conflicting_episode_date_preserves_only_economic_total(
+    app, tmp_path, monkeypatch, field, version
+):
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", version)
+    service = app.services.evaluations
+    request = quick(budgets={"reasoning": 0, "user_input": 0})
+    request["request"]["facts"] = [
+        {
+            "id": f"date-{index}",
+            "field": field,
+            "value": value,
+            "authority": "USER",
+            "evidence": ["invoice"],
+        }
+        for index, value in enumerate(("2026-06-29", "2026-06-30"))
+    ]
+    run = service.start(request)
+    assert run.status == EvaluationStatus.COMPLETED
+    audit = service.get_result(run.id)
+    assert getattr(audit.claim.episode, field.lower()) is None
+    assert audit.claim.reconciled_subtotal.model_dump(mode="json") == money(10_000)
+    assert any(issue.code == "FACT_CONFLICT" for issue in audit.claim.issues)
+    if version == 3:
+        assert audit.claim.reconciled_total.model_dump(mode="json") == money(10_000)
+        assert audit.assessment.reconciled.model_dump(mode="json") == money(10_000)
+    else:
+        assert audit.claim.reconciled_total is audit.assessment.reconciled is None
+    assert audit.assessment.outcome == "UNDETERMINED"
+    assert audit.calculations[0].trace.mathematical_total is None
+    assert any(
+        blocker.issue.code == "FACT_CONFLICT"
+        for blocker in audit.calculations[0].plan.blockers
+    )
+    # A new process/service has no proof cache and must replay the old
+    # snapshot under its original calculator version.
+    monkeypatch.setattr(durable_contracts, "CURRENT_CALCULATOR_VERSION", 3)
+    with create_application(Settings(data_dir=tmp_path / "refinement")) as reopened:
+        assert reopened.services.evaluations.get_result(run.id) == audit
+
+
+def test_snapshot_proof_checks_fresh_payload_even_on_repeated_load(app):
+    from claimiq.evaluation.workflow import RecoveryIssue
+    from claimiq.services.evaluation import _SnapshotProof, _validated_snapshot
+
+    run = app.services.evaluations.start(
+        quick(budgets={"reasoning": 0, "user_input": 0})
+    )
+    proof = _SnapshotProof()
+    with app.database.session() as session:
+        row = session.get(EvaluationSnapshot, run.id)
+        contract = workflow.Workflow.snapshot_contract
+        prior = _validated_snapshot(row, contract, proof)
+        assert _validated_snapshot(row, contract, proof) is prior
+        row.payload = row.payload | {"operation_key": "changed"}
+        with pytest.raises(RecoveryIssue, match="digest"):
+            _validated_snapshot(row, contract, proof)
+        row.payload_sha256 = digest(row.payload)
+        new = _validated_snapshot(row, contract, proof)
+        assert new is not prior and new.operation_key == "changed"
+
+
+def test_projection_cache_is_invalidated_by_frozen_semantics_and_inputs(app):
+    from claimiq.evaluation.reimbursement.facts import reconcile_claim
+
+    run = app.services.evaluations.start(
+        quick(budgets={"reasoning": 0, "user_input": 0})
+    )
+    frozen = app.services.evaluations.get_result(run.id).effective_inputs
+    state = progression.Projection(frozen)
+    original = state.claim()
+    assert state.claim() is original
+    state.calculator_version = 3
+    current = state.claim()
+    assert current is not original
+    assert current == reconcile_claim(frozen, calculator_version=3)
+    state.inputs = frozen.model_copy(update={"declared": current.reconciled_total})
+    # Change the actual frozen input even if the resulting totals are equal.
+    assert state.claim() is not current
+
+
+def test_durable_audit_projection_matches_independent_builder(app):
+    from claimiq.evaluation.reimbursement.result import verify_result
+
+    from test_reimbursement_workflow import accounting_id, scenario_answer
+
+    service = app.services.evaluations
+    run = service.start(quick(lines=20))
+    task = pending(service, run)
+    run = submit(service, run, task, scenario_answer(task))
+    task = pending(service, run)
+    run = submit(
+        service,
+        run,
+        task,
+        assessment(
+            task,
+            accounting_id(service, run),
+            claim_ref="invoice",
+            policy_ref="terms",
+            many=True,
+        ),
+    )
+    audit = service.get_result(run.id)
+    assert audit.assessment.outcome == "CONDITIONAL"
+    scenarios = tuple(row.selection for row in audit.assessment.scenarios)
+    assert (
+        verify_result(
+            audit.effective_inputs,
+            audit.claim,
+            audit.policy,
+            audit.assessment,
+            scenarios=scenarios,
+        )
+        == audit.assessment
+    )
+    for result, artifact in zip(
+        audit.assessment.scenarios, audit.calculations[1:], strict=True
+    ):
+        assert result.plan_digest == artifact.plan.digest
+        assert result.trace_digest == artifact.trace.digest
+        assert result.steps == artifact.trace.steps
+
+
+def test_rehashed_audit_numeric_type_change_is_not_a_proof_hit(app):
+    service = app.services.evaluations
+    run = service.start(quick(budgets={"reasoning": 0, "user_input": 0}))
+    assert service.get_result(run.id)
+    with app.database.transaction() as session:
+        row = session.get(EvaluationRun, run.id)
+        audit = row.result_payload["audit"] | {"schema_version": True}
+        row.result_payload = {"audit": audit, "sha256": digest(audit)}
+    with pytest.raises(DomainError) as error:
+        service.get_result(run.id)
+    assert error.value.code == ErrorCode.EVALUATION_RECOVERY_REQUIRED
+
+
+def test_replay_projection_is_invalidated_by_actual_receipt_change(app, tmp_path):
+    from dataclasses import replace
+
+    service, run, _, _, _ = managed(app, tmp_path)
+    slot = workflow.ReplayProjection()
+    first = replace(service._load(run.id).context, replay_projection=slot)
+    original, _ = workflow._plan(first, 0, first.receipts)
+    assert workflow._plan(first, 0, first.receipts)[0] is original
+    with app.database.transaction() as session:
+        row = session.scalar(
+            select(EvaluationEvidenceBatch).where(
+                EvaluationEvidenceBatch.evaluation_id == run.id
+            )
+        )
+        row.payload = row.payload | {"issue": "FORGED_RECEIPT_NOTE"}
+        row.payload_sha256 = digest(row.payload)
+    revised = replace(service._load(run.id).context, replay_projection=slot)
+    assert workflow._plan(revised, 0, revised.receipts)[0] is not original
+
+
+def test_source_row_retention_is_bounded(monkeypatch):
+    from claimiq.evaluation.reimbursement import assembly
+
+    loads = []
+    rows = {}
+
+    def load(session, model, key):
+        loads.append(key)
+        return key
+
+    monkeypatch.setattr(assembly, "require", load)
+    for key in range(129):
+        assert assembly._source_row(None, object, key, rows) == key
+    assert len(rows) == 128
+    assert assembly._source_row(None, object, 128, rows) == 128
+    assert len(loads) == 129
+    assert assembly._source_row(None, object, 0, rows) == 0
+    assert len(rows) == 128 and len(loads) == 130
+
+
+def test_exact_read_proof_reloads_changed_receipt_bytes(app, tmp_path):
+    from claimiq.evaluation.workflow import RecoveryIssue
+    from claimiq.services.evaluation import _SnapshotProof
+
+    service, run, _, _, _ = managed(app, tmp_path)
+    proof = _SnapshotProof()
+    first = service._load(run.id, proof).context
+    same = service._load(run.id, proof).context
+    assert same.snapshot is first.snapshot
+    assert all(
+        actual is prior
+        for actual, prior in zip(same.receipts, first.receipts, strict=True)
+    )
+    with app.database.transaction() as session:
+        row = session.scalar(
+            select(EvaluationEvidenceBatch).where(
+                EvaluationEvidenceBatch.evaluation_id == run.id
+            )
+        )
+        ident = row.id
+        row.payload = row.payload | {"issue": "FORGED_RECEIPT_NOTE"}
+    with pytest.raises(RecoveryIssue, match="receipt"):
+        service._load(run.id, proof)
+    with app.database.transaction() as session:
+        row = session.get(EvaluationEvidenceBatch, ident)
+        row.payload_sha256 = digest(row.payload)
+    changed = service._load(run.id, proof).context
+    revised = next(row for row in changed.receipts if row.id == ident)
+    assert revised.payload.issue == "FORGED_RECEIPT_NOTE"
+    assert revised is not next(row for row in same.receipts if row.id == ident)
+    with app.database.transaction() as session:
+        row = session.get(EvaluationSnapshot, run.id)
+        row.payload = row.payload | {"operation_key": "corrupt"}
+    with pytest.raises(RecoveryIssue, match="Snapshot"):
+        service._load(run.id, proof)
+
+
+def test_pending_acceptance_reuses_only_the_unconsumed_prefix(app, monkeypatch):
+    from dataclasses import replace
+
+    from claimiq.evaluation.reimbursement.host import CompactResponse
+
+    from test_reimbursement_workflow import scenario_answer
+
+    service = app.services.evaluations
+    run = service.start(quick())
+    task = pending(service, run)
+    slot = workflow.ReplayProjection()
+    before = replace(service._load(run.id).context, replay_projection=slot)
+    prior, planned = workflow._plan(before, 0, before.receipts)
+    assert planned.task_type == "clarify_assessment"
+
+    def interrupted(*_args):
+        raise RuntimeError("Stopped after durable response acceptance.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service, "_drive", interrupted)
+        with pytest.raises(DomainError) as error:
+            service.submit_response(
+                run.id,
+                before.tasks[0].row.id,
+                CompactResponse.model_validate(scenario_answer(task, compact=True)),
+            )
+        assert error.value.code == ErrorCode.EVALUATION_EXECUTION_ERROR
+    after = replace(service._load(run.id).context, replay_projection=slot)
+    assert after.tasks[0].submission is not None
+    assert workflow._plan(after, 0, after.receipts)[0] is prior
+    applied, next_task = workflow._plan(after, 1, after.receipts)
+    assert applied is not prior
+    assert next_task.task_type == "assess_policy"
+    assert applied.inputs.assumptions
+    assert service.resume(run.id).status == EvaluationStatus.AWAITING_REASONING

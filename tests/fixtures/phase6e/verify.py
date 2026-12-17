@@ -437,6 +437,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--check-regressions", action="store_true")
+    parser.add_argument(
+        "--require-all",
+        action="store_true",
+        help="Fail for any controlled case mismatch, including earlier known gaps.",
+    )
     args = parser.parse_args()
     if args.check_regressions and args.only:
         parser.error("--check-regressions requires the full reference set.")
@@ -535,10 +540,21 @@ def main():
             (HERE / "observed" / "refined-controlled.json").read_text(encoding="utf-8")
         )
         report["regression_failures"] = regression_failures(report, baseline)
+    if args.require_all:
+        report["acceptance_failures"] = [
+            f"{row['id']}: {', '.join(row['failures'])}"
+            for row in report["cases"]
+            if row["failures"]
+        ]
+        if not report["domain_unchanged"]:
+            report["acceptance_failures"].append("Domain state changed.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    if report.get("regression_failures"):
-        raise SystemExit("\n".join(report["regression_failures"]))
+    failures = report.get("regression_failures", []) + report.get(
+        "acceptance_failures", []
+    )
+    if failures:
+        raise SystemExit("\n".join(failures))
 
 
 if __name__ == "__main__":

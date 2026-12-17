@@ -63,10 +63,9 @@ def run(log):
     Tool.call = tool_call
     for name in (
         "compile_plan",
-        "calculate",
-        "verify_trace",
-        "build_result",
-        "verify_result",
+        "_execute_validated",
+        "_verify_validated_trace",
+        "_project_result",
     ):
         setattr(progression, name, watch(name, getattr(progression, name)))
     progression.final_audit = watch("final_audit", progression.final_audit)
@@ -108,16 +107,16 @@ def run(log):
         return hit
 
     artifacts.ResultProofs.matches = record_cache
-    original_size = progression.size
+    original_bytes = progression.artifact_bytes
 
-    def measured_size(value):
-        count = original_size(value)
+    def measured_bytes(value):
+        encoded = original_bytes(value)
         events = ACTIVE.get()
         if events is not None and isinstance(value, dict) and "calculations" in value:
-            events.setdefault("audit_candidate_bytes", []).append(count)
-        return count
+            events.setdefault("audit_candidate_bytes", []).append(len(encoded))
+        return encoded
 
-    progression.size = measured_size
+    progression.artifact_bytes = measured_bytes
     atexit.register(
         lambda: Path(log).write_text(json.dumps(OBSERVED) + "\n", encoding="utf-8")
     )

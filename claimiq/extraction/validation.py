@@ -201,6 +201,12 @@ def matching_number(
     registered_codes: set[str],
 ) -> bool:
     for token in _NUMBER.finditer(text):
+        # Only tokens entirely contained in an occurrence of the exact
+        # quote are candidates. Test that first; parsing unrelated numeric
+        # tokens and testing their currencies cannot make them evidence.
+        first = max(0, token.end() - len(quote))
+        if text.find(quote, first, token.start() + len(quote)) < 0:
+            continue
         accounting, signed, plain = token.groups()
         # A detached sign or accounting marker (e.g. "- INR 100") must not
         # make the unsigned suffix usable as evidence.
@@ -229,7 +235,6 @@ def matching_number(
                 continue
         else:
             match = value == expected
-        first = max(0, token.end() - len(quote))
-        if match and text.find(quote, first, token.start() + len(quote)) >= 0:
+        if match:
             return True
     return False

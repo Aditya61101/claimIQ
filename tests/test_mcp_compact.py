@@ -430,7 +430,7 @@ def test_preflight_does_not_drive_already_accepted_response(tmp_path, monkeypatc
         tid = UUID(task["request"]["task_id"])
         answer = CompactResponse.model_validate(compact(scenario_answer(task)))
 
-        def interrupted(_evaluation_id):
+        def interrupted(_evaluation_id, *_operation_proofs):
             raise RuntimeError("Synthetic interruption after acceptance.")
 
         with monkeypatch.context() as fault:

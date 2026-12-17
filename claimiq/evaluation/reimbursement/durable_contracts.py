@@ -1,13 +1,12 @@
 """Versioned reimbursement orchestration and stored artifact contracts."""
 
-import json
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, StringConstraints, model_validator
 
 from claimiq.domain.scalars import SchemaVersionOne
-from claimiq.evaluation.contracts import Contract, Digest
+from claimiq.evaluation.contracts import Contract, Digest, artifact_bytes
 from claimiq.evaluation.types import TaskKind
 from claimiq.policy_intelligence.context_contracts import (
     ChunkRead,
@@ -36,7 +35,7 @@ from .values import Key
 
 WORKFLOW = "hospitalization_reimbursement"
 WORKFLOW_NAME = f"{WORKFLOW}@1"
-CURRENT_CALCULATOR_VERSION = 2
+CURRENT_CALCULATOR_VERSION = 3
 SNAPSHOT_LIMIT = 2 * 1024 * 1024
 RECEIPT_LIMIT = 128 * 1024
 RUN_RECEIPT_LIMIT = 2 * 1024 * 1024
@@ -47,15 +46,7 @@ MAX_TASKS = 5
 
 
 def size(value) -> int:
-    return len(
-        json.dumps(
-            value,
-            ensure_ascii=False,
-            allow_nan=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode("utf-8")
-    )
+    return len(artifact_bytes(value))
 
 
 class Budgets(Contract):
@@ -84,7 +75,7 @@ class Snapshot(Contract):
     schema_version: SchemaVersionOne = 1
     workflow: Literal["hospitalization_reimbursement@1"] = WORKFLOW_NAME
     # Preserve the v1 default for existing callers and serialized snapshots.
-    calculator_version: Annotated[int, Field(strict=True, ge=1, le=2)] = 1
+    calculator_version: Annotated[int, Field(strict=True, ge=1, le=3)] = 1
     result_version: SchemaVersionOne = 1
     inputs: ReimbursementInputsV1
     operation_key: str | None = None

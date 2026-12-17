@@ -1,0 +1,3443 @@
+{
+  "capacity": [
+    {
+      "assessment_tool_ms": 2536.44,
+      "audit_bytes": 3912475,
+      "budget_diagnostic": null,
+      "detail_page_items": [],
+      "expenses": 325,
+      "receipt_bytes": [
+        9709,
+        5710,
+        32571,
+        32504,
+        32564,
+        32543,
+        32524,
+        8688
+      ],
+      "snapshot_bytes": 871134,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            782.03,
+            1390,
+            3026
+          ]
+        ],
+        "get_pending_task": [
+          [
+            95.45,
+            20166,
+            41714
+          ],
+          [
+            104.6,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            692.81,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            861.55,
+            506,
+            1176
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2377.78,
+      "budget_diagnostic": {
+        "artifact": "final_audit",
+        "limit_bytes": 4194304
+      },
+      "detail_page_items": [],
+      "expenses": 350,
+      "receipt_bytes": [
+        9709,
+        5710,
+        32552,
+        32496,
+        32573,
+        32490,
+        32586,
+        21401
+      ],
+      "snapshot_bytes": 935633,
+      "status": "FAILED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            4.01,
+            590,
+            1356
+          ]
+        ],
+        "get_pending_task": [
+          [
+            103.36,
+            20167,
+            41716
+          ],
+          [
+            119.67,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            785.95,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            1364.79,
+            576,
+            1326
+          ]
+        ]
+      }
+    },
+    {
+      "assembly_validation": [
+        {
+          "loc": [],
+          "msg": "Frozen assessment inputs exceed 2 MiB.",
+          "type": "evaluation_snapshot_budget"
+        }
+      ],
+      "expenses": 800,
+      "fixture_or_execution_error": "('start_evaluation', {'error': {'code': 'evaluation_snapshot_budget', 'message': 'The frozen snapshot exceeds its budget.', 'budget_diagnostic': {'artifact': 'initial_snapshot', 'limit_bytes': 2097152}, 'action': 'Start with a smaller frozen input scope.'}})"
+    },
+    {
+      "assembly_validation": [
+        {
+          "loc": [],
+          "msg": "Frozen assessment inputs exceed 2 MiB.",
+          "type": "evaluation_snapshot_budget"
+        }
+      ],
+      "expenses": 1000,
+      "fixture_or_execution_error": "('start_evaluation', {'error': {'code': 'evaluation_snapshot_budget', 'message': 'The frozen snapshot exceeds its budget.', 'budget_diagnostic': {'artifact': 'initial_snapshot', 'limit_bytes': 2097152}, 'action': 'Start with a smaller frozen input scope.'}})"
+    }
+  ],
+  "cold": [
+    {
+      "assessment_tool_ms": 2469.2,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "launch_ms": 2014.33,
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            750.92,
+            1389,
+            3024
+          ],
+          [
+            164.95,
+            1389,
+            3024
+          ],
+          [
+            171.7,
+            31368,
+            66566
+          ],
+          [
+            368.42,
+            31355,
+            66540
+          ]
+        ],
+        "get_pending_task": [
+          [
+            89.49,
+            20170,
+            41725
+          ],
+          [
+            95.93,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            736.59,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            796.27,
+            506,
+            1176
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2503.68,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "launch_ms": 1786.79,
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            783.73,
+            1389,
+            3024
+          ],
+          [
+            192.41,
+            1389,
+            3024
+          ],
+          [
+            205.21,
+            31368,
+            66566
+          ],
+          [
+            173.58,
+            31355,
+            66540
+          ]
+        ],
+        "get_pending_task": [
+          [
+            95.41,
+            20170,
+            41725
+          ],
+          [
+            149.83,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            640.69,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            834.02,
+            506,
+            1176
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2358.84,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "launch_ms": 1635.0,
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            804.91,
+            1389,
+            3024
+          ],
+          [
+            169.92,
+            1389,
+            3024
+          ],
+          [
+            177.03,
+            31368,
+            66566
+          ],
+          [
+            168.61,
+            31355,
+            66540
+          ]
+        ],
+        "get_pending_task": [
+          [
+            88.18,
+            20170,
+            41725
+          ],
+          [
+            94.86,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            620.61,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            750.28,
+            506,
+            1176
+          ]
+        ]
+      }
+    }
+  ],
+  "discovery": {
+    "structured_bytes": 129534,
+    "tools": 48,
+    "wire_bytes": 129568
+  },
+  "documents": 4,
+  "domain_unchanged": true,
+  "indexed_chunks": 1600,
+  "proof_limits": {
+    "binary_payload_bytes": 768,
+    "max_entries": 16
+  },
+  "runtime": "3.13.5",
+  "scopes": 2,
+  "sqlite": "3.46.1",
+  "summary": {
+    "cold": {
+      "assessment_tool_ms": {
+        "max": 2503.68,
+        "median": 2469.2,
+        "p95": 2503.68,
+        "samples": 3
+      },
+      "get_evaluation_result.allocations.artifact_digest.ms": {
+        "max": 47.68,
+        "median": 42.36,
+        "p95": 47.68,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.journal_load_and_validation.ms": {
+        "max": 44.76,
+        "median": 43.53,
+        "p95": 44.76,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.ms": {
+        "max": 368.42,
+        "median": 175.31,
+        "p95": 368.42,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.proof_hit.ms": {
+        "max": 368.42,
+        "median": 175.31,
+        "p95": 368.42,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.server_ms": {
+        "max": 201.53,
+        "median": 171.9,
+        "p95": 201.53,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.stored_audit_verification.ms": {
+        "max": 92.73,
+        "median": 77.72,
+        "p95": 92.73,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.structured_bytes": {
+        "max": 31368,
+        "median": 31361.5,
+        "p95": 31368,
+        "samples": 6
+      },
+      "get_evaluation_result.allocations.wire_bytes": {
+        "max": 66566,
+        "median": 66553.0,
+        "p95": 66566,
+        "samples": 6
+      },
+      "get_evaluation_result.default._execute_validated.ms": {
+        "max": 37.95,
+        "median": 33.86,
+        "p95": 37.95,
+        "samples": 3
+      },
+      "get_evaluation_result.default._project_result.ms": {
+        "max": 9.21,
+        "median": 8.95,
+        "p95": 9.21,
+        "samples": 3
+      },
+      "get_evaluation_result.default._verify_validated_trace.ms": {
+        "max": 65.59,
+        "median": 64.66,
+        "p95": 65.59,
+        "samples": 3
+      },
+      "get_evaluation_result.default.artifact_digest.ms": {
+        "max": 57.75,
+        "median": 41.66,
+        "p95": 57.75,
+        "samples": 6
+      },
+      "get_evaluation_result.default.compile_plan.ms": {
+        "max": 45.8,
+        "median": 42.74,
+        "p95": 45.8,
+        "samples": 3
+      },
+      "get_evaluation_result.default.final_audit.ms": {
+        "max": 536.22,
+        "median": 522.48,
+        "p95": 536.22,
+        "samples": 3
+      },
+      "get_evaluation_result.default.journal_load_and_validation.ms": {
+        "max": 63.03,
+        "median": 45.26,
+        "p95": 63.03,
+        "samples": 6
+      },
+      "get_evaluation_result.default.stored_audit_verification.ms": {
+        "max": 677.67,
+        "median": 364.34,
+        "p95": 677.67,
+        "samples": 6
+      },
+      "get_evaluation_result.ms": {
+        "max": 804.91,
+        "median": 471.66,
+        "p95": 804.91,
+        "samples": 6
+      },
+      "get_evaluation_result.proof_hit.ms": {
+        "max": 192.41,
+        "median": 169.92,
+        "p95": 192.41,
+        "samples": 3
+      },
+      "get_evaluation_result.proof_miss.ms": {
+        "max": 804.91,
+        "median": 783.73,
+        "p95": 804.91,
+        "samples": 3
+      },
+      "get_evaluation_result.server_ms": {
+        "max": 803.24,
+        "median": 464.86,
+        "p95": 803.24,
+        "samples": 6
+      },
+      "get_evaluation_result.structured_bytes": {
+        "max": 1389,
+        "median": 1389.0,
+        "p95": 1389,
+        "samples": 6
+      },
+      "get_evaluation_result.wire_bytes": {
+        "max": 3024,
+        "median": 3024.0,
+        "p95": 3024,
+        "samples": 6
+      },
+      "get_pending_task.accounting.artifact_digest.ms": {
+        "max": 31.51,
+        "median": 11.14,
+        "p95": 31.51,
+        "samples": 3
+      },
+      "get_pending_task.accounting.journal_load_and_validation.ms": {
+        "max": 88.97,
+        "median": 40.38,
+        "p95": 88.97,
+        "samples": 3
+      },
+      "get_pending_task.accounting.ms": {
+        "max": 149.83,
+        "median": 95.93,
+        "p95": 149.83,
+        "samples": 3
+      },
+      "get_pending_task.accounting.server_ms": {
+        "max": 148.08,
+        "median": 94.41,
+        "p95": 148.08,
+        "samples": 3
+      },
+      "get_pending_task.accounting.structured_bytes": {
+        "max": 1602,
+        "median": 1602,
+        "p95": 1602,
+        "samples": 3
+      },
+      "get_pending_task.accounting.wire_bytes": {
+        "max": 3474,
+        "median": 3474,
+        "p95": 3474,
+        "samples": 3
+      },
+      "get_pending_task.default.artifact_digest.ms": {
+        "max": 11.2,
+        "median": 10.95,
+        "p95": 11.2,
+        "samples": 3
+      },
+      "get_pending_task.default.journal_load_and_validation.ms": {
+        "max": 42.88,
+        "median": 40.29,
+        "p95": 42.88,
+        "samples": 3
+      },
+      "get_pending_task.ms": {
+        "max": 95.41,
+        "median": 89.49,
+        "p95": 95.41,
+        "samples": 3
+      },
+      "get_pending_task.server_ms": {
+        "max": 93.31,
+        "median": 86.84,
+        "p95": 93.31,
+        "samples": 3
+      },
+      "get_pending_task.structured_bytes": {
+        "max": 20170,
+        "median": 20170,
+        "p95": 20170,
+        "samples": 3
+      },
+      "get_pending_task.wire_bytes": {
+        "max": 41725,
+        "median": 41725,
+        "p95": 41725,
+        "samples": 3
+      },
+      "proof_memory_bytes": {
+        "max": 498,
+        "median": 498.0,
+        "p95": 498,
+        "samples": 12
+      },
+      "start_evaluation.default.artifact_digest.ms": {
+        "max": 13.75,
+        "median": 13.71,
+        "p95": 13.75,
+        "samples": 3
+      },
+      "start_evaluation.default.checkpoint_bootstrap.ms": {
+        "max": 0.7,
+        "median": 0.54,
+        "p95": 0.7,
+        "samples": 3
+      },
+      "start_evaluation.default.checkpoint_initialization.ms": {
+        "max": 2.01,
+        "median": 1.43,
+        "p95": 2.01,
+        "samples": 3
+      },
+      "start_evaluation.default.claim_sources_document_facts.ms": {
+        "max": 19.46,
+        "median": 18.26,
+        "p95": 19.46,
+        "samples": 3
+      },
+      "start_evaluation.default.claim_sources_read_documents.ms": {
+        "max": 52.39,
+        "median": 50.1,
+        "p95": 52.39,
+        "samples": 3
+      },
+      "start_evaluation.default.claim_sources_registered.ms": {
+        "max": 0.27,
+        "median": 0.27,
+        "p95": 0.27,
+        "samples": 3
+      },
+      "start_evaluation.default.frozen_input_assembly.ms": {
+        "max": 109.78,
+        "median": 104.03,
+        "p95": 109.78,
+        "samples": 3
+      },
+      "start_evaluation.default.frozen_policy_and_ledger.ms": {
+        "max": 20.88,
+        "median": 18.64,
+        "p95": 20.88,
+        "samples": 3
+      },
+      "start_evaluation.default.graph_prepare.ms": {
+        "max": 49.29,
+        "median": 43.55,
+        "p95": 49.29,
+        "samples": 3
+      },
+      "start_evaluation.default.journal_load_and_validation.ms": {
+        "max": 331.21,
+        "median": 247.18,
+        "p95": 331.21,
+        "samples": 3
+      },
+      "start_evaluation.default.prepare_evidence.ms": {
+        "max": 132.4,
+        "median": 129.7,
+        "p95": 132.4,
+        "samples": 3
+      },
+      "start_evaluation.default.retrieval_and_slice_admission.ms": {
+        "max": 40.32,
+        "median": 40.31,
+        "p95": 40.32,
+        "samples": 3
+      },
+      "start_evaluation.default.snapshot_serialization.ms": {
+        "max": 9.11,
+        "median": 8.17,
+        "p95": 9.11,
+        "samples": 3
+      },
+      "start_evaluation.default.task_or_result_projection.ms": {
+        "max": 4.24,
+        "median": 3.85,
+        "p95": 4.24,
+        "samples": 3
+      },
+      "start_evaluation.ms": {
+        "max": 736.59,
+        "median": 640.69,
+        "p95": 736.59,
+        "samples": 3
+      },
+      "start_evaluation.server_ms": {
+        "max": 734.73,
+        "median": 638.8,
+        "p95": 734.73,
+        "samples": 3
+      },
+      "start_evaluation.structured_bytes": {
+        "max": 485,
+        "median": 485,
+        "p95": 485,
+        "samples": 3
+      },
+      "start_evaluation.wire_bytes": {
+        "max": 1132,
+        "median": 1132,
+        "p95": 1132,
+        "samples": 3
+      },
+      "submit_task_response.default._execute_validated.ms": {
+        "max": 29.02,
+        "median": 26.89,
+        "p95": 29.02,
+        "samples": 3
+      },
+      "submit_task_response.default._project_result.ms": {
+        "max": 10.04,
+        "median": 9.68,
+        "p95": 10.04,
+        "samples": 3
+      },
+      "submit_task_response.default._verify_validated_trace.ms": {
+        "max": 57.06,
+        "median": 51.47,
+        "p95": 57.06,
+        "samples": 3
+      },
+      "submit_task_response.default.artifact_digest.ms": {
+        "max": 12.27,
+        "median": 12.05,
+        "p95": 12.27,
+        "samples": 3
+      },
+      "submit_task_response.default.checkpoint_initialization.ms": {
+        "max": 2.54,
+        "median": 2.43,
+        "p95": 2.54,
+        "samples": 3
+      },
+      "submit_task_response.default.compile_plan.ms": {
+        "max": 46.54,
+        "median": 45.29,
+        "p95": 46.54,
+        "samples": 3
+      },
+      "submit_task_response.default.final_audit.ms": {
+        "max": 510.66,
+        "median": 494.59,
+        "p95": 510.66,
+        "samples": 3
+      },
+      "submit_task_response.default.graph_prepare.ms": {
+        "max": 510.88,
+        "median": 494.79,
+        "p95": 510.88,
+        "samples": 3
+      },
+      "submit_task_response.default.journal_load_and_validation.ms": {
+        "max": 50.42,
+        "median": 49.42,
+        "p95": 50.42,
+        "samples": 3
+      },
+      "submit_task_response.default.prepare_evidence.ms": {
+        "max": 86.94,
+        "median": 84.53,
+        "p95": 86.94,
+        "samples": 3
+      },
+      "submit_task_response.default.task_or_result_projection.ms": {
+        "max": 69.37,
+        "median": 43.0,
+        "p95": 69.37,
+        "samples": 3
+      },
+      "submit_task_response.ms": {
+        "max": 834.02,
+        "median": 796.27,
+        "p95": 834.02,
+        "samples": 3
+      },
+      "submit_task_response.server_ms": {
+        "max": 832.08,
+        "median": 794.47,
+        "p95": 832.08,
+        "samples": 3
+      },
+      "submit_task_response.structured_bytes": {
+        "max": 506,
+        "median": 506,
+        "p95": 506,
+        "samples": 3
+      },
+      "submit_task_response.wire_bytes": {
+        "max": 1176,
+        "median": 1176,
+        "p95": 1176,
+        "samples": 3
+      }
+    },
+    "warm": {
+      "assessment_tool_ms": {
+        "max": 2805.16,
+        "median": 2278.45,
+        "p95": 2582.15,
+        "samples": 30
+      },
+      "get_evaluation_result.allocations.artifact_digest.ms": {
+        "max": 50.9,
+        "median": 48.21,
+        "p95": 50.61,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.journal_load_and_validation.ms": {
+        "max": 325.32,
+        "median": 48.28,
+        "p95": 289.66,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.ms": {
+        "max": 480.07,
+        "median": 212.12,
+        "p95": 470.99,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.proof_hit.ms": {
+        "max": 480.07,
+        "median": 212.12,
+        "p95": 470.99,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.server_ms": {
+        "max": 477.33,
+        "median": 208.83,
+        "p95": 467.69,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.stored_audit_verification.ms": {
+        "max": 364.95,
+        "median": 99.28,
+        "p95": 334.99,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.structured_bytes": {
+        "max": 31368,
+        "median": 31361.5,
+        "p95": 31368,
+        "samples": 60
+      },
+      "get_evaluation_result.allocations.wire_bytes": {
+        "max": 66568,
+        "median": 66554.0,
+        "p95": 66568,
+        "samples": 60
+      },
+      "get_evaluation_result.default._execute_validated.ms": {
+        "max": 319.68,
+        "median": 27.89,
+        "p95": 315.86,
+        "samples": 30
+      },
+      "get_evaluation_result.default._project_result.ms": {
+        "max": 248.71,
+        "median": 10.33,
+        "p95": 27.6,
+        "samples": 30
+      },
+      "get_evaluation_result.default._verify_validated_trace.ms": {
+        "max": 387.43,
+        "median": 50.47,
+        "p95": 345.36,
+        "samples": 30
+      },
+      "get_evaluation_result.default.artifact_digest.ms": {
+        "max": 63.5,
+        "median": 46.73,
+        "p95": 50.99,
+        "samples": 60
+      },
+      "get_evaluation_result.default.compile_plan.ms": {
+        "max": 341.67,
+        "median": 45.19,
+        "p95": 290.74,
+        "samples": 30
+      },
+      "get_evaluation_result.default.final_audit.ms": {
+        "max": 625.51,
+        "median": 308.44,
+        "p95": 585.88,
+        "samples": 30
+      },
+      "get_evaluation_result.default.journal_load_and_validation.ms": {
+        "max": 332.89,
+        "median": 48.12,
+        "p95": 312.12,
+        "samples": 60
+      },
+      "get_evaluation_result.default.stored_audit_verification.ms": {
+        "max": 770.89,
+        "median": 357.1,
+        "p95": 714.2,
+        "samples": 60
+      },
+      "get_evaluation_result.ms": {
+        "max": 880.71,
+        "median": 460.4,
+        "p95": 844.56,
+        "samples": 60
+      },
+      "get_evaluation_result.proof_hit.ms": {
+        "max": 553.28,
+        "median": 218.37,
+        "p95": 538.35,
+        "samples": 30
+      },
+      "get_evaluation_result.proof_miss.ms": {
+        "max": 880.71,
+        "median": 770.92,
+        "p95": 871.37,
+        "samples": 30
+      },
+      "get_evaluation_result.server_ms": {
+        "max": 878.52,
+        "median": 458.67,
+        "p95": 842.86,
+        "samples": 60
+      },
+      "get_evaluation_result.structured_bytes": {
+        "max": 1389,
+        "median": 1389.0,
+        "p95": 1389,
+        "samples": 60
+      },
+      "get_evaluation_result.wire_bytes": {
+        "max": 3026,
+        "median": 3026.0,
+        "p95": 3026,
+        "samples": 60
+      },
+      "get_pending_task.accounting.artifact_digest.ms": {
+        "max": 14.49,
+        "median": 11.55,
+        "p95": 13.68,
+        "samples": 30
+      },
+      "get_pending_task.accounting.journal_load_and_validation.ms": {
+        "max": 308.01,
+        "median": 46.98,
+        "p95": 292.92,
+        "samples": 30
+      },
+      "get_pending_task.accounting.ms": {
+        "max": 392.28,
+        "median": 112.8,
+        "p95": 366.28,
+        "samples": 30
+      },
+      "get_pending_task.accounting.server_ms": {
+        "max": 389.89,
+        "median": 109.97,
+        "p95": 364.46,
+        "samples": 30
+      },
+      "get_pending_task.accounting.structured_bytes": {
+        "max": 1602,
+        "median": 1602.0,
+        "p95": 1602,
+        "samples": 30
+      },
+      "get_pending_task.accounting.wire_bytes": {
+        "max": 3476,
+        "median": 3476.0,
+        "p95": 3476,
+        "samples": 30
+      },
+      "get_pending_task.default.artifact_digest.ms": {
+        "max": 15.11,
+        "median": 11.54,
+        "p95": 13.3,
+        "samples": 30
+      },
+      "get_pending_task.default.journal_load_and_validation.ms": {
+        "max": 312.89,
+        "median": 45.74,
+        "p95": 297.95,
+        "samples": 30
+      },
+      "get_pending_task.ms": {
+        "max": 368.74,
+        "median": 99.58,
+        "p95": 359.71,
+        "samples": 30
+      },
+      "get_pending_task.server_ms": {
+        "max": 366.33,
+        "median": 97.38,
+        "p95": 357.87,
+        "samples": 30
+      },
+      "get_pending_task.structured_bytes": {
+        "max": 20170,
+        "median": 20170.0,
+        "p95": 20170,
+        "samples": 30
+      },
+      "get_pending_task.wire_bytes": {
+        "max": 41727,
+        "median": 41727.0,
+        "p95": 41727,
+        "samples": 30
+      },
+      "proof_memory_bytes": {
+        "max": 4080,
+        "median": 3142.0,
+        "p95": 4080,
+        "samples": 120
+      },
+      "start_evaluation.default.artifact_digest.ms": {
+        "max": 30.62,
+        "median": 13.96,
+        "p95": 18.42,
+        "samples": 30
+      },
+      "start_evaluation.default.checkpoint_bootstrap.ms": {
+        "max": 0.67,
+        "median": 0.44,
+        "p95": 0.66,
+        "samples": 30
+      },
+      "start_evaluation.default.checkpoint_initialization.ms": {
+        "max": 1.45,
+        "median": 1.2,
+        "p95": 1.43,
+        "samples": 30
+      },
+      "start_evaluation.default.claim_sources_document_facts.ms": {
+        "max": 264.38,
+        "median": 17.56,
+        "p95": 106.35,
+        "samples": 30
+      },
+      "start_evaluation.default.claim_sources_read_documents.ms": {
+        "max": 264.0,
+        "median": 43.21,
+        "p95": 55.75,
+        "samples": 30
+      },
+      "start_evaluation.default.claim_sources_registered.ms": {
+        "max": 0.26,
+        "median": 0.14,
+        "p95": 0.24,
+        "samples": 30
+      },
+      "start_evaluation.default.frozen_input_assembly.ms": {
+        "max": 332.96,
+        "median": 81.06,
+        "p95": 305.22,
+        "samples": 30
+      },
+      "start_evaluation.default.frozen_policy_and_ledger.ms": {
+        "max": 21.79,
+        "median": 5.54,
+        "p95": 6.57,
+        "samples": 30
+      },
+      "start_evaluation.default.graph_prepare.ms": {
+        "max": 297.61,
+        "median": 47.53,
+        "p95": 259.49,
+        "samples": 30
+      },
+      "start_evaluation.default.journal_load_and_validation.ms": {
+        "max": 287.44,
+        "median": 49.64,
+        "p95": 286.19,
+        "samples": 30
+      },
+      "start_evaluation.default.prepare_evidence.ms": {
+        "max": 423.32,
+        "median": 135.91,
+        "p95": 322.01,
+        "samples": 30
+      },
+      "start_evaluation.default.retrieval_and_slice_admission.ms": {
+        "max": 57.09,
+        "median": 36.99,
+        "p95": 50.2,
+        "samples": 30
+      },
+      "start_evaluation.default.snapshot_serialization.ms": {
+        "max": 10.12,
+        "median": 8.36,
+        "p95": 9.52,
+        "samples": 30
+      },
+      "start_evaluation.default.task_or_result_projection.ms": {
+        "max": 4.23,
+        "median": 2.08,
+        "p95": 3.04,
+        "samples": 30
+      },
+      "start_evaluation.ms": {
+        "max": 867.3,
+        "median": 422.12,
+        "p95": 714.0,
+        "samples": 30
+      },
+      "start_evaluation.server_ms": {
+        "max": 865.08,
+        "median": 419.92,
+        "p95": 711.58,
+        "samples": 30
+      },
+      "start_evaluation.structured_bytes": {
+        "max": 485,
+        "median": 485.0,
+        "p95": 485,
+        "samples": 30
+      },
+      "start_evaluation.wire_bytes": {
+        "max": 1134,
+        "median": 1134.0,
+        "p95": 1134,
+        "samples": 30
+      },
+      "submit_task_response.default._execute_validated.ms": {
+        "max": 297.76,
+        "median": 27.99,
+        "p95": 252.25,
+        "samples": 30
+      },
+      "submit_task_response.default._project_result.ms": {
+        "max": 15.59,
+        "median": 10.95,
+        "p95": 15.08,
+        "samples": 30
+      },
+      "submit_task_response.default._verify_validated_trace.ms": {
+        "max": 345.88,
+        "median": 55.24,
+        "p95": 341.07,
+        "samples": 30
+      },
+      "submit_task_response.default.artifact_digest.ms": {
+        "max": 15.68,
+        "median": 12.27,
+        "p95": 14.73,
+        "samples": 30
+      },
+      "submit_task_response.default.checkpoint_initialization.ms": {
+        "max": 3.05,
+        "median": 2.42,
+        "p95": 3.05,
+        "samples": 30
+      },
+      "submit_task_response.default.compile_plan.ms": {
+        "max": 299.15,
+        "median": 46.55,
+        "p95": 69.57,
+        "samples": 30
+      },
+      "submit_task_response.default.final_audit.ms": {
+        "max": 605.92,
+        "median": 326.96,
+        "p95": 589.76,
+        "samples": 30
+      },
+      "submit_task_response.default.graph_prepare.ms": {
+        "max": 606.12,
+        "median": 327.14,
+        "p95": 589.94,
+        "samples": 30
+      },
+      "submit_task_response.default.journal_load_and_validation.ms": {
+        "max": 321.83,
+        "median": 51.85,
+        "p95": 309.11,
+        "samples": 30
+      },
+      "submit_task_response.default.prepare_evidence.ms": {
+        "max": 357.99,
+        "median": 96.91,
+        "p95": 347.5,
+        "samples": 30
+      },
+      "submit_task_response.default.task_or_result_projection.ms": {
+        "max": 73.79,
+        "median": 51.08,
+        "p95": 72.93,
+        "samples": 30
+      },
+      "submit_task_response.ms": {
+        "max": 958.28,
+        "median": 869.1,
+        "p95": 918.17,
+        "samples": 30
+      },
+      "submit_task_response.server_ms": {
+        "max": 954.5,
+        "median": 867.32,
+        "p95": 916.13,
+        "samples": 30
+      },
+      "submit_task_response.structured_bytes": {
+        "max": 506,
+        "median": 506.0,
+        "p95": 506,
+        "samples": 30
+      },
+      "submit_task_response.wire_bytes": {
+        "max": 1178,
+        "median": 1178.0,
+        "p95": 1178,
+        "samples": 30
+      }
+    }
+  },
+  "warm": [
+    {
+      "assessment_tool_ms": 2805.16,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            852.41,
+            1389,
+            3024
+          ],
+          [
+            183.04,
+            1389,
+            3024
+          ],
+          [
+            177.94,
+            31368,
+            66566
+          ],
+          [
+            176.79,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            94.04,
+            20170,
+            41725
+          ],
+          [
+            117.09,
+            1602,
+            3474
+          ]
+        ],
+        "start_evaluation": [
+          [
+            867.3,
+            485,
+            1132
+          ]
+        ],
+        "submit_task_response": [
+          [
+            874.32,
+            506,
+            1176
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2085.35,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            436.82,
+            1389,
+            3025
+          ],
+          [
+            375.1,
+            1389,
+            3025
+          ],
+          [
+            174.58,
+            31368,
+            66567
+          ],
+          [
+            168.44,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            92.13,
+            20170,
+            41726
+          ],
+          [
+            97.82,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            547.61,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            910.97,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2023.47,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            436.46,
+            1389,
+            3025
+          ],
+          [
+            401.08,
+            1389,
+            3025
+          ],
+          [
+            183.61,
+            31368,
+            66567
+          ],
+          [
+            180.83,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            96.04,
+            20170,
+            41726
+          ],
+          [
+            103.64,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            594.44,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            792.89,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2036.6,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            438.06,
+            1389,
+            3025
+          ],
+          [
+            399.23,
+            1389,
+            3025
+          ],
+          [
+            181.28,
+            31368,
+            66567
+          ],
+          [
+            178.36,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            307.92,
+            20170,
+            41726
+          ],
+          [
+            102.21,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            361.7,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            826.71,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2113.46,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            454.53,
+            1389,
+            3025
+          ],
+          [
+            186.54,
+            1389,
+            3025
+          ],
+          [
+            437.72,
+            31368,
+            66567
+          ],
+          [
+            186.13,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            311.28,
+            20170,
+            41726
+          ],
+          [
+            103.77,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            378.32,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            865.56,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2293.07,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            783.8,
+            1389,
+            3025
+          ],
+          [
+            196.43,
+            1389,
+            3025
+          ],
+          [
+            441.03,
+            31368,
+            66567
+          ],
+          [
+            188.45,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            101.35,
+            20170,
+            41726
+          ],
+          [
+            357.54,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            390.69,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            659.69,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2388.04,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            797.28,
+            1389,
+            3025
+          ],
+          [
+            219.91,
+            1389,
+            3025
+          ],
+          [
+            228.52,
+            31368,
+            66567
+          ],
+          [
+            445.64,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            96.69,
+            20170,
+            41726
+          ],
+          [
+            392.28,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            367.91,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            733.88,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2275.59,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            722.01,
+            1389,
+            3025
+          ],
+          [
+            195.92,
+            1389,
+            3025
+          ],
+          [
+            206.8,
+            31368,
+            66567
+          ],
+          [
+            416.13,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            105.66,
+            20170,
+            41726
+          ],
+          [
+            113.91,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            435.58,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            898.43,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2076.6,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            723.71,
+            1389,
+            3025
+          ],
+          [
+            201.48,
+            1389,
+            3025
+          ],
+          [
+            223.3,
+            31368,
+            66567
+          ],
+          [
+            441.87,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            92.8,
+            20170,
+            41726
+          ],
+          [
+            98.94,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            365.28,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            795.87,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2136.34,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798130,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            730.96,
+            1389,
+            3025
+          ],
+          [
+            199.7,
+            1389,
+            3025
+          ],
+          [
+            201.79,
+            31368,
+            66567
+          ],
+          [
+            210.03,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            99.61,
+            20170,
+            41726
+          ],
+          [
+            105.79,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            383.14,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            816.84,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2533.57,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            771.03,
+            1389,
+            3025
+          ],
+          [
+            218.24,
+            1389,
+            3025
+          ],
+          [
+            196.56,
+            31368,
+            66567
+          ],
+          [
+            210.19,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            99.14,
+            20170,
+            41726
+          ],
+          [
+            129.11,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            648.31,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            885.98,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2474.02,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            726.27,
+            1389,
+            3025
+          ],
+          [
+            197.03,
+            1389,
+            3025
+          ],
+          [
+            194.77,
+            31368,
+            66567
+          ],
+          [
+            200.9,
+            31355,
+            66541
+          ]
+        ],
+        "get_pending_task": [
+          [
+            133.02,
+            20170,
+            41726
+          ],
+          [
+            127.94,
+            1602,
+            3475
+          ]
+        ],
+        "start_evaluation": [
+          [
+            627.97,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            858.82,
+            506,
+            1177
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2461.9,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            574.7,
+            1389,
+            3026
+          ],
+          [
+            553.28,
+            1389,
+            3026
+          ],
+          [
+            216.34,
+            31368,
+            66568
+          ],
+          [
+            214.4,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            100.39,
+            20170,
+            41727
+          ],
+          [
+            114.53,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            714.0,
+            485,
+            1133
+          ]
+        ],
+        "submit_task_response": [
+          [
+            958.28,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2284.85,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            449.0,
+            1389,
+            3026
+          ],
+          [
+            538.35,
+            1389,
+            3026
+          ],
+          [
+            212.37,
+            31368,
+            66568
+          ],
+          [
+            217.11,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            354.61,
+            20170,
+            41727
+          ],
+          [
+            157.76,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            435.29,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            888.19,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2313.04,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            844.56,
+            1389,
+            3026
+          ],
+          [
+            233.28,
+            1389,
+            3026
+          ],
+          [
+            480.07,
+            31368,
+            66568
+          ],
+          [
+            208.57,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            359.71,
+            20170,
+            41727
+          ],
+          [
+            104.76,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            383.3,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            620.71,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2267.9,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            785.38,
+            1389,
+            3026
+          ],
+          [
+            207.16,
+            1389,
+            3026
+          ],
+          [
+            460.95,
+            31368,
+            66568
+          ],
+          [
+            212.43,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            98.22,
+            20170,
+            41727
+          ],
+          [
+            366.28,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            396.76,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            621.26,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2315.86,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            790.74,
+            1389,
+            3026
+          ],
+          [
+            241.67,
+            1389,
+            3026
+          ],
+          [
+            210.09,
+            31368,
+            66568
+          ],
+          [
+            426.15,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            104.9,
+            20170,
+            41727
+          ],
+          [
+            118.29,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            425.81,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            876.12,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2248.34,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            778.41,
+            1389,
+            3026
+          ],
+          [
+            218.49,
+            1389,
+            3026
+          ],
+          [
+            209.13,
+            31368,
+            66568
+          ],
+          [
+            433.76,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            95.23,
+            20170,
+            41727
+          ],
+          [
+            113.25,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            391.48,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            869.97,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2281.32,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            782.51,
+            1389,
+            3026
+          ],
+          [
+            245.81,
+            1389,
+            3026
+          ],
+          [
+            210.33,
+            31368,
+            66568
+          ],
+          [
+            211.54,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            96.13,
+            20170,
+            41727
+          ],
+          [
+            102.69,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            394.15,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            905.84,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2582.15,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            782.41,
+            1389,
+            3026
+          ],
+          [
+            208.26,
+            1389,
+            3026
+          ],
+          [
+            205.7,
+            31368,
+            66568
+          ],
+          [
+            215.77,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            108.24,
+            20170,
+            41727
+          ],
+          [
+            118.58,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            672.65,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            900.27,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2169.49,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            466.28,
+            1389,
+            3026
+          ],
+          [
+            469.62,
+            1389,
+            3026
+          ],
+          [
+            197.62,
+            31368,
+            66568
+          ],
+          [
+            200.78,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            95.46,
+            20170,
+            41727
+          ],
+          [
+            108.56,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            632.3,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            866.89,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2217.28,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            496.5,
+            1389,
+            3026
+          ],
+          [
+            503.51,
+            1389,
+            3026
+          ],
+          [
+            206.32,
+            31368,
+            66568
+          ],
+          [
+            209.42,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            93.54,
+            20170,
+            41727
+          ],
+          [
+            97.6,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            661.42,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            868.22,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2347.68,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            549.58,
+            1389,
+            3026
+          ],
+          [
+            203.24,
+            1389,
+            3026
+          ],
+          [
+            479.44,
+            31368,
+            66568
+          ],
+          [
+            219.87,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            368.74,
+            20170,
+            41727
+          ],
+          [
+            104.68,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            413.67,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            911.01,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2274.74,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            770.81,
+            1389,
+            3026
+          ],
+          [
+            202.79,
+            1389,
+            3026
+          ],
+          [
+            439.55,
+            31368,
+            66568
+          ],
+          [
+            223.48,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            348.86,
+            20170,
+            41727
+          ],
+          [
+            105.77,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            418.42,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            630.88,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2195.06,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            781.88,
+            1389,
+            3026
+          ],
+          [
+            205.25,
+            1389,
+            3026
+          ],
+          [
+            470.99,
+            31368,
+            66568
+          ],
+          [
+            229.17,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            94.81,
+            20170,
+            41727
+          ],
+          [
+            341.7,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            406.61,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            570.06,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2426.92,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            871.37,
+            1389,
+            3026
+          ],
+          [
+            227.97,
+            1389,
+            3026
+          ],
+          [
+            227.83,
+            31368,
+            66568
+          ],
+          [
+            479.16,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            100.06,
+            20170,
+            41727
+          ],
+          [
+            121.98,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            415.34,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            918.17,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2373.86,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            825.0,
+            1389,
+            3026
+          ],
+          [
+            228.36,
+            1389,
+            3026
+          ],
+          [
+            218.16,
+            31368,
+            66568
+          ],
+          [
+            462.38,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            99.54,
+            20170,
+            41727
+          ],
+          [
+            112.34,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            430.51,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            906.47,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2234.85,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            779.04,
+            1389,
+            3026
+          ],
+          [
+            209.78,
+            1389,
+            3026
+          ],
+          [
+            204.29,
+            31368,
+            66568
+          ],
+          [
+            206.87,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            96.97,
+            20170,
+            41727
+          ],
+          [
+            101.65,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            418.04,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            839.15,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2575.99,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            880.71,
+            1389,
+            3026
+          ],
+          [
+            217.95,
+            1389,
+            3026
+          ],
+          [
+            211.87,
+            31368,
+            66568
+          ],
+          [
+            228.08,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            94.19,
+            20170,
+            41727
+          ],
+          [
+            99.73,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            631.32,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            870.04,
+            506,
+            1178
+          ]
+        ]
+      }
+    },
+    {
+      "assessment_tool_ms": 2259.22,
+      "audit_bytes": 3601945,
+      "budget_diagnostic": null,
+      "detail_page_items": [
+        76,
+        76
+      ],
+      "receipt_bytes": [
+        5714,
+        9717,
+        32514,
+        32555,
+        32591,
+        32537,
+        26478
+      ],
+      "snapshot_bytes": 798131,
+      "status": "COMPLETED",
+      "tasks": [
+        "assess_policy"
+      ],
+      "tool_round_trips_to_summary": 5,
+      "tools": {
+        "get_evaluation_result": [
+          [
+            511.16,
+            1389,
+            3026
+          ],
+          [
+            508.29,
+            1389,
+            3026
+          ],
+          [
+            213.74,
+            31368,
+            66568
+          ],
+          [
+            230.35,
+            31355,
+            66542
+          ]
+        ],
+        "get_pending_task": [
+          [
+            112.34,
+            20170,
+            41727
+          ],
+          [
+            113.85,
+            1602,
+            3476
+          ]
+        ],
+        "start_evaluation": [
+          [
+            646.44,
+            485,
+            1134
+          ]
+        ],
+        "submit_task_response": [
+          [
+            875.43,
+            506,
+            1178
+          ]
+        ]
+      }
+    }
+  ],
+  "warm_process_launch_ms": 1664.19
+}

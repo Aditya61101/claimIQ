@@ -258,12 +258,16 @@ class EvaluationRecord(Contract):
     updated_at: datetime
 
 
-def digest(value: dict) -> str:
-    serialized = json.dumps(
+def artifact_bytes(value: object) -> bytes:
+    """Preserve the persisted UTF-8 canonical representation."""
+    return json.dumps(
         value,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
         allow_nan=False,
-    )
-    return sha256(serialized.encode("utf-8")).hexdigest()
+    ).encode("utf-8")
+
+
+def digest(value: dict) -> str:
+    return sha256(artifact_bytes(value)).hexdigest()

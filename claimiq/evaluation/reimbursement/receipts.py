@@ -1,14 +1,16 @@
 """Run-scoped retrieval receipts. Live reads occur only before a receipt commits."""
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
+from hashlib import sha256
 from uuid import UUID
 
 from pydantic import TypeAdapter
-from sqlalchemy import select
+from sqlalchemy import Text, cast, select
 from sqlalchemy.orm import Session
 
 from claimiq.core.exceptions import ErrorCode
-from claimiq.evaluation.contracts import digest
+from claimiq.evaluation.contracts import artifact_bytes, digest
 from claimiq.evaluation.types import EvaluationStatus
 from claimiq.evaluation.workflow import RecoveryIssue
 from claimiq.models.evaluation import EvaluationEvidenceBatch, EvaluationRun
@@ -56,19 +58,45 @@ class Receipt:
     payload: ReceiptPayload
 
 
-def load_receipts(session: Session, evaluation_id: UUID, inputs) -> tuple[Receipt, ...]:
-    rows = tuple(
-        session.scalars(
-            select(EvaluationEvidenceBatch)
-            .where(EvaluationEvidenceBatch.evaluation_id == evaluation_id)
-            .order_by(EvaluationEvidenceBatch.batch_key)
-            .limit(MAX_RECEIPTS + 1)
-        )
+@dataclass
+class ReadProof:
+    """One drive's bounded, exact verified receipt bytes; never service state."""
+
+    evaluation_id: UUID | None = None
+    inputs: object = None
+    rows: dict = field(default_factory=dict)
+
+
+def load_receipts(
+    session: Session, evaluation_id: UUID, inputs, *, proof: ReadProof | None = None
+) -> tuple[Receipt, ...]:
+    statement = (
+        select(EvaluationEvidenceBatch)
+        .where(EvaluationEvidenceBatch.evaluation_id == evaluation_id)
+        .order_by(EvaluationEvidenceBatch.batch_key)
+        .limit(MAX_RECEIPTS + 1)
     )
-    if (
-        len(rows) > MAX_RECEIPTS
-        or sum(size(row.payload) for row in rows) > RUN_RECEIPT_LIMIT
-    ):
+    if proof is None:
+        rows = tuple(session.scalars(statement))
+    else:
+        # The whole stored JSON text, not merely the claimed database digest,
+        # is read afresh. A changed byte or metadata invalidates the proof.
+        if proof.evaluation_id != evaluation_id or proof.inputs is not inputs:
+            proof.evaluation_id, proof.inputs = evaluation_id, inputs
+            proof.rows.clear()
+        rows = tuple(
+            session.execute(
+                statement.with_only_columns(
+                    EvaluationEvidenceBatch.id,
+                    EvaluationEvidenceBatch.batch_key,
+                    EvaluationEvidenceBatch.schema_version,
+                    EvaluationEvidenceBatch.input_sha256,
+                    EvaluationEvidenceBatch.payload_sha256,
+                    cast(EvaluationEvidenceBatch.payload, Text).label("raw_payload"),
+                )
+            )
+        )
+    if len(rows) > MAX_RECEIPTS:
         raise RecoveryIssue("Evidence receipts exceed the frozen run budget.")
     raw = {item.id: item for item in inputs.evidence if item.kind == "RAW"}
     candidates = {
@@ -78,16 +106,43 @@ def load_receipts(session: Session, evaluation_id: UUID, inputs) -> tuple[Receip
         for candidate in version.manifests
     }
     loaded = []
+    verified = {}
+    total = 0
     for row in rows:
+        key = (
+            row.id,
+            row.batch_key,
+            row.schema_version,
+            row.input_sha256,
+            row.payload_sha256,
+        )
+        if proof is not None and (prior := proof.rows.get(key)) is not None:
+            raw_payload, width, receipt = prior
+            if raw_payload == row.raw_payload:
+                total += width
+                if total > RUN_RECEIPT_LIMIT:
+                    raise RecoveryIssue(
+                        "Evidence receipts exceed the frozen run budget."
+                    )
+                loaded.append(receipt)
+                verified[key] = prior
+                continue
+        data = row.payload if proof is None else json.loads(row.raw_payload)
+        # Byte bounds and the persisted SHA-256 use the same canonical
+        # encoding. Compute it once, but still hash every stored receipt.
+        encoded = artifact_bytes(data)
+        total += len(encoded)
+        if total > RUN_RECEIPT_LIMIT:
+            raise RecoveryIssue("Evidence receipts exceed the frozen run budget.")
         if (
             row.schema_version != 1
-            or size(row.payload) > RECEIPT_LIMIT
-            or digest(row.payload) != row.payload_sha256
+            or len(encoded) > RECEIPT_LIMIT
+            or sha256(encoded).hexdigest() != row.payload_sha256
         ):
             raise RecoveryIssue(
                 "An evidence receipt failed its payload digest or bounds."
             )
-        payload = ReceiptPayload.model_validate(row.payload)
+        payload = ReceiptPayload.model_validate(data)
         if digest(payload.request) != row.input_sha256:
             raise RecoveryIssue("An evidence receipt failed its input digest.")
         action = payload.request.get("action")
@@ -130,7 +185,12 @@ def load_receipts(session: Session, evaluation_id: UUID, inputs) -> tuple[Receip
             raise RecoveryIssue(
                 "Admitted claim evidence differs from the frozen extraction."
             )
-        loaded.append(Receipt(row.id, row.batch_key, row.payload_sha256, payload))
+        receipt = Receipt(row.id, row.batch_key, row.payload_sha256, payload)
+        loaded.append(receipt)
+        if proof is not None:
+            verified[key] = (row.raw_payload, len(encoded), receipt)
+    if proof is not None:
+        proof.rows = verified
     return tuple(loaded)
 
 
@@ -262,8 +322,9 @@ def admit_raw(context, evaluation_id, inputs, key, items) -> None:
         if any(row.key in {key, _OMISSION_KEY} for row in receipts):
             return
         verified_units = set()
+        rows = {}
         for item in items:
-            if _raw(session, item.location, verified_units) != item:
+            if _raw(session, item.location, verified_units, rows) != item:
                 raise RecoveryIssue("Raw evidence changed before admission.")
     payload = ReceiptPayload(
         request={"action": "raw", "evidence_ids": [item.id for item in items]},

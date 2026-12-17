@@ -85,7 +85,7 @@ jobs:
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          "$UV_PROJECT_ENVIRONMENT/bin/python" "$GITHUB_WORKSPACE/tests/fixtures/phase6e/verify.py" --output "$RUNNER_TEMP/claimiq-reference.json" --check-regressions
+          "$UV_PROJECT_ENVIRONMENT/bin/python" "$GITHUB_WORKSPACE/tests/fixtures/phase6e/verify.py" --output "$RUNNER_TEMP/claimiq-reference.json" --check-regressions --require-all
       - name: Upload reference report
         if: always()
         uses: actions/upload-artifact@v4
