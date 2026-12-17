@@ -149,7 +149,7 @@ the existing 134,891-byte ceiling. The 32-case installed synthetic
 reference comparison reported no regressions and unchanged domain
 state; Q19 and M11 retain the earlier reconciled-net discrepancies
 (30/32 on that dimension, 32/32 on other measured dimensions).
-Cross-platform CI is required for the closing implementation checkpoint.
+Cross-platform CI passed for the closing implementation checkpoint (c42d8fa, run 49977232430).
 
 Manual Tests A–F with a fresh host agent using Skill V1, final
 release/production security readiness and the separate multi-pool
