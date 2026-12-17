@@ -4,6 +4,8 @@ import os
 import stat
 from pathlib import Path
 
+import portalocker
+
 
 def _plain(info: os.stat_result, kind) -> bool:
     return kind(info.st_mode) and not (
@@ -42,3 +44,19 @@ def check_sqlite_paths(path: Path) -> None:
     check_directory(path.parent)
     for suffix in ("", "-wal", "-shm", "-journal"):
         check_private_file(path.with_name(path.name + suffix))
+
+
+def acquire_private_lock(path: Path) -> portalocker.Lock:
+    """Acquire an existing or new regular workspace lock without blocking."""
+    check_directory(path.parent)
+    check_private_file(path)
+    lock = portalocker.Lock(path, mode="a+b", timeout=0, fail_when_locked=True)
+    handle = lock.acquire()
+    try:
+        current = check_private_file(path)
+        if current is None or not os.path.samestat(current, os.fstat(handle.fileno())):
+            raise OSError("The workspace lock path changed.")
+    except BaseException:
+        lock.release()
+        raise
+    return lock

@@ -1,9 +1,10 @@
-"""Bound JSON encoding before validating untrusted tool arguments."""
+"""Bound JSON encoding of tool arguments and results."""
 
 import json
 from io import StringIO
 
 DEFAULT_ARGUMENT_BYTES = 2 * 1024 * 1024
+DEFAULT_RESULT_BYTES = 16 * 1024 * 1024
 MAX_JSON_DEPTH = 48
 
 
@@ -12,7 +13,7 @@ class WireLimit(ValueError):
 
 
 def encode_arguments(
-    arguments: dict, limit: int, *, ascii_only: bool, compact: bool
+    arguments: object, limit: int, *, ascii_only: bool, compact: bool
 ) -> str:
     # First bound depth, scalar sizes and a lower bound on encoded bytes.
     # This prevents the encoder from allocating an arbitrarily large scalar

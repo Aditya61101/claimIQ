@@ -12,6 +12,7 @@ from claimiq.core.exceptions import (
     OCRTimeoutError,
     OCRUnavailableError,
 )
+from claimiq.core.subprocesses import OutputLimitError, run_bounded
 from claimiq.extraction.raw.image_preprocessing import (
     preprocess_image_for_ocr,
 )
@@ -86,18 +87,18 @@ class TesseractOCR:
         ]
 
         try:
-            result = subprocess.run(
+            result = run_bounded(
                 command,
                 input=encoded.tobytes(),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
                 timeout=self.settings.ocr_timeout_seconds,
-                check=False,
-                shell=False,
+                output_limit=MAX_UNIT_BYTES,
             )
 
         except subprocess.TimeoutExpired as exc:
             raise OCRTimeoutError("OCR processing exceeded its timeout") from exc
+
+        except OutputLimitError as exc:
+            raise OCRError("OCR output exceeds the source unit limit") from exc
 
         except FileNotFoundError as exc:
             raise OCRUnavailableError(

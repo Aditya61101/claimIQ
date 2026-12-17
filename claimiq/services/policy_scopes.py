@@ -224,7 +224,9 @@ def seal(session: Session, request: SealManifest) -> RetrievalManifest:
     return RetrievalManifest.model_validate(row).model_copy(update={"entries": entries})
 
 
-def read_manifest(session: Session, manifest_id: UUID) -> RetrievalManifest:
+def _read_manifest_and_pins(
+    session: Session, manifest_id: UUID
+) -> tuple[RetrievalManifest, tuple[tuple[Document, DocumentRevision], ...]]:
     row = require(session, PolicyRetrievalManifest, manifest_id)
     items = list(
         session.scalars(
@@ -248,7 +250,14 @@ def read_manifest(session: Session, manifest_id: UUID) -> RetrievalManifest:
         (e.document_id, e.document_revision_id, e.revision_sha256) for e in entries
     ) != tuple((doc.id, rev.id, rev.sha256) for doc, rev in pins):
         raise conflict("The published inventory differs from its sealed manifest.")
-    return RetrievalManifest.model_validate(row).model_copy(update={"entries": entries})
+    manifest = RetrievalManifest.model_validate(row).model_copy(
+        update={"entries": entries}
+    )
+    return manifest, pins
+
+
+def read_manifest(session: Session, manifest_id: UUID) -> RetrievalManifest:
+    return _read_manifest_and_pins(session, manifest_id)[0]
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,6 +265,7 @@ class ResolvedScope:
     identity: ScopeIdentity
     pins: tuple[PinStatus, ...]
     authorized: dict[UUID, PinStatus]
+    manifest_digest: str | None = None
 
     def status(self) -> ScopeStatus:
         gaps = tuple(
@@ -287,6 +297,7 @@ class ResolvedScope:
 def resolve(
     session: Session, scope: RetrievalScope, active: PolicyIndexCatalog
 ) -> ResolvedScope:
+    manifest_digest = None
     if isinstance(scope, DocumentScope):
         revision = require(session, DocumentRevision, scope.revision_id)
         if revision.document_category is not DocumentCategory.POLICY:
@@ -310,15 +321,11 @@ def resolve(
             for doc, rev in pins
         )
     else:
-        pins = _pins(session, scope.policy_version_id, PolicyVersionStatus.PUBLISHED)
-        manifest = read_manifest(session, scope.manifest_id)
+        manifest, pins = _read_manifest_and_pins(session, scope.manifest_id)
         if manifest.policy_version_id != scope.policy_version_id:
             raise invalid("The manifest belongs to another policy version.")
         entries = manifest.entries
-        if tuple(
-            (e.document_id, e.document_revision_id, e.revision_sha256) for e in entries
-        ) != tuple((doc.id, rev.id, rev.sha256) for doc, rev in pins):
-            raise conflict("The published inventory differs from its sealed manifest.")
+        manifest_digest = manifest.digest
     generations = _generations(session, entries)
     indexed = (
         {
@@ -367,4 +374,4 @@ def resolve(
             ]
         ),
     )
-    return ResolvedScope(identity, tuple(result), authorized)
+    return ResolvedScope(identity, tuple(result), authorized, manifest_digest)

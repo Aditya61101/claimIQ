@@ -77,7 +77,7 @@ class PolicyRepository:
         )
 
     def published(
-        self, period_id: UUID, as_of: date | None = None
+        self, period_id: UUID, as_of: date | None = None, *, limit: int | None = None
     ) -> list[PolicyVersion]:
         statement = select(PolicyVersion).where(
             PolicyVersion.policy_period_id == period_id,
@@ -90,7 +90,7 @@ class PolicyRepository:
                 statement.order_by(
                     PolicyVersion.effective_from.desc(),
                     PolicyVersion.version_number.desc(),
-                )
+                ).limit(limit)
             )
         )
 

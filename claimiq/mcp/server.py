@@ -1,5 +1,4 @@
 import argparse
-import json
 import logging
 import os
 import sys
@@ -28,7 +27,13 @@ from claimiq.mcp.errors import (
 from claimiq.mcp.extraction_tools import register_extraction_tools
 from claimiq.mcp.policy_tools import register_policy_tools
 from claimiq.mcp.tools import register_tools
-from claimiq.mcp.wire import DEFAULT_ARGUMENT_BYTES, WireLimit, encode_arguments
+from claimiq.mcp.transport import bounded_stdin
+from claimiq.mcp.wire import (
+    DEFAULT_ARGUMENT_BYTES,
+    DEFAULT_RESULT_BYTES,
+    WireLimit,
+    encode_arguments,
+)
 from claimiq.mcp.workspace import Workspace, designate_demo, isolated_workspace
 from mcp import types
 from mcp.server import Server, ServerRequestContext
@@ -99,27 +104,21 @@ class Tool:
         except Exception:
             logging.getLogger(__name__).warning("ClaimIQ MCP tool failed unexpectedly.")
             return tool_error(ClaimIQError())
+        output_limit = self.output_limit or DEFAULT_RESULT_BYTES
         try:
-            text = (
-                json.dumps(
-                    payload,
-                    ensure_ascii=self.output_limit is None,
-                    separators=(",", ":"),
-                    allow_nan=False,
-                )
-                if self.input_limit is not None
-                else json.dumps(payload, allow_nan=False)
+            text = encode_arguments(
+                payload,
+                output_limit,
+                ascii_only=self.input_limit is None or self.output_limit is None,
+                compact=self.input_limit is not None,
             )
-            size = len(text.encode("utf-8"))
-        except (ValueError, TypeError, RecursionError):
-            return tool_error(ClaimIQError())
-        if self.output_limit is not None and size > self.output_limit:
+        except WireLimit:
             if (
                 isinstance(payload, dict)
                 and payload.get("purpose") == "reimbursement_assessment"
             ):
                 return tool_error(
-                    ArtifactLimit("projection_page", limit_bytes=self.output_limit)
+                    ArtifactLimit("projection_page", limit_bytes=output_limit)
                 )
             return failure(
                 {
@@ -128,6 +127,8 @@ class Tool:
                     "action": "Request a smaller page, search limit or expansion.",
                 }
             )
+        except (ValueError, TypeError, RecursionError):
+            return tool_error(ClaimIQError())
         return types.CallToolResult(
             structured_content=payload,
             content=[types.TextContent(type="text", text=text)],
@@ -335,8 +336,9 @@ def create_server(
 
 async def _serve() -> None:
     server = create_server()
-    async with stdio_server() as (reader, writer):
-        await server.run(reader, writer, server.create_initialization_options())
+    with bounded_stdin() as stdin:
+        async with stdio_server(stdin=stdin) as (reader, writer):
+            await server.run(reader, writer, server.create_initialization_options())
 
 
 def main() -> None:

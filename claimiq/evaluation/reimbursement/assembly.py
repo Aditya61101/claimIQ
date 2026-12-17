@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from claimiq.domain.enums import PolicyVersionStatus
 from claimiq.evaluation.coverage_history import freeze_history_provenance
 from claimiq.extraction.ingestion import ExtractionState
 from claimiq.extraction.structured import DischargeSummary, HospitalBill
@@ -23,6 +24,7 @@ from claimiq.models import (
     Policy,
     PolicyMember,
     PolicyPeriod,
+    PolicyVersion,
 )
 from claimiq.models.policy_retrieval import PolicyRetrievalManifest
 from claimiq.policy_intelligence.retrieval_contracts import (
@@ -34,7 +36,7 @@ from claimiq.repositories.policy import PolicyRepository
 from claimiq.services.common import ServiceContext, currency, invalid, now, require
 from claimiq.services.extraction_content import verify_units
 from claimiq.services.extraction_facts import facts_result
-from claimiq.services.policy_scopes import catalog, read_manifest, resolve
+from claimiq.services.policy_scopes import catalog, resolve
 
 from .budgets import ArtifactLimit
 from .contracts import (
@@ -669,9 +671,18 @@ def _policies(session, claim, periods, code, requested):
     for period in periods:
         versions = []
         if code != period.currency_code:
-            if any(
-                item.policy_version_id in manifest_picks
-                for item in repo.published(period.id)
+            if (
+                manifest_picks
+                and session.scalar(
+                    select(PolicyVersion.id)
+                    .where(
+                        PolicyVersion.policy_period_id == period.id,
+                        PolicyVersion.status == PolicyVersionStatus.PUBLISHED,
+                        PolicyVersion.id.in_(manifest_picks),
+                    )
+                    .limit(1)
+                )
+                is not None
             ):
                 raise invalid("A selected manifest has incompatible policy currency.")
             issues.append(
@@ -681,9 +692,10 @@ def _policies(session, claim, periods, code, requested):
                 )
             )
             continue
-        for row in repo.published(period.id):
-            if len(versions) >= 64:
-                raise ArtifactLimit("published_versions_per_period", limit_count=64)
+        published = repo.published(period.id, limit=65)
+        if len(published) > 64:
+            raise ArtifactLimit("published_versions_per_period", limit_count=64)
+        for row in published:
             picked = manifest_picks.pop(row.id, None)
             rows = tuple(
                 session.scalars(
@@ -705,11 +717,14 @@ def _policies(session, claim, periods, code, requested):
                 exact = PublishedScope(
                     policy_version_id=row.id, manifest_id=manifest_id
                 )
-                manifest = read_manifest(session, manifest_id)
                 resolved = resolve(session, exact, active)
+                if resolved.manifest_digest is None:
+                    raise invalid(
+                        "The published scope has no verified manifest digest."
+                    )
                 manifests.append(
                     ManifestCandidate(
-                        manifest_digest=manifest.digest,
+                        manifest_digest=resolved.manifest_digest,
                         inspection=ScopeInspection(
                             scope=resolved.identity,
                             status=resolved.status(),

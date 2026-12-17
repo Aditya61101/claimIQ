@@ -1,7 +1,11 @@
 import json
 
 import pytest
+from claimiq.mcp import server
 from claimiq.mcp.wire import MAX_JSON_DEPTH, WireLimit, encode_arguments
+from pydantic import TypeAdapter
+
+from mcp import types
 
 
 @pytest.mark.parametrize("ascii_only", [False, True])
@@ -34,3 +38,22 @@ def test_wire_limits_reject_large_scalars_and_deep_input():
 def test_wire_rejects_invalid_json_values(value):
     with pytest.raises(ValueError):
         encode_arguments({"value": value}, 1024, ascii_only=True, compact=True)
+
+
+def test_legacy_tool_result_ceiling_is_safe(monkeypatch):
+    monkeypatch.setattr(server, "DEFAULT_RESULT_BYTES", 64)
+    payload = {"text": "private" * 100}
+    entry = server.Tool(
+        metadata=types.Tool(name="legacy", input_schema={"type": "object"}),
+        arguments=TypeAdapter(dict),
+        output=TypeAdapter(dict[str, str]),
+        handler=lambda *_: payload,
+        input_limit=None,
+        output_limit=None,
+        validation_schema={},
+        error_actions={},
+    )
+    result = entry.call(None, {})
+    assert result.is_error
+    assert "policy_query_limit" in str(result)
+    assert "private" not in str(result)

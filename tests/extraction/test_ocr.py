@@ -69,7 +69,7 @@ def test_successful_ocr(
     )
 
     monkeypatch.setattr(
-        "subprocess.run",
+        "claimiq.extraction.raw.ocr.run_bounded",
         runner,
     )
 
@@ -80,7 +80,7 @@ def test_successful_ocr(
     kwargs = runner.call_args.kwargs
 
     assert kwargs["timeout"] == 10
-    assert kwargs["shell"] is False
+    assert kwargs["output_limit"] == 128 * 1024
     assert isinstance(kwargs["input"], bytes)
 
 
@@ -103,7 +103,7 @@ def test_ocr_timeout(
     )
 
     monkeypatch.setattr(
-        "subprocess.run",
+        "claimiq.extraction.raw.ocr.run_bounded",
         runner,
     )
 
@@ -132,7 +132,7 @@ def test_ocr_failure(
     )
 
     monkeypatch.setattr(
-        "subprocess.run",
+        "claimiq.extraction.raw.ocr.run_bounded",
         runner,
     )
 
@@ -144,7 +144,7 @@ def test_ocr_failure(
 def test_ocr_rejects_oversized_or_invalid_output(ocr, image, monkeypatch, output):
     monkeypatch.setattr("shutil.which", lambda _: "tesseract")
     runner = Mock(return_value=subprocess.CompletedProcess([], 0, stdout=output))
-    monkeypatch.setattr("subprocess.run", runner)
+    monkeypatch.setattr("claimiq.extraction.raw.ocr.run_bounded", runner)
     with pytest.raises(OCRError):
         ocr.extract_text(image)
-    assert runner.call_args.kwargs["stderr"] == subprocess.DEVNULL
+    assert runner.call_args.kwargs["output_limit"] == 128 * 1024

@@ -1,4 +1,7 @@
-from collections import defaultdict
+from bisect import bisect_left
+from datetime import date
+from itertools import accumulate
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -83,6 +86,32 @@ def _policy_documents(session: Session, version_ids: set) -> tuple[DocumentFacts
     )
 
 
+def _movement_totals(
+    session: Session, pools: set[UUID], days: tuple[date, ...]
+) -> dict[UUID, dict[date, int]]:
+    """Bucket streamed movements once, retaining exact Python integer totals."""
+    if not pools or not days:
+        return {}
+    buckets = {pool: [0] * len(days) for pool in pools}
+    for pool_id, day, amount in session.execute(
+        select(
+            CoverageTransaction.coverage_pool_id,
+            CoverageTransaction.effective_date,
+            CoverageTransaction.amount_minor,
+        )
+        .where(
+            CoverageTransaction.coverage_pool_id.in_(pools),
+            CoverageTransaction.effective_date <= days[-1],
+        )
+        .execution_options(yield_per=256)
+    ):
+        buckets[pool_id][bisect_left(days, day)] += amount
+    return {
+        pool: dict(zip(days, accumulate(amounts), strict=True))
+        for pool, amounts in buckets.items()
+    }
+
+
 def _applicability(
     session: Session, claim: Claim, period: PolicyPeriod, flags: set[str]
 ):
@@ -138,21 +167,7 @@ def _applicability(
         session,
         {pool.id: (pool, period) for _, _, pool in assignments.values() if pool},
     )
-    movements = defaultdict(list)
-    if pools:
-        for pool_id, day, amount in session.execute(
-            select(
-                CoverageTransaction.coverage_pool_id,
-                CoverageTransaction.effective_date,
-                CoverageTransaction.amount_minor,
-            )
-            .where(
-                CoverageTransaction.coverage_pool_id.in_(pools),
-                CoverageTransaction.effective_date <= discharge,
-            )
-            .order_by(CoverageTransaction.effective_date)
-        ):
-            movements[pool_id].append((day, amount))
+    movements = _movement_totals(session, pools, tuple(sorted(resolved)))
     result = []
     for day, version_id in resolved.items():
         member, entitlement, pool = assignments.get(version_id, (None, None, None))
@@ -166,7 +181,7 @@ def _applicability(
             and entitlement is not None
             and (pool.person_id is None or pool.person_id == claim.person_id)
         ):
-            total = sum(amount for when, amount in movements[pool.id] if when <= day)
+            total = movements[pool.id][day]
             if MIN_MINOR_AMOUNT <= total <= MAX_MINOR_AMOUNT:
                 complete = (
                     pool.history_status == "COMPLETE"

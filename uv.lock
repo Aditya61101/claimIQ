@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -271,11 +271,13 @@ dependencies = [
     { name = "mcp" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
+    { name = "pdfminer-six" },
     { name = "pdfplumber" },
     { name = "pillow" },
     { name = "platformdirs" },
     { name = "portalocker" },
     { name = "pydantic" },
+    { name = "pydantic-core" },
     { name = "pydantic-settings" },
     { name = "python-docx" },
     { name = "sqlalchemy" },
@@ -299,11 +301,13 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
+    { name = "pdfminer-six", specifier = ">=20260107" },
     { name = "pdfplumber", specifier = ">=0.11.11" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "platformdirs", specifier = ">=4.14.9" },
     { name = "portalocker", specifier = ">=4.4.2" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pydantic-core", specifier = ">=2.50.5,<3" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "sqlalchemy", specifier = ">=2,<3" },

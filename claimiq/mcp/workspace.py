@@ -67,6 +67,7 @@ def isolated_workspace(settings: Settings) -> bool:
         settings.indexes_dir,
         settings.exports_dir,
         settings.temp_dir,
+        settings.temp_dir / "extraction-slots",
     )
     log = settings.logs_dir / "claimiq.log"
     files = (
@@ -77,6 +78,10 @@ def isolated_workspace(settings: Settings) -> bool:
         ),
         log,
         *(log.with_suffix(f".log.{index}") for index in range(1, 4)),
+        *(
+            settings.temp_dir / "extraction-slots" / f"{index}.lock"
+            for index in range(2)
+        ),
     )
     return (
         all(_safe_entry(path, directory=True) for path in directories)

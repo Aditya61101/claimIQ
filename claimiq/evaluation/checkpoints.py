@@ -1,4 +1,3 @@
-import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -16,8 +15,8 @@ from langsmith import tracing_context
 from claimiq.core.config import Settings
 from claimiq.core.exceptions import ErrorCode
 from claimiq.core.filesystem import (
+    acquire_private_lock,
     check_directory,
-    check_private_file,
     check_sqlite_paths,
 )
 from claimiq.evaluation.workflow import DemoWorkflow, GraphContext, RecoveryIssue
@@ -46,19 +45,7 @@ def execution_lock(settings: Settings, evaluation_id: UUID) -> Iterator[None]:
     try:
         check_directory(directory)
         directory.mkdir(exist_ok=True)
-        path = directory / f"{evaluation_id}.lock"
-        check_private_file(path)
-        lock = portalocker.Lock(path, mode="a+b", timeout=0)
-        handle = lock.acquire()
-        try:
-            current = check_private_file(path)
-            if current is None:
-                raise OSError("The evaluation lock path disappeared.")
-            if not os.path.samestat(current, os.fstat(handle.fileno())):
-                raise OSError("The evaluation lock path changed.")
-        except BaseException:
-            lock.release()
-            raise
+        lock = acquire_private_lock(directory / f"{evaluation_id}.lock")
     except portalocker.exceptions.AlreadyLocked as exc:
         raise DomainError(ErrorCode.DATABASE_BUSY) from exc
     except (OSError, portalocker.exceptions.LockException) as exc:

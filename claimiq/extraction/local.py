@@ -6,12 +6,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
 
+import portalocker
 from pydantic import Field, ValidationError
 
 from claimiq.core.config import Settings
 from claimiq.core.exceptions import ErrorCode, StorageError
-from claimiq.core.filesystem import check_directory
+from claimiq.core.filesystem import acquire_private_lock, check_directory
 from claimiq.core.serialization import canonical_bytes as canonical_bytes
+from claimiq.core.subprocesses import OutputLimitError, run_bounded
 from claimiq.extraction.ingestion import Position, SourceUnit
 from claimiq.extraction.types import MAX_CONTENT_BYTES, MAX_UNITS, Origin, SourceLayout
 from claimiq.models.document import DocumentRevision
@@ -24,7 +26,8 @@ PROBE_TIMEOUT_SECONDS = 10
 MAX_IMAGE_PIXELS = 16_000_000
 LOCAL_PROVIDER = "claimiq"
 MAX_LOCAL_OUTPUT_BYTES = MAX_CONTENT_BYTES + 256 * 1024
-_LOCAL_PROCESS_SLOTS = BoundedSemaphore(2)
+LOCAL_PROCESS_LIMIT = 2
+_LOCAL_PROCESS_SLOTS = BoundedSemaphore(LOCAL_PROCESS_LIMIT)
 
 
 def unit_bytes(unit: SourceUnit, origin: Origin, provider: str | None) -> bytes:
@@ -58,6 +61,22 @@ def verify(storage: LocalStorage, revision: DocumentRevision) -> Path:
     )
 
 
+def _workspace_slot(settings: Settings) -> portalocker.Lock | None:
+    """Coordinate cooperating processes sharing one workspace."""
+    directory = settings.temp_dir / "extraction-slots"
+    try:
+        check_directory(directory)
+        directory.mkdir(exist_ok=True)
+        for index in range(LOCAL_PROCESS_LIMIT):
+            try:
+                return acquire_private_lock(directory / f"{index}.lock")
+            except portalocker.exceptions.AlreadyLocked:
+                continue
+    except (OSError, portalocker.exceptions.LockException) as exc:
+        raise StorageError(ErrorCode.INVALID_STORAGE_REFERENCE) from exc
+    return None
+
+
 def read_local(
     storage: LocalStorage, revision: DocumentRevision, path: Path, *, probe: bool
 ) -> LocalResult:
@@ -72,7 +91,13 @@ def read_local(
     if not _LOCAL_PROCESS_SLOTS.acquire(blocking=False):
         return LocalResult(warnings=("LOCAL_PROCESS_BUSY",))
     try:
-        return _read_snapshot(storage, revision, path, probe=probe)
+        lock = _workspace_slot(storage.settings)
+        if lock is None:
+            return LocalResult(warnings=("LOCAL_PROCESS_BUSY",))
+        try:
+            return _read_snapshot(storage, revision, path, probe=probe)
+        finally:
+            lock.release()
     finally:
         _LOCAL_PROCESS_SLOTS.release()
 
@@ -111,18 +136,18 @@ def _read_snapshot(
             "probe": probe,
         }
         try:
-            process = subprocess.run(
+            process = run_bounded(
                 [sys.executable, "-m", "claimiq.extraction.local_worker"],
                 input=canonical_bytes(request),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
                 timeout=PROBE_TIMEOUT_SECONDS if probe else LOCAL_TIMEOUT_SECONDS,
-                check=False,
+                output_limit=MAX_LOCAL_OUTPUT_BYTES,
             )
         except subprocess.TimeoutExpired:
             return LocalResult(warnings=("LOCAL_PROCESS_TIMEOUT",))
         except OSError:
             return LocalResult(warnings=("LOCAL_PROCESS_UNAVAILABLE",))
+        except OutputLimitError:
+            return LocalResult(warnings=("LOCAL_PROCESS_FAILED",))
         if process.returncode or len(process.stdout) > MAX_LOCAL_OUTPUT_BYTES:
             return LocalResult(warnings=("LOCAL_PROCESS_FAILED",))
         try:
