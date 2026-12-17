@@ -42,6 +42,7 @@ class Database:
 
         self.engine: Engine = create_engine(
             database_url,
+            pool_timeout=5.0,
             connect_args={
                 "check_same_thread": False,
                 "timeout": 5.0,

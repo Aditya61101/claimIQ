@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from claimiq.application import create_application
+from claimiq.core import database as database_module
 from claimiq.core.config import Settings
 from claimiq.core.database import Database
 from claimiq.core.exceptions import ErrorCode, IncompatibleSchemaError, StorageError
@@ -1685,6 +1686,32 @@ def test_service_writer_lock_returns_safe_busy_error(app):
             with app.database.engine.connect() as contender:
                 contender.exec_driver_sql("PRAGMA busy_timeout=5000")
     assert app.services.people.create(PersonInput(full_name="Synthetic retry")).id
+
+
+def test_service_pool_exhaustion_returns_safe_busy_error(app, monkeypatch):
+    create_engine = database_module.create_engine
+
+    def small_pool(*args, **kwargs):
+        kwargs.update(pool_size=1, max_overflow=0, pool_timeout=0)
+        return create_engine(*args, **kwargs)
+
+    monkeypatch.setattr(database_module, "create_engine", small_pool)
+    database = Database(app.settings)
+    try:
+        context = ServiceContext(database)
+        with database.engine.connect():
+            with pytest.raises(DomainError) as error:
+                with context.operation(write=True):
+                    pytest.fail("A saturated pool must not enter the transaction.")
+            assert error.value.code is ErrorCode.DATABASE_BUSY
+            assert error.value.to_public_error() == {
+                "code": "database_busy",
+                "message": "The workspace is busy. Retry the operation.",
+            }
+        with context.operation() as session:
+            assert session.scalar(select(func.count()).select_from(Currency)) > 0
+    finally:
+        database.close()
 
 
 def test_replacement_rechecks_archival_and_compensates_after_copy(

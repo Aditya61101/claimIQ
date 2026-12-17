@@ -4,7 +4,12 @@ from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import (
+    IntegrityError,
+    OperationalError,
+    SQLAlchemyError,
+    TimeoutError,
+)
 from sqlalchemy.orm import Session
 
 from claimiq.core.database import Base, Database
@@ -89,6 +94,8 @@ class ServiceContext:
             if code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
                 raise DomainError(ErrorCode.DATABASE_BUSY) from exc
             raise DomainError(ErrorCode.PERSISTENCE_ERROR) from exc
+        except TimeoutError as exc:
+            raise DomainError(ErrorCode.DATABASE_BUSY) from exc
         except SQLAlchemyError as exc:
             raise DomainError(ErrorCode.PERSISTENCE_ERROR) from exc
         except OverflowError as exc:

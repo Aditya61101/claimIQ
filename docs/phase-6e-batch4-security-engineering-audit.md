@@ -60,4 +60,37 @@ scheduler. These changes do not impose an OS memory sandbox, do not cap
 an already-buffered transport frame, and do not cap native subprocess
 output while it is being captured. Those limitations remain open. Tests
 cover byte boundaries, nesting, invalid scalars, worker saturation,
-oversized worker results and OCR output rejection. CI remains pending.
+oversized worker results and OCR output rejection. The formatting-only
+follow-up d9510b5 passed CI run 49871694071 on both platforms and the
+installed-wheel checks.
+
+## Third correction: connection contention and repeated schema validation
+
+SQLite lock waits were already bounded and translated to a retryable
+database-busy result. SQLAlchemy pool checkout previously had a separate
+30-second default wait and reported exhaustion as a generic persistence
+error. Checkout now waits at most five seconds and pool exhaustion uses
+the same safe, retryable database-busy code. The checkout and SQLite lock
+timeouts are separate; this is not a five-second end-to-end deadline.
+Regression tests exercise an actually saturated pool, safe diagnostics
+and successful subsequent checkout.
+
+Schema validation still checks the actual SQLite revision, table/index
+definitions and applicable FTS classes inside every service transaction.
+Only immutable installed-package expectations (revision history and
+expected schema statements) are reused. A process restart is required
+after replacing the installed migration package; no workspace schema
+state or validation result is cached. Both full and relational-only
+validation reject live index drift after warming these caches.
+
+In a local synthetic microbenchmark of 200 empty service transactions
+per mode, using the same Python environment and locked dependencies,
+median full validation went from 2.563 ms to 0.754 ms; relational-only
+validation went from 2.444 ms to 0.642 ms. This isolates transaction and
+schema-validation overhead, not end-to-end evaluation performance.
+Query-level scaling and dependency/packaging checks remain open.
+
+Local validation: locked dependencies, Ruff lint and formatting, 114
+focused tests and the full suite (581 passed, seven skipped because the
+local SQLite runtime lacks the WAL-reset fix). Cross-platform and
+installed-package CI are pending for this correction.

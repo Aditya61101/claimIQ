@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache, cached_property
 from io import StringIO
 from logging import Filter, LogRecord, getLogger
 from threading import Lock, get_ident
@@ -51,6 +52,29 @@ _FTS_LEVEL = _SCHEMA_LEVEL[retrieval_schema.revision]
 
 # Alembic's environment and operation proxies are module-scoped.
 _ALEMBIC_COMMAND_LOCK = Lock()
+
+
+@cache
+def _expected_schema(
+    level: int, include_fts: bool
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Cache only immutable expectations from the installed migration package."""
+    expected_tables = _UPGRADABLE_TABLES
+    definitions = schema_statements()
+    for stage in _SCHEMA_STAGES[:level]:
+        expected_tables = expected_tables.union(stage.TABLES)
+        stage_definitions = stage.schema_statements()
+        if stage is retrieval_schema and not include_fts:
+            # Exact evidence replay uses relational records and source anchors.
+            stage_definitions = tuple(
+                definition
+                for definition in stage_definitions
+                if not definition.startswith("CREATE VIRTUAL TABLE ")
+            )
+        definitions += stage_definitions
+    if level >= _FTS_LEVEL and include_fts:
+        definitions += tuple(retrieval_schema.SHADOW_DDL.values())
+    return expected_tables, frozenset(definitions)
 
 
 class SchemaStatus(StrEnum):
@@ -110,12 +134,17 @@ class MigrationManager:
         return config
 
     @staticmethod
-    def _history(config: Config) -> tuple[str, set[str]]:
+    def _history(config: Config) -> tuple[str, frozenset[str]]:
         scripts = ScriptDirectory.from_config(config)
         head = scripts.get_current_head()
         if head is None:
             raise MigrationError()
-        return head, {item.revision for item in scripts.walk_revisions()}
+        return head, frozenset(item.revision for item in scripts.walk_revisions())
+
+    @cached_property
+    def _validation_history(self) -> tuple[str, frozenset[str]]:
+        """Reuse the installed revision graph for service operations."""
+        return self._history(self._config())
 
     def get_head_revision(self) -> str:
         try:
@@ -127,7 +156,11 @@ class MigrationManager:
 
     @staticmethod
     def _inspect_connection(
-        connection: Connection, head: str, known: set[str], *, include_fts: bool = True
+        connection: Connection,
+        head: str,
+        known: frozenset[str],
+        *,
+        include_fts: bool = True,
     ) -> SchemaState:
         objects = connection.exec_driver_sql(
             "SELECT name, type, sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'"
@@ -159,27 +192,14 @@ class MigrationManager:
             return SchemaState(SchemaStatus.UNKNOWN_REVISION, revision, head)
         tables = {name for name, kind, _ in objects if kind == "table"}
         definitions = {ddl for _, kind, ddl in objects if kind in {"table", "index"}}
-        expected_tables = _UPGRADABLE_TABLES
-        expected_definitions = schema_statements()
         level = _SCHEMA_LEVEL.get(revision)
         if level is None:
             return SchemaState(SchemaStatus.INCOMPATIBLE_SCHEMA, revision, head)
-        for stage in _SCHEMA_STAGES[:level]:
-            expected_tables = expected_tables.union(stage.TABLES)
-            stage_definitions = stage.schema_statements()
-            if stage is retrieval_schema and not include_fts:
-                # Exact evidence replay uses relational records and source anchors.
-                stage_definitions = tuple(
-                    definition
-                    for definition in stage_definitions
-                    if not definition.startswith("CREATE VIRTUAL TABLE ")
-                )
-            expected_definitions += stage_definitions
+        expected_tables, expected_definitions = _expected_schema(level, include_fts)
         virtual_tables = ()
         shadow_tables = ()
         if level >= _FTS_LEVEL:
             if include_fts:
-                expected_definitions += tuple(retrieval_schema.SHADOW_DDL.values())
                 kinds = dict(
                     connection.exec_driver_sql(
                         "SELECT name,type FROM pragma_table_list"
@@ -210,7 +230,7 @@ class MigrationManager:
             shadow_tables,
         )
 
-    def _inspect_readonly(self, head: str, known: set[str]) -> SchemaState:
+    def _inspect_readonly(self, head: str, known: frozenset[str]) -> SchemaState:
         check_sqlite_paths(self.settings.database_path)
         try:
             self.settings.database_path.stat()
@@ -245,7 +265,7 @@ class MigrationManager:
     ) -> None:
         """Validate the schema in the caller's transaction snapshot."""
         with _quiet_migration_progress():
-            head, known = self._history(self._config())
+            head, known = self._validation_history
             if (
                 self._inspect_connection(
                     connection, head, known, include_fts=include_fts

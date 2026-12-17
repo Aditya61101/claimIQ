@@ -98,6 +98,10 @@ def test_busy_timeout(database):
     assert timeout == 5000
 
 
+def test_connection_pool_wait_is_bounded(database):
+    assert database.engine.pool.timeout() == 5.0
+
+
 # Test 7
 def test_synchronous_mode(database):
     with database.session() as session:

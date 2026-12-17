@@ -14,6 +14,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.util import CommandError
 from claimiq.application import create_application
+from claimiq.core import migrations as migration_module
 from claimiq.core.config import Settings
 from claimiq.core.database import Base, Database
 from claimiq.core.exceptions import IncompatibleSchemaError, MigrationError
@@ -373,6 +374,37 @@ def test_versioned_schema_drift_blocks_inspection_and_upgrade(settings, manager)
         assert manager.inspect().status is SchemaStatus.INCOMPATIBLE_SCHEMA
         with pytest.raises(IncompatibleSchemaError):
             manager.upgrade_to_head()
+    finally:
+        database.close()
+
+
+@pytest.mark.parametrize("include_fts", [True, False])
+def test_warm_schema_validation_still_rejects_live_drift(
+    settings, manager, monkeypatch, include_fts
+):
+    manager.upgrade_to_head()
+    database = Database(settings)
+    try:
+        with database.engine.begin() as connection:
+            connection.exec_driver_sql("BEGIN")
+            manager.require_current(connection, include_fts=include_fts)
+
+        def unexpected_reload(*args):
+            pytest.fail("Installed migration expectations should already be cached.")
+
+        monkeypatch.setattr(manager, "_history", unexpected_reload)
+        monkeypatch.setattr(migration_module, "schema_statements", unexpected_reload)
+        with database.engine.begin() as connection:
+            connection.exec_driver_sql("BEGIN")
+            manager.require_current(connection, include_fts=include_fts)
+
+        with database.engine.begin() as connection:
+            connection.exec_driver_sql("DROP INDEX uq_coverage_pools_shared")
+
+        with database.engine.begin() as connection:
+            connection.exec_driver_sql("BEGIN")
+            with pytest.raises(IncompatibleSchemaError):
+                manager.require_current(connection, include_fts=include_fts)
     finally:
         database.close()
 
